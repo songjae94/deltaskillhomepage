@@ -3,6 +3,9 @@
 'use strict';
 const local=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 const api=local?'/functions/v1/item-judge':'https://cvlrphtupjmaefahodgz.supabase.co/functions/v1/item-judge';
+const reviewRound=new URLSearchParams(location.search).get('round')==='2'?2:1;
+if(reviewRound===2){document.getElementById('rp-title').textContent='2차 수정 검토';document.title='2차 수정 검토 · 델타스킬 관리자';}
+document.querySelectorAll('[data-round]').forEach(a=>{if(Number(a.dataset.round)===reviewRound)a.setAttribute('aria-current','page');});
 const labels={usable:'바로 사용 가능',problem:'여전히 문제 있음',revise:'추가 수정 필요'};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const list=document.getElementById('rp-list'), detail=document.getElementById('rp-detail');
@@ -14,8 +17,8 @@ const bound=(a,b)=>a.version_id===b.version_id&&a.version_sha===b.version_sha&&a
 const validBinding=v=>v&&typeof v.version_id==='string'&&v.version_id.length>0&&/^[a-f0-9]{64}$/.test(v.version_sha??'')&&/^[a-f0-9]{64}$/.test(v.original_sha??'');
 const validVerdict=v=>v===null||v&&typeof v==='object'&&Object.hasOwn(labels,v.decision)&&typeof v.reason==='string'&&(v.decision==='usable'||v.reason.trim().length>0)&&v.reason.length<=4000&&typeof v.created_at==='string'&&Number.isFinite(Date.parse(v.created_at));
 const validNotes=v=>v===undefined||Array.isArray(v)&&v.every(note=>typeof note==='string');
-const validVersion=v=>validBinding(v)&&Object.hasOwn(v,'verdict')&&validVerdict(v.verdict)&&validNotes(v.review_notes);
-const holdReasons={figure_missing:'수정 그림이 없어 비교할 수 없습니다.',revised_missing:'수정본 본문을 확인하지 못했습니다.',source_unverified:'비교할 원문 판본을 확인하지 못했습니다.'};
+const validVersion=v=>validBinding(v)&&Object.hasOwn(v,'verdict')&&validVerdict(v.verdict)&&validNotes(v.review_notes)&&(v.review_round===reviewRound||(reviewRound===1&&v.review_round===undefined));
+const holdReasons={figure_missing:'수정 그림이 없어 비교할 수 없습니다.',revised_missing:'수정본 본문을 확인하지 못했습니다.',source_unverified:'비교할 원문 판본을 확인하지 못했습니다.',supplier_unchanged:'추가 수정 없이 유지된 자료입니다. 기존 판정과 정확한 판본의 대조가 필요합니다.',supplier_discarded:'공급자가 폐기로 분류한 자료입니다. 새 제공 대상으로 연결하지 않습니다.'};
 const date=v=>typeof v==='string'&&Number.isFinite(Date.parse(v))?new Date(v).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false}):'시각 미기록';
 const decision=v=>Object.hasOwn(labels,v)?labels[v]:'미판정';
 function session(){try{const s=JSON.parse(localStorage.getItem('dsj.token'));return s&&s.token&&s.exp>Date.now()?s:null;}catch{return null;}}
@@ -55,14 +58,14 @@ async function loadList(){
   const limit=200,maxTotal=100000,rows=[],seen=new Set();
   let offset=0,total=null,complete=false,holds=null;
   for(let page=0;page<Math.ceil(maxTotal/limit);page++){
-   const data=await call('repair_list',{offset,limit});
+   const data=await call('repair_list',{offset,limit,review_round:reviewRound});
    if(page===0&&Object.hasOwn(data??{},'holds')){
     if(!Array.isArray(data.holds)||!data.holds.every(row=>row&&typeof row.title==='string'&&Object.hasOwn(holdReasons,row.reason_code)))throw Error('invalid_holds');
     holds=data.holds;
    }
    if(!Array.isArray(data?.versions)||!data.versions.every(validVersion)||
       !Number.isSafeInteger(data.total)||data.total<0||data.total>maxTotal||
-      data.offset!==offset||data.limit!==limit)throw Error('invalid_list');
+      data.offset!==offset||data.limit!==limit||(data.review_round!==reviewRound&&!(reviewRound===1&&data.review_round===undefined)))throw Error('invalid_list');
    if(total!==null&&total!==data.total)throw Error('list_changed');
    total=data.total;
    if(data.versions.length!==Math.min(limit,total-offset))throw Error('list_changed');
@@ -94,10 +97,18 @@ function fill(paper,body){
  try{window.WebMathRendererV23?.typeset?.(paper);}catch{message('수식 표시를 완료하지 못했습니다. 표시 상태를 확인하세요.',true);}
  return result?.ok===true;
 }
+function publicationMarkup(item){
+ const p=item.publication;
+ if(!p||!['published','candidate','excluded'].includes(p.status))return '<section class="rp-publication"><strong>제공 대상 판 확인 대기</strong></section>';
+ let note=p.status==='published'?'이 판이 승인된 제공 대상입니다.':p.status==='excluded'?'이 판은 현재 제공 대상에서 제외되어 있습니다.':'새 검토 후보입니다.';
+ if(p.published_version_id&&p.published_version_id!==item.version_id)note+=' 현재 제공 대상: '+(p.published_version_label||'이전 승인판')+'.';
+ else if(p.status==='candidate'&&!p.published_version_id)note+=' 아직 제공 대상으로 선택된 판이 없습니다.';
+ return '<section class="rp-publication"><strong>'+esc(note)+'</strong><p>실제 서비스 연결 결과는 아래 연결 상태에서 확인하세요.</p></section>';
+}
 function savedMarkup(verdict){return '<section class="rp-saved"><h3>이 수정본의 저장된 판정 '+badge(verdict)+'</h3><p>'+esc(verdict ? (verdict.reason||'사유 입력 없음') : '아직 저장된 판정이 없습니다.')+'</p>'+(verdict?.created_at?'<small>'+esc(date(verdict.created_at))+'</small>':'')+'</section>';}
 function showItem(item){
  const key=binding(item),draft=drafts.get(key)||{decision:'',reason:'',client_id:null,fingerprint:null};drafts.set(key,draft);
- detail.innerHTML='<div class="rp-item-head"><div><h2>'+esc(item.title||'수정 완료 문항')+'</h2><p>'+esc(item.version_label||'수정본')+' · 판정 대상: 수정판</p></div>'+badge(item.verdict)+'</div>'+notesMarkup(item.review_notes)+'<div class="rp-papers">'+paper('원문','수정 전 판본','original')+paper('수정본',(item.version_label||'현재 수정 판본')+' · 판정 대상','revised')+'</div><div id="rp-saved">'+savedMarkup(item.verdict)+'</div>'+deliveryMarkup(item.delivery)+'<form class="rp-form" id="rp-form"><h3>이 수정본 판정</h3><fieldset><legend>판정 선택</legend><div class="rp-options">'+Object.entries(labels).map(([value,label])=>'<label><input type="radio" name="decision" value="'+value+'"'+(draft.decision===value?' checked':'')+' required>'+esc(label)+'</label>').join('')+'</div><label class="rp-reason-label" for="rp-reason">판정 이유 <small>바로 사용 가능은 선택 · 나머지 판정은 필수</small></label><textarea id="rp-reason" name="reason" rows="4" maxlength="4000" required>'+esc(draft.reason)+'</textarea></fieldset><div class="rp-form-foot"><p>저장 버튼을 누를 때만 전송합니다. 전송에 실패하면 입력을 유지합니다.</p><button type="submit" class="rp-submit">이 판정 저장</button></div><p class="rp-form-message" id="rp-form-message" role="status" aria-live="polite"></p></form>';
+ detail.innerHTML='<div class="rp-item-head"><div><h2>'+esc(item.title||'수정 완료 문항')+'</h2><p>'+esc(item.version_label||'수정본')+' · 판정 대상: 수정판</p></div>'+badge(item.verdict)+'</div>'+notesMarkup(item.review_notes)+publicationMarkup(item)+'<div class="rp-papers">'+paper('원문','수정 전 판본','original')+paper('수정본',(item.version_label||'현재 수정 판본')+' · 판정 대상','revised')+'</div><div id="rp-saved">'+savedMarkup(item.verdict)+'</div>'+deliveryMarkup(item.delivery)+'<form class="rp-form" id="rp-form"><h3>이 수정본 판정</h3><p class="rp-target-note">선택한 판본에 대한 판정입니다. 새 후보의 수정 요청은 다른 승인판을 철회하지 않습니다.</p><fieldset><legend>판정 선택</legend><div class="rp-options">'+Object.entries(labels).map(([value,label])=>'<label><input type="radio" name="decision" value="'+value+'"'+(draft.decision===value?' checked':'')+' required>'+esc(label)+'</label>').join('')+'</div><label class="rp-reason-label" for="rp-reason">판정 이유 <small>바로 사용 가능은 선택 · 나머지 판정은 필수</small></label><textarea id="rp-reason" name="reason" rows="4" maxlength="4000" required>'+esc(draft.reason)+'</textarea></fieldset><div class="rp-form-foot"><p>저장 버튼을 누를 때만 전송합니다. 전송에 실패하면 입력을 유지합니다.</p><button type="submit" class="rp-submit">이 판정 저장</button></div><p class="rp-form-message" id="rp-form-message" role="status" aria-live="polite"></p></form>';
  const originalAnswerReady=fill(detail.querySelector('[data-paper=original]'),item.original),revisedAnswerReady=fill(detail.querySelector('[data-paper=revised]'),item.revised);
  const answerReady=originalAnswerReady&&revisedAnswerReady;
  const form=document.getElementById('rp-form');
@@ -118,7 +129,7 @@ function showItem(item){
   try{
    const out=await call('repair_verdict',payload);
    if(out?.saved!==true||!out.verdict||!validVerdict(out.verdict))throw Error('invalid_receipt');
-   item.verdict=out.verdict;item.delivery=out.delivery;const row=versions.find(v=>bound(v,item));if(row)row.verdict=out.verdict;
+   item.verdict=out.verdict;item.delivery=out.delivery;item.publication=out.publication??null;const row=versions.find(v=>bound(v,item));if(row)row.verdict=out.verdict;
    drafts.delete(key);showItem(item);renderList();message('판정 저장됨 · '+deliverySummary(out.delivery));
   }catch(e){msg.textContent=e.status===401?'로그인이 필요합니다. 입력은 유지됩니다. 관리자 첫 화면에서 다시 로그인해 주세요.':e.status===409?'판본이 바뀌어 저장하지 못했습니다. 입력은 유지됩니다. 목록에서 최신 수정본을 확인하세요.':'전송 결과를 확인하지 못했습니다. 입력은 유지됩니다. 직접 다시 저장하면 같은 요청으로 확인합니다.';message('저장 완료를 확인하지 못했습니다.',true);}
   finally{setSaving(false);}

@@ -26,7 +26,7 @@ function fixture(){
  const rows=['A','B'].map((label,i)=>({version_id:'synthetic-version-'+label,item_id:'synthetic-item',version_sha:(i?'c':'b').repeat(64),original_sha:'a'.repeat(64),title:'비교 확인 '+label,version_label:'수정 '+(i+1)+'판',completed_at:'2026-11-29T08:00:00Z',verdict:null}));
  return {rows,items:new Map(rows.map(r=>[r.version_id,{...r,original:{...original},revised:{...revised}}]))};
 }
-async function open(t,{data=fixture(),save,mutate,repairList,queue=false,width=1440}={}){
+async function open(t,{data=fixture(),save,mutate,repairList,queue=false,width=1440,round=1}={}){
  const context=await browser.newContext({viewport:{width,height:1100}});t.after(()=>context.close());
  await context.addInitScript(({queue})=>{
   localStorage.setItem('dsj.token',JSON.stringify({token:'synthetic-auth-token',exp:Date.now()+600000}));
@@ -37,8 +37,8 @@ async function open(t,{data=fixture(),save,mutate,repairList,queue=false,width=1
   const body=route.request().postDataJSON();calls.push(body);
   if(body.action==='repair_list'){
    if(repairList){await repairList(route,body);return;}
-   const offset=body.offset,limit=body.limit;
-   await route.fulfill({json:{versions:data.rows.slice(offset,offset+limit),total:data.rows.length,offset,limit,...(offset===0?{holds:data.holds||[]}:{})}});return;
+   const offset=body.offset,limit=body.limit,selected=data.rows.filter(row=>(row.review_round??1)===body.review_round);
+   await route.fulfill({json:{review_round:body.review_round,versions:selected.slice(offset,offset+limit),total:selected.length,offset,limit,...(offset===0?{holds:data.holdsByRound?.[body.review_round]??data.holds??[]}:{})}});return;
   }
   if(body.action==='repair_item'){const item=structuredClone(data.items.get(body.version_id));await route.fulfill({json:mutate?mutate(item):item});return;}
   if(body.action==='repair_verdict'){
@@ -49,7 +49,7 @@ async function open(t,{data=fixture(),save,mutate,repairList,queue=false,width=1
  });
  // No outside network, even if a future stylesheet introduces an external asset.
  await page.route('**/*',route=>new URL(route.request().url()).origin===base?route.fallback():route.abort());
- await page.goto(base+'/work/judge/repairs.html');
+ await page.goto(base+'/work/judge/repairs.html'+(round===2?'?round=2':''));
  await page.waitForFunction(()=>{const text=document.getElementById('rp-list-status').textContent;return text.includes('수정 완료 판본')||text.includes('아직 완료')||text.includes('확인하지 못했습니다')||text.includes('다시 로그인');});
  const select=async(label='A')=>{await page.getByRole('button',{name:new RegExp('비교 확인 '+label)}).click();await page.locator('.rp-papers,.rp-error').waitFor();};
  return {page,calls,data,select};
@@ -281,4 +281,91 @@ test('problem and revise keep a required reason after switching from usable',asy
   await page.getByRole('button',{name:'이 판정 저장',exact:true}).click();
   assert(!calls.some(c=>c.action==='repair_verdict'));
  }
+});
+function roundsFixture(){
+ const template=fixture(),paper=template.items.values().next().value;
+ const verdict=code=>({decision:code,reason:code==='usable'?'':'합성 추가 수정 이유',created_at:'2026-11-29T08:00:00Z'});
+ const first=Array.from({length:198},(_,i)=>({...template.rows[0],version_id:'synthetic-round1-'+i,item_id:'synthetic-item-'+i,
+  title:'1차 합성 검토 '+i,version_label:'합성 1차판 '+i,review_round:1,verdict:verdict(i===197?'revise':'usable'),
+  publication:{status:i===197?'excluded':'published',published_version_id:i===197?null:'synthetic-round1-'+i,published_version_label:i===197?null:'합성 1차판 '+i}}));
+ const second=Array.from({length:34},(_,i)=>({...template.rows[1],version_id:'synthetic-round2-'+i,item_id:i<25?'synthetic-item-'+i:'synthetic-new-item-'+i,
+  title:'2차 합성 검토 '+i,version_label:'합성 2차판 '+i,review_round:2,verdict:null,
+  publication:{status:'candidate',published_version_id:i<25?'synthetic-round1-'+i:null,published_version_label:i<25?'합성 1차판 '+i:null}}));
+ const rows=[...first,...second],items=new Map(rows.map(row=>[row.version_id,{...structuredClone(paper),...row}]));
+ return {rows,items,holdsByRound:{1:[],2:Array.from({length:4},(_,i)=>({title:'합성 공급 안내 '+i,reason_code:i<3?'supplier_unchanged':'supplier_discarded',review_round:2}))}};
+}
+async function chooseFirst(page){await page.locator('.rp-list button').first().click();await page.locator('.rp-papers,.rp-error').waitFor();}
+test('round navigation preserves the first 198 judgments and separates 34 second-round candidates plus four disabled notices',async t=>{
+ const data=roundsFixture(),{page,calls}=await open(t,{data});
+ assert.equal(await page.locator('.rp-list button').count(),198);
+ assert.equal(await page.locator('.rp-list .is-usable').count(),197);assert.equal(await page.locator('.rp-list .is-revise').count(),1);
+ assert.equal(calls[0].review_round,1);assert.equal(await page.locator('[data-round="1"]').getAttribute('aria-current'),'page');
+ await page.locator('[data-round="2"]').click();
+ await page.waitForFunction(()=>document.getElementById('rp-list-status').textContent.includes('34개'));
+ assert.equal(await page.getByRole('heading',{level:1}).textContent(),'2차 수정 검토');
+ assert.equal(await page.locator('.rp-list button').count(),34);assert.equal(await page.locator('.rp-list .is-usable,.rp-list .is-revise').count(),0);
+ assert.equal(await page.locator('#rp-holds button:disabled').count(),4);assert.equal(await page.locator('#rp-holds button:enabled').count(),0);
+ assert.match(await page.locator('#rp-holds').textContent(),/추가 수정 없이 유지/);assert.match(await page.locator('#rp-holds').textContent(),/폐기로 분류/);
+ assert.deepEqual(calls.filter(c=>c.action==='repair_list').map(c=>c.review_round),[1,2]);
+ await page.locator('[data-round="1"]').click();await page.waitForFunction(()=>document.getElementById('rp-list-status').textContent.includes('198개'));
+ assert.equal(await page.locator('.rp-list .is-usable').count(),197);assert.equal(await page.locator('.rp-list .is-revise').count(),1);
+ assert(!calls.some(c=>c.action==='repair_verdict'));
+});
+test('a round-two candidate names the separately published old edition without inheriting its usable verdict',async t=>{
+ const {page,calls}=await open(t,{data:roundsFixture(),round:2});await chooseFirst(page);
+ const publication=await page.locator('.rp-publication').textContent();
+ assert.match(publication,/새 검토 후보/);assert.match(publication,/현재 제공 대상: 합성 1차판 0/);assert(!publication.includes('이 판이 승인된 제공 대상'));
+ assert.match(await page.locator('#rp-saved').textContent(),/미판정/);assert.equal(await page.locator('[name=decision]:checked').count(),0);
+ assert.match(await page.locator('.rp-target-note').textContent(),/다른 승인판을 철회하지 않습니다/);
+ assert(!calls.some(c=>c.action==='repair_verdict'));
+});
+test('round-two list rejects another round, a missing round, or a row from another round without displaying partial candidates',async t=>{
+ const data=roundsFixture(),rows=data.rows.filter(r=>r.review_round===2);
+ for(const kind of ['wrong-envelope','missing-envelope','wrong-row','missing-row']){
+  const {page,calls}=await open(t,{data,round:2,repairList:async(route,body)=>{
+   const response={review_round:kind==='wrong-envelope'?1:2,versions:structuredClone(rows),total:34,offset:body.offset,limit:body.limit,holds:[]};
+   if(kind==='missing-envelope')delete response.review_round;
+   if(kind==='wrong-row')response.versions[0].review_round=1;
+   if(kind==='missing-row')delete response.versions[0].review_round;
+   await route.fulfill({json:response});
+  }});
+  assert.equal(await page.locator('.rp-list button').count(),0);assert.match(await page.locator('#rp-list-status').textContent(),/전체 목록을 확인하지 못했습니다/);
+  assert.equal(calls.length,1);assert.equal(calls[0].review_round,2);
+ }
+});
+test('an item from the wrong round is blocked before papers or judgment controls appear',async t=>{
+ const {page,calls}=await open(t,{data:roundsFixture(),round:2,mutate:item=>({...item,review_round:1})});await chooseFirst(page);
+ assert.equal(await page.locator('.rp-error').count(),1);assert.equal(await page.locator('.rp-papers,#rp-form').count(),0);
+ assert(!calls.some(c=>c.action==='repair_verdict'));
+});
+test('saving a candidate revise preserves the displayed old publication and applies only the saved candidate verdict',async t=>{
+ const data=roundsFixture(),old=structuredClone(data.rows[0]);
+ const {page,calls}=await open(t,{data,round:2,save:async(route,body)=>route.fulfill({json:{saved:true,duplicate:false,review_round:2,
+  verdict:{decision:body.decision,reason:body.reason,created_at:'2026-11-29T08:01:00Z'},
+  publication:{status:'candidate',published_version_id:'synthetic-round1-0',published_version_label:'합성 1차판 0'},
+  delivery:{status:'unbound',services:{study:false,time_attack:false,draw:false}}}})});
+ await chooseFirst(page);await page.getByLabel('추가 수정 필요',{exact:true}).check();await page.locator('#rp-reason').fill('합성 2차 후보에만 추가 수정 요청');
+ await page.getByRole('button',{name:'이 판정 저장',exact:true}).click();await page.waitForFunction(()=>document.getElementById('rp-status').textContent.includes('판정 저장됨'));
+ assert.match(await page.locator('#rp-saved').textContent(),/추가 수정 필요/);assert.match(await page.locator('.rp-publication').textContent(),/새 검토 후보.*현재 제공 대상: 합성 1차판 0/);
+ assert(!(await page.locator('.rp-publication').textContent()).includes('이 판이 승인된 제공 대상'));
+ assert.deepEqual(data.rows[0],old);const saves=calls.filter(c=>c.action==='repair_verdict');assert.equal(saves.length,1);assert.equal(saves[0].version_id,'synthetic-round2-0');assert.equal(saves[0].decision,'revise');
+});
+test('saving the exact new usable version updates publication independently from pending service delivery',async t=>{
+ const {page}=await open(t,{data:roundsFixture(),round:2,save:async(route,body)=>route.fulfill({json:{saved:true,duplicate:false,review_round:2,
+  verdict:{decision:body.decision,reason:body.reason,created_at:'2026-11-29T08:01:00Z'},
+  publication:{status:'published',published_version_id:body.version_id,published_version_label:'합성 2차판 0'},
+  delivery:{status:'pending',services:{study:false,time_attack:false,draw:false}}}})});
+ await chooseFirst(page);await page.getByLabel('바로 사용 가능',{exact:true}).check();await page.getByRole('button',{name:'이 판정 저장',exact:true}).click();
+ await page.waitForFunction(()=>document.getElementById('rp-status').textContent.includes('판정 저장됨'));
+ assert.match(await page.locator('.rp-publication').textContent(),/이 판이 승인된 제공 대상입니다/);
+ assert(!(await page.locator('.rp-publication').textContent()).includes('현재 제공 대상: 합성 1차판'));
+ assert.match(await page.locator('#rp-saved').textContent(),/바로 사용 가능/);assert.match(await page.locator('.rp-delivery').textContent(),/서비스 연결 대기/);assert(!(await page.locator('.rp-delivery').textContent()).includes('3서비스 연결 완료'));
+});
+test('a saved result with unavailable publication removes stale candidate/old-publication claims and asks for confirmation',async t=>{
+ const {page}=await open(t,{data:roundsFixture(),round:2,save:async(route,body)=>route.fulfill({json:{saved:true,duplicate:false,review_round:null,publication:null,publication_error:'unavailable',
+  verdict:{decision:body.decision,reason:body.reason,created_at:'2026-11-29T08:01:00Z'},delivery:{status:'held',services:{study:false,time_attack:false,draw:false}}}})});
+ await chooseFirst(page);await page.getByLabel('바로 사용 가능',{exact:true}).check();await page.getByRole('button',{name:'이 판정 저장',exact:true}).click();
+ await page.waitForFunction(()=>document.getElementById('rp-status').textContent.includes('판정 저장됨'));
+ assert.match(await page.locator('.rp-publication').textContent(),/제공 대상 판 확인 대기/);assert(!(await page.locator('.rp-publication').textContent()).includes('승인된 제공 대상'));
+ assert.match(await page.locator('#rp-saved').textContent(),/바로 사용 가능/);assert.match(await page.locator('.rp-delivery').textContent(),/연결 보류/);
 });
