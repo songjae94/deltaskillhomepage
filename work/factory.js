@@ -32,7 +32,8 @@
       const complete = !!data && waiting.length === data[4];
       const measured = waiting.filter(r=>numeric(r[2]));
       const amount = measured.reduce((n,r)=>n+Math.max(0,r[2]-(numeric(r[3])?r[3]:0)),0);
-      return {id,title,rows,folders:data?.[1],done:data?.[2],active:data?.[3],wait:data?.[4],
+      const registeredFolders=data?.[1] ?? (b.공정 || []).find(record=>record.단계===id)?.꾸러미;
+      return {id,title,rows,folders:registeredFolders,done:data?.[2],active:data?.[3],wait:data?.[4],
         items:cov?.[2],processed:cov?.[4],unknownDone:cov?.[5],unknown:data?.[6],
         waitItems:complete && (!waiting.length || measured.length) ? amount : null,
         partial:complete && measured.length<waiting.length};
