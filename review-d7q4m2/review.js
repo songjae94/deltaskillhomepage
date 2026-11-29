@@ -268,6 +268,7 @@ async function loadItem(row, list) {
     if(!result){answer.textContent='정답 표시 모듈을 불러오지 못했습니다.';answer.dataset.answerState='invalid';}
     answerReady=answerReady&&result?.ok===true;
     window.WebMathRendererV23?.typeset?.(paper);
+    window.DSNeqPresentationV1?.mark?.(paper);
   };
   fill(papers[0], d.question_html, d.solution_html,d.answer);
   if (d.revision) fill(papers[1], d.revision.question_html, d.revision.solution_html,d.revision.answer);

@@ -94,7 +94,7 @@ function fill(paper,body){
  const answer=paper.querySelector('[data-answer]');
  const result=window.DSJudgeAnswer?.render?.(answer,body?.answer);
  if(!result){answer.textContent='정답 표시 모듈을 불러오지 못했습니다.';answer.dataset.answerState='invalid';}
- try{window.WebMathRendererV23?.typeset?.(paper);}catch{message('수식 표시를 완료하지 못했습니다. 표시 상태를 확인하세요.',true);}
+ try{window.WebMathRendererV23?.typeset?.(paper);window.DSNeqPresentationV1?.mark?.(paper);}catch{message('수식 표시를 완료하지 못했습니다. 표시 상태를 확인하세요.',true);}
  return result?.ok===true;
 }
 function publicationMarkup(item){
