@@ -198,7 +198,8 @@
         strict: options.strict === undefined ? 'ignore' : options.strict, maxExpand: 1000
       });
       const marked = mark(out, display);
-      return options.gap && !display ? marked.replace(/class="katex( |")/, (m, end) => 'class="katex wm23-gap' + end) : marked;
+      const painted=options.gap && !display ? marked.replace(/class="katex( |")/, (m, end) => 'class="katex wm23-gap' + end) : marked;
+      return global.DSNeqPresentationV1?.html(painted)??painted;
     } catch (error) {
       failures.push({ reason: String(error?.message || error).slice(0, 120) });
       if (typeof document !== 'undefined') document.documentElement.dataset.mathTexErrors = String(failures.length);

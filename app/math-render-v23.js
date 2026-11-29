@@ -7,6 +7,7 @@
   'use strict';
   if (global.WebMathRendererV23) return;
   const expectedVersion='0.18.4';
+  const presentationHTML=html=>global.DSNeqPresentationV1?.html(html)??html;
   const namespace='http://www.w3.org/1998/Math/MathML';
   const failures=[],failureKeys=new Set(),originals=new WeakMap(),failedNodes=new WeakMap();
   const stats={normalizedSum:0,normalizedIntegral:0,rendered:0,unsupported:0,canonical:0};
@@ -216,7 +217,7 @@
       wrapper.dataset.display=display?'block':'inline';
       if(canonical)wrapper.dataset.source='tex';
       if(math.querySelector('mfrac,msubsup,munderover,mroot'))wrapper.classList.add('wm23-tall');
-      wrapper.innerHTML=html;originals.set(wrapper,original);
+      wrapper.innerHTML=html;global.DSNeqPresentationV1?.mark(wrapper);originals.set(wrapper,original);
       // R14: a formula glued to the previous word gets one word space; a particle after it stays attached.
       const before=math.previousSibling;
       if(!display&&before?.nodeType===3&&/[^\s(\[{（「『‘“]$/.test(before.nodeValue||'')&&!/(?:^|[\s(])제$/.test(before.nodeValue||'')&&!/^[,.;:)\]}]/.test(text(original)))wrapper.classList.add('wm23-gap');
@@ -227,7 +228,7 @@
   // Existing problem/solution documents are not passed through this entry point.
   function renderTeX(tex){
     if(engineStatus()!=='ready')return '<span class="rv56-inline-math math-unavailable">수식 준비 중</span>';
-    try{let source=String(tex).replace(/\\sum(?!\\limits)/g,'\\sum\\limits');if(global.DSMathTypeset)source=global.DSMathTypeset.prepare(source);return '<span class="wm23-equation rv56-inline-math">'+global.katex.renderToString(source,{displayMode:false,throwOnError:true,trust:false,strict:'error',output:'htmlAndMathml'})+'</span>';}
+    try{let source=String(tex).replace(/\\sum(?!\\limits)/g,'\\sum\\limits');if(global.DSMathTypeset)source=global.DSMathTypeset.prepare(source);return presentationHTML('<span class="wm23-equation rv56-inline-math">'+global.katex.renderToString(source,{displayMode:false,throwOnError:true,trust:false,strict:'error',output:'htmlAndMathml'})+'</span>');}
     catch(error){record(error);return '<span class="rv56-inline-math math-unavailable">수식 확인 필요</span>';}
   }
   const api={expectedVersion,toTeX,engineStatus,renderTeX,failures:()=>failures.slice(),stats:()=>({...stats}),originalMathML:wrapper=>originals.get(wrapper)?.outerHTML||null};
@@ -237,6 +238,7 @@
     if(!root)return;
     if(tag(root)==='math')renderMath(root);
     else root.querySelectorAll?.('math').forEach(renderMath);
+    global.DSNeqPresentationV1?.mark(root);
   }
   const roots=['content','paper-expanded','print-area'];
   const observed=new WeakSet();

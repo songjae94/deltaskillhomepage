@@ -210,6 +210,7 @@
   // 1125 렌더고침(F5): 공부하기 문항도 뽑기 · 인쇄와 같은 한 길(MathML → 원본 TeX → KaTeX 0.18.4 · 형 1122 「같은 기준」)로 짓는다.
   // 엔진이 없거나 실패하면 지금처럼 원래 MathML 을 그대로 둔다(수학 내용 바꿈 0).
   function canonicalMath(template) {
+    window.DSNeqPresentationV1?.mark(template.content);
     const R = window.WebMathRendererV23;
     if (!R || typeof R.typeset !== 'function' || !window.katex || !template.content.querySelector('math')) return template.innerHTML;
     const host = document.createElement('div');
@@ -240,14 +241,16 @@
   // read once from the page's own stylesheet, no second copy to keep in step.
   let rulesText = null;
   function renderRules() {
-    if (rulesText !== null) return rulesText;
+    const neq=window.DSNeqPresentationV1?.css||'';
+    if (rulesText !== null) return rulesText+'\n'+neq;
     try {
       const sheet = Array.from(document.styleSheets).find(item => /\/draw-math-v61\.css(?:\?|$)/.test(item.href || ''));
-      if (!sheet) return '';
+      if (!sheet) return neq;
       rulesText = Array.from(sheet.cssRules, rule => rule.cssText).join('\n');
-    } catch { return ''; }
-    return rulesText;
+    } catch { return neq; }
+    return rulesText+'\n'+neq;
   }
+
   // v66: every server answer repeats the same ~370KB math stylesheet (fonts inlined). Keep ONE copy and hold
   // the question as its ~1KB body; the frame gets the stylesheet back when it is drawn (render → expand).
   const shared = new Map();
