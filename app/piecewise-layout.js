@@ -10,9 +10,12 @@
   }catch{return[];}
  }
  function bounds(node){const p=[];function walk(n){if(Array.isArray(n)){n.forEach(walk);return;}if(!n||typeof n!=='object')return;if(n.loc&&Number.isInteger(n.loc.start)&&Number.isInteger(n.loc.end))p.push([n.loc.start,n.loc.end]);for(const[k,v]of Object.entries(n))if(k!=='loc'&&k!=='lexer'&&v&&typeof v==='object')walk(v);}walk(node);return p.length?[Math.min(...p.map(x=>x[0])),Math.max(...p.map(x=>x[1]))]:null;}
- function prepareDisplayTeX(source,{standalone=false,displayMode=false}={}){source=String(source);if(!standalone&&!displayMode)return source;const arrays=casesArrays(source),edits=[];if(!arrays.length)return source;
+ function prepareDisplayTeX(source,{standalone=false,displayMode=false}={}){source=String(source);if(!standalone&&!displayMode)return source;
+  // Macro bodies can be referenced repeatedly through the same source loc.
+  // Unsupported definition/assignment expansion remains entirely unchanged.
+  if(/\\(?:newcommand|renewcommand|providecommand|def|gdef|edef|xdef|let|futurelet|global|long|outer|csname|endcsname|expandafter|catcode)(?![A-Za-z@])/.test(source)||/\\\\\*/.test(source))return source;const arrays=casesArrays(source),edits=[];if(!arrays.length)return source;
   for(const a of arrays){if(a.rowGaps?.some(Boolean))return source;for(let i=0;i<a.body.length-1;i++){const left=bounds(a.body[i]),right=bounds(a.body[i+1]);if(!left||!right)return source;const gap=source.slice(left[1],right[0]);if(!/^\s*\\\\\s*$/.test(gap))return source;edits.push([left[1],right[0],gap.replace(/\\\\/,'\\\\[.56em]')]);}}
-  edits.sort((a,b)=>b[0]-a[0]);for(const[a,b,v]of edits)source=source.slice(0,a)+v+source.slice(b);return source;
+  edits.sort((a,b)=>b[0]-a[0]);for(let i=1;i<edits.length;i++)if(edits[i][1]>edits[i-1][0])return source;for(const[a,b,v]of edits)source=source.slice(0,a)+v+source.slice(b);return source;
  }
  function mark(root){const lines=[];if(root?.matches?.('.cond-line.수식줄'))lines.push(root);lines.push(...root?.querySelectorAll?.('.cond-line.수식줄')||[]);for(const line of lines){const math=line.querySelectorAll('.katex');const source=math.length===1?math[0].querySelector('annotation[encoding="application/x-tex"]')?.textContent:'';const valid=!!source&&casesArrays(source).length===1;line.classList.toggle(CLASS,valid);}return root;}
  function html(html){if(!g.document)return html;const t=g.document.createElement('template');t.innerHTML=String(html);mark(t.content);return t.innerHTML;}
