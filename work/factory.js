@@ -83,6 +83,7 @@
         (fs==='C4' && tables.has('C4 잔량과 지금 가져갈 수 있는 폴더') ? '<h2>인수 후보</h2>'+
           grid(['등록 폴더','검수 반환','미처리','장부상 인수 후보','인수 조건 미충족'],rowsOf(tables,'C4 잔량과 지금 가져갈 수 있는 폴더').map(r=>r.slice(0,5)))+
           '<p class="fx-note">실제 인수 전에는 현재 판과 선점을 확인합니다.</p>' : '')+
+        (fs==='C9' && tables.has('C9 반송 근거') ? section(tables.get('C9 반송 근거')) : '')+
         grid(['폴더','담당','상태','등록 문항','처리 확인 문항'],s.rows.map(r=>[r.묶음,r.담당||'공용',r.상태,r.문항,r.끝]),'해당 공정에 연결된 상세 행이 없습니다.');
     } else if (tab==='workers') {
       const workers=b.작업자||[];
@@ -106,7 +107,14 @@
         '<h2>누적 기록</h2>'+section(tables.get('생성 누계 시간 이력'),'첫 누계 관측을 기다리고 있습니다.');
     } else {
       html=overview(b,tables,summary);
-      if(!compact) html+='<div class="fx-section-head"><h2>최근 시간대</h2>'+link('view','hour','시간별 실적 전체 →')+'</div>'+history(tables,true);
+      if(!compact) {
+        html+='<div class="fx-section-head"><h2>최근 시간대</h2>'+link('view','hour','시간별 실적 전체 →')+'</div>'+history(tables,true);
+        const partial=tables.get('시간별 부분 작업');
+        if (partial?.줄?.length) {
+          const newest=partial.줄.map(r=>String(r[0])).sort().at(-1);
+          html+='<h2>최근 부분 검수 반환</h2>'+grid(partial.머리,partial.줄.filter(r=>String(r[0])===newest));
+        }
+      }
     }
     return '<section class="fx-dashboard">'+header+tabs+html+'</section>';
   }
