@@ -1,0 +1,186 @@
+// Browser tests use synthetic documents and an intercepted API; no production calls.
+import test,{before,after} from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {chromium} from 'playwright-core';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+let server,browser,base;
+before(async()=>{
+ server=http.createServer(async(req,res)=>{
+  const pathname=new URL(req.url,'http://localhost').pathname;
+  const file=path.resolve(root,'.'+decodeURIComponent(pathname));
+  if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}
+  try{const body=await fs.readFile(file);const type={'.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.png':'image/png'}[path.extname(file)]||'application/octet-stream';res.writeHead(200,{'Content-Type':type});res.end(body);}
+  catch{res.writeHead(404).end();}
+ });
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));base='http://127.0.0.1:'+server.address().port;
+ browser=await chromium.launch({channel:'chrome',headless:true});
+});
+after(async()=>{await browser?.close();await new Promise(resolve=>server?.close(resolve));});
+function fixture(){
+ const original={question_html:'<p>원문 합성 본문</p><math xmlns="http://www.w3.org/1998/Math/MathML"><mfrac><mn>1</mn><mn>2</mn></mfrac></math>',solution_html:'<p>원문 합성 해설</p>',answer:'합성 정답 A'};
+ const revised={question_html:'<p>수정 합성 본문</p>',solution_html:'<p>수정 합성 해설</p><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6KwAAAABJRU5ErkJggg==" alt="합성 그림">',answer:'합성 정답 B'};
+ const rows=['A','B'].map((label,i)=>({version_id:'synthetic-version-'+label,item_id:'synthetic-item',version_sha:(i?'c':'b').repeat(64),original_sha:'a'.repeat(64),title:'비교 확인 '+label,version_label:'수정 '+(i+1)+'판',completed_at:'2026-11-29T08:00:00Z',verdict:null}));
+ return {rows,items:new Map(rows.map(r=>[r.version_id,{...r,original:{...original},revised:{...revised}}]))};
+}
+async function open(t,{data=fixture(),save,mutate,repairList,queue=false,width=1440}={}){
+ const context=await browser.newContext({viewport:{width,height:1100}});t.after(()=>context.close());
+ await context.addInitScript(({queue})=>{
+  localStorage.setItem('dsj.token',JSON.stringify({token:'synthetic-auth-token',exp:Date.now()+600000}));
+  if(queue)localStorage.setItem('dsj.queue',JSON.stringify([{item_id:'synthetic-old-item',verdict:1}]));
+ },{queue});
+ const page=await context.newPage(),calls=[];
+ await page.route('**/functions/v1/item-judge',async route=>{
+  const body=route.request().postDataJSON();calls.push(body);
+  if(body.action==='repair_list'){
+   if(repairList){await repairList(route,body);return;}
+   const offset=body.offset,limit=body.limit;
+   await route.fulfill({json:{versions:data.rows.slice(offset,offset+limit),total:data.rows.length,offset,limit}});return;
+  }
+  if(body.action==='repair_item'){const item=structuredClone(data.items.get(body.version_id));await route.fulfill({json:mutate?mutate(item):item});return;}
+  if(body.action==='repair_verdict'){
+   if(save){await save(route,body);return;}
+   await route.fulfill({json:{saved:true,duplicate:false,verdict:{decision:body.decision,reason:body.reason,created_at:'2026-11-29T08:01:00Z'}}});return;
+  }
+  await route.fulfill({status:400,json:{error:'unsupported_synthetic_action'}});
+ });
+ // No outside network, even if a future stylesheet introduces an external asset.
+ await page.route('**/*',route=>new URL(route.request().url()).origin===base?route.fallback():route.abort());
+ await page.goto(base+'/work/judge/repairs.html');
+ await page.waitForFunction(()=>{const text=document.getElementById('rp-list-status').textContent;return text.includes('수정 완료 판본')||text.includes('아직 완료')||text.includes('확인하지 못했습니다')||text.includes('다시 로그인');});
+ const select=async(label='A')=>{await page.getByRole('button',{name:new RegExp('비교 확인 '+label)}).click();await page.locator('.rp-papers,.rp-error').waitFor();};
+ return {page,calls,data,select};
+}
+test('opening, choosing, focusing and old local queues never send a verdict',async t=>{
+ const {page,calls,select}=await open(t,{queue:true});
+ assert.equal(await page.getByRole('heading',{level:1}).textContent(),'수정문항 검토');
+ assert.deepEqual(calls.map(c=>c.action),['repair_list']);
+ await select();await page.getByLabel('사용 가능',{exact:true}).check();
+ await page.locator('#rp-reason').fill('합성 검토 이유');
+ await page.evaluate(()=>{dispatchEvent(new Event('focus'));dispatchEvent(new Event('online'));});
+ await page.waitForTimeout(50);
+ assert.deepEqual(calls.map(c=>c.action),['repair_list','repair_item']);
+});
+test('original/revised question, explanation, answer, image and math use the existing safe renderer',async t=>{
+ const {page,select}=await open(t);await select();
+ for(const side of ['original','revised'])assert(await page.locator('[data-paper='+side+'] .dq59-body').count()>=2);
+ assert.equal(await page.locator('[data-paper=original] [data-answer]').textContent(),'합성 정답 A');
+ assert.equal(await page.locator('[data-paper=revised] [data-answer]').textContent(),'합성 정답 B');
+ assert.equal(await page.locator('[data-paper=revised] img').count(),1);
+ assert(await page.locator('[data-paper=original] math,.rp-paper .katex').count()>0);
+ assert.equal(await page.locator('[data-rejected]').count(),0);
+});
+test('a verdict requires an explicit submit and sends the exact version bindings with a reason',async t=>{
+ const {page,calls,select,data}=await open(t);await select();
+ await page.getByLabel('사용 가능',{exact:true}).check();
+ await page.getByRole('button',{name:'이 판정 저장',exact:true}).click();
+ assert(!calls.some(c=>c.action==='repair_verdict'));
+ await page.locator('#rp-reason').fill('  비교 후 확인한 이유  ');
+ await page.getByRole('button',{name:'이 판정 저장',exact:true}).click();
+ await page.waitForFunction(()=>document.getElementById('rp-status').textContent.includes('저장했습니다'));
+ const saves=calls.filter(c=>c.action==='repair_verdict');assert.equal(saves.length,1);
+ assert.equal(saves[0].version_id,data.rows[0].version_id);assert.equal(saves[0].version_sha,data.rows[0].version_sha);assert.equal(saves[0].original_sha,data.rows[0].original_sha);
+ assert.equal(saves[0].decision,'usable');assert.equal(saves[0].reason,'비교 후 확인한 이유');
+ assert.match(saves[0].client_id,/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+ assert((await page.locator('#rp-saved').textContent()).includes('사용 가능'));
+});
+test('failed transmission retains form and reuses the request ID only on a manual retry',async t=>{
+ let attempts=0;
+ const {page,calls,select}=await open(t,{save:async(route,body)=>{
+  if(++attempts===1){await route.abort();return;}
+  await route.fulfill({json:{saved:true,duplicate:true,verdict:{decision:body.decision,reason:body.reason,created_at:'2026-11-29T08:01:00Z'}}});
+ }});await select();
+ await page.getByLabel('추가 수정 필요',{exact:true}).check();await page.locator('#rp-reason').fill('실패해도 남겨야 하는 이유');
+ await page.getByRole('button',{name:'이 판정 저장',exact:true}).click();
+ await page.waitForFunction(()=>document.getElementById('rp-form-message').textContent.includes('입력은 유지'));
+ assert.equal(await page.locator('#rp-reason').inputValue(),'실패해도 남겨야 하는 이유');assert(await page.getByLabel('추가 수정 필요',{exact:true}).isChecked());
+ await page.waitForTimeout(80);assert.equal(attempts,1);
+ await page.getByRole('button',{name:'이 판정 저장',exact:true}).click();
+ await page.waitForFunction(()=>document.getElementById('rp-status').textContent.includes('저장했습니다'));
+ const saves=calls.filter(c=>c.action==='repair_verdict');assert.equal(saves.length,2);assert.deepEqual(saves[0],saves[1]);
+});
+test('editing a failed draft creates a new request ID and never inherits another version draft',async t=>{
+ const {page,calls,select}=await open(t,{save:async route=>route.fulfill({status:503,json:{error:'unavailable'}})});await select();
+ await page.getByLabel('여전히 문제 있음',{exact:true}).check();await page.locator('#rp-reason').fill('첫 이유');
+ await page.getByRole('button',{name:'이 판정 저장',exact:true}).click();await page.waitForFunction(()=>document.getElementById('rp-form-message').textContent.includes('입력은 유지'));
+ await page.locator('#rp-reason').fill('바뀐 이유');await page.getByRole('button',{name:'이 판정 저장',exact:true}).click();await page.waitForFunction(()=>document.getElementById('rp-form-message').textContent.includes('입력은 유지'));
+ const saves=calls.filter(c=>c.action==='repair_verdict');assert.equal(saves.length,2);assert.notEqual(saves[0].client_id,saves[1].client_id);
+ await select('B');assert.equal(await page.locator('#rp-reason').inputValue(),'');assert.equal(await page.locator('[name=decision]:checked').count(),0);assert((await page.locator('#rp-saved').textContent()).includes('미판정'));
+ await select('A');assert.equal(await page.locator('#rp-reason').inputValue(),'바뀐 이유');
+});
+test('a changed source/revision binding is refused without showing or judging the returned content',async t=>{
+ const {page,calls,select}=await open(t,{mutate:item=>({...item,original_sha:'d'.repeat(64)})});await select();
+ assert((await page.locator('.rp-error').textContent()).includes('판본이 바뀌었습니다'));
+ assert.equal(await page.locator('.rp-papers').count(),0);assert.equal(await page.locator('#rp-form').count(),0);assert(!calls.some(c=>c.action==='repair_verdict'));
+});
+test('a missing verdict field is an unavailable response, never a fabricated unjudged version',async t=>{
+ const {page,select}=await open(t,{mutate:item=>{delete item.verdict;return item;}});await select();
+ assert.equal(await page.locator('.rp-error').count(),1);assert.equal(await page.locator('#rp-saved').count(),0);assert.equal(await page.locator('#rp-form').count(),0);
+});
+test('a saved verdict on an earlier version never carries into the next version or its form',async t=>{
+ const data=fixture(),verdict={decision:'problem',reason:'이전 판본에만 해당하는 이유',created_at:'2026-11-29T08:01:00Z'};
+ data.rows[0].verdict=verdict;data.items.get(data.rows[0].version_id).verdict=verdict;
+ const {page,calls,select}=await open(t,{data});await select('A');
+ assert((await page.locator('#rp-saved').textContent()).includes('여전히 문제 있음'));
+ assert.equal(await page.locator('[name=decision]:checked').count(),0);
+ assert.equal(await page.locator('#rp-reason').inputValue(),'');
+ await select('B');
+ assert((await page.locator('#rp-saved').textContent()).includes('미판정'));
+ assert(!(await page.locator('#rp-saved').textContent()).includes(verdict.reason));
+ assert.equal(await page.locator('[name=decision]:checked').count(),0);
+ assert.equal(await page.locator('#rp-reason').inputValue(),'');
+ assert(!calls.some(c=>c.action==='repair_verdict'));
+});
+test('unsafe markup is rejected by the shared cleaner without executing or submitting',async t=>{
+ const {page,calls,select}=await open(t,{mutate:item=>({...item,revised:{...item.revised,question_html:'<script>window.syntheticExecuted=true</script><p>합성</p>'}})});await select();
+ assert.equal(await page.locator('[data-paper=revised] [data-rejected=true]').count(),1);assert.equal(await page.evaluate(()=>window.syntheticExecuted),undefined);assert(!calls.some(c=>c.action==='repair_verdict'));
+});
+test('an actually empty list stays empty without sample or fabricated judgments',async t=>{
+ const {page,calls}=await open(t,{data:{rows:[],items:new Map()}});
+ assert((await page.locator('#rp-list-status').textContent()).includes('아직 완료된 수정본이 없습니다'));
+ assert.equal(await page.locator('.rp-list button').count(),0);assert.equal(await page.locator('#rp-form').count(),0);assert.deepEqual(calls.map(c=>c.action),['repair_list']);
+});
+test('1440px comparison is side by side; 390px stacks without document overflow',async t=>{
+ for(const width of [1440,390]){
+  const {page,select}=await open(t,{width});await select();await page.evaluate(()=>document.fonts.ready);
+  const layout=await page.evaluate(()=>{const a=document.querySelector('[data-paper=original]').getBoundingClientRect(),b=document.querySelector('[data-paper=revised]').getBoundingClientRect();return {width:innerWidth,scroll:document.documentElement.scrollWidth,ax:a.x,ay:a.y,bx:b.x,by:b.y};});
+  assert.equal(layout.scroll,width);
+  if(width===1440){assert(layout.bx>layout.ax);assert(Math.abs(layout.ay-layout.by)<2);}else assert(layout.by>layout.ay);
+  await page.screenshot({path:path.resolve(root,'../repairs-preview-'+width+'.png'),fullPage:true});
+ }
+});
+function bulk(count){const data=fixture();data.rows=Array.from({length:count},(_,i)=>({...data.rows[0],version_id:'synthetic-bulk-'+i,title:'합성 수정본 '+i}));return data;}
+test('201 versions load both pages before displaying a verified complete list',async t=>{
+ const {page,calls}=await open(t,{data:bulk(201)});
+ assert.equal(await page.locator('.rp-list button').count(),201);
+ assert((await page.locator('#rp-list-status').textContent()).includes('201개'));
+ assert.deepEqual(calls.map(c=>({action:c.action,offset:c.offset,limit:c.limit})),[
+  {action:'repair_list',offset:0,limit:200},{action:'repair_list',offset:200,limit:200}]);
+ assert(!calls.some(c=>c.action==='repair_verdict'));
+});
+test('a changing total rejects the whole partial result and offers an explicit refresh',async t=>{
+ const data=bulk(201);
+ const {page,calls}=await open(t,{data,repairList:async(route,body)=>route.fulfill({json:{versions:data.rows.slice(body.offset,body.offset+200),total:body.offset===0?201:202,offset:body.offset,limit:200}})});
+ assert.equal(await page.locator('.rp-list button').count(),0);
+ assert((await page.locator('#rp-list-status').textContent()).includes('조회 중 목록이 바뀌었거나'));
+ assert.equal(calls.length,2);assert(!(await page.locator('#rp-list-status').textContent()).includes('판본 201개'));
+ assert(await page.locator('#rp-refresh').isEnabled());
+});
+test('duplicate version IDs across page boundaries never masquerade as full coverage',async t=>{
+ const data=bulk(201);data.rows[200].version_id=data.rows[0].version_id;
+ const {page,calls}=await open(t,{data});
+ assert.equal(await page.locator('.rp-list button').count(),0);
+ assert((await page.locator('#rp-list-status').textContent()).includes('중복·누락'));
+ assert.equal(calls.length,2);
+});
+test('invalid pagination metadata and empty nonfinal pages stop after a bounded request',async t=>{
+ for(const kind of ['too-large','wrong-offset','wrong-limit','empty-page']){
+  const {page,calls}=await open(t,{repairList:async(route,body)=>route.fulfill({json:{versions:[],
+   total:kind==='too-large'?100001:1,offset:kind==='wrong-offset'?1:body.offset,limit:kind==='wrong-limit'?100:200}})});
+  assert.equal(calls.length,1);assert.equal(await page.locator('.rp-list button').count(),0);
+  assert((await page.locator('#rp-list-status').textContent()).includes('확인하지 못했습니다'));
+ }
+});

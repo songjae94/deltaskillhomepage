@@ -1,0 +1,111 @@
+/* Internal revision comparison. No automatic verdicts, queue, or retry timer. */
+(() => {
+'use strict';
+const local=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+const api=local?'/functions/v1/item-judge':'https://cvlrphtupjmaefahodgz.supabase.co/functions/v1/item-judge';
+const labels={usable:'사용 가능',problem:'여전히 문제 있음',revise:'추가 수정 필요'};
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const list=document.getElementById('rp-list'), detail=document.getElementById('rp-detail');
+const status=document.getElementById('rp-status'), listStatus=document.getElementById('rp-list-status');
+const refresh=document.getElementById('rp-refresh');
+const drafts=new Map();let versions=[],current=null,loading=0,saving=false,listLoading=false;
+const binding=v=>JSON.stringify([v.version_id,v.version_sha,v.original_sha]);
+const bound=(a,b)=>a.version_id===b.version_id&&a.version_sha===b.version_sha&&a.original_sha===b.original_sha;
+const validBinding=v=>v&&typeof v.version_id==='string'&&v.version_id.length>0&&/^[a-f0-9]{64}$/.test(v.version_sha??'')&&/^[a-f0-9]{64}$/.test(v.original_sha??'');
+const validVerdict=v=>v===null||v&&typeof v==='object'&&Object.hasOwn(labels,v.decision)&&typeof v.reason==='string'&&v.reason.trim().length>0&&v.reason.length<=4000&&typeof v.created_at==='string'&&Number.isFinite(Date.parse(v.created_at));
+const validVersion=v=>validBinding(v)&&Object.hasOwn(v,'verdict')&&validVerdict(v.verdict);
+const date=v=>typeof v==='string'&&Number.isFinite(Date.parse(v))?new Date(v).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false}):'시각 미기록';
+const decision=v=>Object.hasOwn(labels,v)?labels[v]:'미판정';
+function session(){try{const s=JSON.parse(localStorage.getItem('dsj.token'));return s&&s.token&&s.exp>Date.now()?s:null;}catch{return null;}}
+function message(text,error=false){status.textContent=text;status.classList.toggle('is-error',error);}
+async function call(action,body={}){
+ const s=session();if(!s)throw Object.assign(Error('auth_required'),{status:401});
+ const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),25000);
+ try{
+  const response=await fetch(api,{method:'POST',credentials:'omit',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.token},body:JSON.stringify({action,...body}),signal:abort.signal});
+  let data;try{data=await response.json();}catch{throw Error('invalid_response');}
+  if(!response.ok)throw Object.assign(Error('request_failed'),{status:response.status});
+  return data;
+ }finally{clearTimeout(timer);}
+}
+function badge(verdict){const code=verdict?.decision;return '<span class="rp-badge'+(Object.hasOwn(labels,code)?' is-'+code:'')+'">'+esc(decision(code))+'</span>';}
+function renderList(){
+ list.innerHTML=versions.map((v,i)=>'<li><button type="button" data-index="'+i+'"'+(current&&bound(v,current)?' aria-current="true"':'')+(saving?' disabled':'')+'><strong>'+esc(v.title||'수정 완료 문항')+'</strong><small>'+esc(v.version_label||'수정본')+' · '+esc(date(v.completed_at))+'</small>'+badge(v.verdict)+'</button></li>').join('');
+ list.querySelectorAll('button').forEach(button=>button.onclick=()=>select(versions[Number(button.dataset.index)]));
+}
+function setSaving(value){saving=value;refresh.disabled=value||listLoading;detail.querySelector('fieldset')?.toggleAttribute('disabled',value);const submit=detail.querySelector('[type=submit]');if(submit){submit.disabled=value;submit.textContent=value?'저장 중…':'이 판정 저장';}list.querySelectorAll('button').forEach(b=>b.disabled=value);}
+async function loadList(){
+ if(saving||listLoading)return;listLoading=true;refresh.disabled=true;listStatus.textContent='목록을 불러오고 있습니다.';
+ try{
+  const limit=200,maxTotal=100000,rows=[],seen=new Set();
+  let offset=0,total=null,complete=false;
+  for(let page=0;page<Math.ceil(maxTotal/limit);page++){
+   const data=await call('repair_list',{offset,limit});
+   if(!Array.isArray(data?.versions)||!data.versions.every(validVersion)||
+      !Number.isSafeInteger(data.total)||data.total<0||data.total>maxTotal||
+      data.offset!==offset||data.limit!==limit)throw Error('invalid_list');
+   if(total!==null&&total!==data.total)throw Error('list_changed');
+   total=data.total;
+   if(data.versions.length!==Math.min(limit,total-offset))throw Error('list_changed');
+   for(const row of data.versions){if(seen.has(row.version_id))throw Error('list_changed');seen.add(row.version_id);rows.push(row);}
+   if(rows.length===total){complete=true;break;}
+   offset=rows.length;
+   listStatus.textContent='전체 목록 확인 중 '+offset.toLocaleString('ko-KR')+' / '+total.toLocaleString('ko-KR');
+  }
+  if(!complete||rows.length!==total||seen.size!==total)throw Error('invalid_list');
+  // Publish the list only after every page and the announced total agree.
+  versions=rows;renderList();
+  listStatus.textContent=versions.length?'수정 완료 판본 '+versions.length.toLocaleString('ko-KR')+'개':'아직 완료된 수정본이 없습니다.';
+  // A new version never inherits an earlier version's draft or verdict.
+  if(current&&!versions.some(v=>bound(v,current))){loading++;current=null;detail.innerHTML='<p class="rp-empty">목록이 바뀌었습니다. 비교할 수정본을 다시 선택하세요.</p>';}
+ }catch(e){listStatus.textContent=e.status===401?'관리자 첫 화면에서 다시 로그인해 주세요.':e.message==='list_changed'?'조회 중 목록이 바뀌었거나 중복·누락이 발견되어 전체를 확인하지 못했습니다. 목록 새로고침으로 다시 확인하세요.':'전체 목록을 확인하지 못했습니다. 목록 새로고침으로 다시 확인하세요.';}
+ finally{listLoading=false;refresh.disabled=saving;}
+}
+function paper(title,subtitle,kind){return '<section class="rp-paper'+(kind==='revised'?' is-revised':'')+'" data-paper="'+kind+'"><header class="rp-paper-header"><h3>'+esc(title)+'</h3><p>'+esc(subtitle)+'</p></header><div class="rp-paper-body"><h4>문제</h4><div class="rp-question" data-question></div><p class="rp-answer">정답 <b data-answer></b></p><h4>해설</h4><div class="rp-solution" data-solution></div></div></section>';}
+function fill(paper,body){
+ for(const [selector,value,fn] of [['[data-question]',body?.question_html,'question'],['[data-solution]',body?.solution_html,'solution']]){
+  const box=paper.querySelector(selector);
+  if(typeof value!=='string'||!value.trim()){box.textContent=fn==='question'?'문제 본문이 없습니다.':'해설 본문이 없습니다.';box.classList.add('rp-missing');continue;}
+  try{box.replaceChildren(window.DSJudgeRender[fn](value));}
+  catch{box.textContent='안전한 형식으로 표시할 수 없습니다. 렌더 상태를 확인하세요.';box.classList.add('rp-missing');box.dataset.rejected='true';}
+ }
+ paper.querySelector('[data-answer]').textContent=body?.answer??'미기록';
+ try{window.WebMathRendererV23?.typeset?.(paper);}catch{message('수식 표시를 완료하지 못했습니다. 표시 상태를 확인하세요.',true);}
+}
+function savedMarkup(verdict){return '<section class="rp-saved"><h3>이 수정본의 저장된 판정 '+badge(verdict)+'</h3><p>'+esc(verdict?.reason||'아직 저장된 판정이 없습니다.')+'</p>'+(verdict?.created_at?'<small>'+esc(date(verdict.created_at))+'</small>':'')+'</section>';}
+function showItem(item){
+ const key=binding(item),draft=drafts.get(key)||{decision:'',reason:'',client_id:null,fingerprint:null};drafts.set(key,draft);
+ detail.innerHTML='<div class="rp-item-head"><div><h2>'+esc(item.title||'수정 완료 문항')+'</h2><p>'+esc(item.version_label||'수정본')+'</p></div>'+badge(item.verdict)+'</div><div class="rp-papers">'+paper('원문','수정 전 판본','original')+paper('수정본',item.version_label||'현재 수정 판본','revised')+'</div><div id="rp-saved">'+savedMarkup(item.verdict)+'</div><form class="rp-form" id="rp-form"><h3>이 수정본 판정</h3><fieldset><legend>판정 선택</legend><div class="rp-options">'+Object.entries(labels).map(([value,label])=>'<label><input type="radio" name="decision" value="'+value+'"'+(draft.decision===value?' checked':'')+' required>'+esc(label)+'</label>').join('')+'</div><label class="rp-reason-label" for="rp-reason">판정 이유 <small>모든 판정에 필요 · 최대 4,000자</small></label><textarea id="rp-reason" name="reason" rows="4" maxlength="4000" required>'+esc(draft.reason)+'</textarea></fieldset><div class="rp-form-foot"><p>저장 버튼을 누를 때만 전송합니다. 전송에 실패하면 입력을 유지합니다.</p><button type="submit" class="rp-submit">이 판정 저장</button></div><p class="rp-form-message" id="rp-form-message" role="status" aria-live="polite"></p></form>';
+ fill(detail.querySelector('[data-paper=original]'),item.original);fill(detail.querySelector('[data-paper=revised]'),item.revised);
+ const form=document.getElementById('rp-form');
+ const capture=()=>{draft.decision=form.querySelector('[name=decision]:checked')?.value||'';draft.reason=form.querySelector('[name=reason]').value;};
+ form.addEventListener('input',capture);form.addEventListener('change',capture);
+ form.onsubmit=async event=>{
+  event.preventDefault();if(saving)return;capture();const msg=document.getElementById('rp-form-message');
+  if(listLoading){msg.textContent='목록을 확인하고 있습니다. 확인이 끝난 뒤 저장해 주세요.';return;}
+  if(!Object.hasOwn(labels,draft.decision)){msg.textContent='판정을 하나 선택해 주세요.';return;}
+  const reason=draft.reason.trim();if(!reason||reason.length>4000){msg.textContent='판정 이유를 1~4,000자로 적어 주세요.';form.querySelector('textarea').focus();return;}
+  const fingerprint=JSON.stringify([draft.decision,reason]);if(draft.fingerprint!==fingerprint||!draft.client_id){draft.client_id=crypto.randomUUID();draft.fingerprint=fingerprint;}
+  const payload={version_id:item.version_id,version_sha:item.version_sha,original_sha:item.original_sha,decision:draft.decision,reason,client_id:draft.client_id};
+  setSaving(true);msg.textContent='';message('판정을 저장하고 있습니다.');
+  try{
+   const out=await call('repair_verdict',payload);
+   if(out?.saved!==true||!out.verdict||!validVerdict(out.verdict))throw Error('invalid_receipt');
+   item.verdict=out.verdict;const row=versions.find(v=>bound(v,item));if(row)row.verdict=out.verdict;
+   drafts.delete(key);showItem(item);renderList();message('이 수정본의 판정을 저장했습니다.');
+  }catch(e){msg.textContent=e.status===401?'로그인이 필요합니다. 입력은 유지됩니다. 관리자 첫 화면에서 다시 로그인해 주세요.':e.status===409?'판본이 바뀌어 저장하지 못했습니다. 입력은 유지됩니다. 목록에서 최신 수정본을 확인하세요.':'전송 결과를 확인하지 못했습니다. 입력은 유지됩니다. 직접 다시 저장하면 같은 요청으로 확인합니다.';message('저장 완료를 확인하지 못했습니다.',true);}
+  finally{setSaving(false);}
+ };
+}
+async function select(row){
+ if(saving||!row)return;const sequence=++loading;current=row;renderList();message('');detail.innerHTML='<p class="rp-empty">원문과 수정본을 불러오고 있습니다.</p>';
+ try{
+  const item=await call('repair_item',{version_id:row.version_id});if(sequence!==loading)return;
+  if(!validBinding(item)||!bound(row,item))throw Object.assign(Error('version_changed'),{status:409});
+  if(!validVersion(item))throw Error('invalid_verdict_state');
+  if(!item.original||!item.revised)throw Error('missing_comparison');current=item;row.verdict=item.verdict??null;renderList();showItem(item);
+ }catch(e){if(sequence!==loading)return;detail.innerHTML='<div class="rp-error">'+esc(e.status===401?'관리자 첫 화면에서 다시 로그인해 주세요.':e.status===409?'판본이 바뀌었습니다. 목록 새로고침 후 다시 선택하세요.':'비교할 내용을 불러오지 못했습니다. 목록에서 같은 수정본을 다시 선택하세요.')+'</div>';}
+}
+refresh.onclick=loadList;
+loadList();
+})();
