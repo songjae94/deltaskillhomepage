@@ -1,0 +1,4 @@
+/* Candidate only. Set the answer content baseline, not every KaTeX leaf.
+   Labels retain their existing style; real scripts retain KaTeX size ratios. */
+.rp-answer [data-answer],.jb-answer [data-answer]{font-size:16px}
+.rp-answer [data-answer] .katex,.jb-answer [data-answer] .katex{font-size:1em}
