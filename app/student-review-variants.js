@@ -70,11 +70,10 @@
       const time = typeof attempt.at === 'number' ? attempt.at : Date.parse(attempt.at);
       if (Number.isFinite(time)) lastAttempt.set(target.id, Math.max(lastAttempt.get(target.id) ?? 0, time));
     }
-    const candidates = source.questions.filter(q => q.id !== source.question.id && q.stage !== source.question.stage);
     const active = new Set(activeIds);
+    const candidates = source.questions.filter(q => active.has(q.id) && q.id !== source.question.id && q.stage !== source.question.stage);
     const origin = id => originalByVariant.get(id) || id;
-    const rank = q => (active.size && !active.has(q.id) ? 2 : 0)
-      + (q.kind === 'original' && origin(q.id) !== origin(source.question.id) ? 1 : 0);
+    const rank = q => (q.kind === 'original' && origin(q.id) !== origin(source.question.id) ? 1 : 0);
     candidates.sort((a,b) => rank(a) - rank(b)
       || (lastAttempt.get(a.id) ?? -1) - (lastAttempt.get(b.id) ?? -1));
     return candidates.length ? {...candidates[0]} : null;
