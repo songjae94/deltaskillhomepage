@@ -46,9 +46,14 @@ function deliveryMarkup(value){
  return '<section class="rp-delivery" aria-label="서비스 연결 상태"><h3>'+esc(deliverySummary(value))+'</h3><ul>'+services.map(([key,label])=>'<li>'+label+' <b>'+(value?.services?.[key]===true?'연결':value?.services?.[key]===false?'미연결':'미확인')+'</b></li>').join('')+'</ul>'+(typeof value?.reason==='string'&&value.reason?'<p>'+esc(value.reason)+'</p>':'')+'</section>';
 }
 function notesMarkup(notes){return Array.isArray(notes)&&notes.length?'<section class="rp-review-notes" aria-label="검토 전 확인사항"><h3>검토 전 확인사항</h3><ul>'+notes.map(note=>'<li>'+esc(note)+'</li>').join('')+'</ul></section>':'';}
+function holdDescription(row){
+ if(row.title?.startsWith('화면 표시 보류'))return '비교 화면의 그림·수식 표시 검증이 남아 있습니다.';
+ if(row.title?.startsWith('원천 대조 보류'))return '원판 구성 또는 부가 본문 대조가 남아 있습니다.';
+ return holdReasons[row.reason_code];
+}
 function renderHolds(rows){
  const box=document.getElementById('rp-holds');box.hidden=false;
- box.innerHTML='<h2>보류 자료'+(Array.isArray(rows)?' '+rows.length.toLocaleString('ko-KR')+'개':'')+'</h2>'+(rows===null?'<p>보류 자료는 아직 확인되지 않았습니다.</p>':rows.length?'<details><summary>공급 안내·수신 보류 '+rows.length.toLocaleString('ko-KR')+'개 보기</summary><p>아래 자료는 검토 대기 목록과 구분됩니다. 표시된 사유를 해소한 뒤 판정할 수 있습니다.</p><ul>'+rows.map(row=>'<li><strong>'+esc(row.title||'보류 자료')+'</strong><p>'+esc(holdReasons[row.reason_code])+'</p><button type="button" disabled>승인 불가</button></li>').join('')+'</ul></details>':'<p>현재 응답에 보류 자료가 없습니다.</p>');
+ box.innerHTML='<h2>보류 자료'+(Array.isArray(rows)?' '+rows.length.toLocaleString('ko-KR')+'개':'')+'</h2>'+(rows===null?'<p>보류 자료는 아직 확인되지 않았습니다.</p>':rows.length?'<details><summary>공급 안내·수신 보류 '+rows.length.toLocaleString('ko-KR')+'개 보기</summary><p>아래 자료는 검토 대기 목록과 구분됩니다. 표시된 사유를 해소한 뒤 판정할 수 있습니다.</p><ul>'+rows.map(row=>'<li><strong>'+esc(row.title||'보류 자료')+'</strong><p>'+esc(holdDescription(row))+'</p><button type="button" disabled>승인 불가</button></li>').join('')+'</ul></details>':'<p>현재 응답에 보류 자료가 없습니다.</p>');
 }
 const visibleVersions=()=>versions.filter(v=>filter.value==='all'||(filter.value==='pending'?v.verdict===null:v.verdict!==null));
 function renderList(){
