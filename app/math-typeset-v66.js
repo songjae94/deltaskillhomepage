@@ -127,60 +127,78 @@
     return out + tex.slice(i);
   }
 
-  // ---- R4: a fraction in the running text is set at text size (\dfrac), as on the printed exam.
-  // Fractions inside another fraction, a script, a limit or an explicit smaller style stay compact. ----
-  function bodyFrac(tex) {
-    let out = '', i = 0;
-    const stack = [];   // each open brace: 'script' | 'frac' | 'compact' | 'text' | 'group'
-    const pending = []; // arguments still owed to a \frac-like command: {depth, n, kind}
-    let pendingText = false;
-    const compact = () => stack.some(t => t !== 'group');
-    const owe = () => { const p = pending[pending.length - 1]; return p && p.depth === stack.length ? p : null; };
-    const take = () => { const p = owe(); if (!p) return null; p.n--; if (!p.n) pending.pop(); return p.kind; };
-    while (i < tex.length) {
-      const cmd = /^\\[a-zA-Z]+/.exec(tex.slice(i));
-      if (cmd) {
-        const name = cmd[0];
-        if (!/^\\(?:left|right|displaystyle|textstyle|scriptstyle|scriptscriptstyle)$/.test(name)) take();
-        if (name === '\\frac' && !compact()) { out += '\\dfrac'; pending.push({ depth: stack.length, n: 2, kind: 'frac' }); i += name.length; continue; }
-        if (/^\\(?:[dtc]?frac|d?binom)$/.test(name)) pending.push({ depth: stack.length, n: 2, kind: 'frac' });
-        if (/^\\(?:text|textrm|mathrm|operatorname|mbox|hbox)$/.test(name)) pendingText = true;
-        if (/^\\(?:scriptstyle|scriptscriptstyle|textstyle)$/.test(name) && stack.length) stack[stack.length - 1] = 'compact';
-        out += name; i += name.length; continue;
-      }
-      const c = tex[i];
-      if (c === '\\') { take(); out += tex.slice(i, i + 2); i += 2; continue; }
-      if (c === '{') {
-        const before = out.replace(/\s+$/, '');
-        let kind = take() || 'group';
-        if (pendingText) { kind = 'text'; pendingText = false; }
-        else if (kind === 'group' && /[\^_]$/.test(before)) kind = 'script';
-        stack.push(kind); out += c; i++; continue;
-      }
-      if (c === '}') { stack.pop(); out += c; i++; continue; }
-      if ((c === '^' || c === '_') && tex[i + 1] !== '{') {
-        // a one-token script (^\frac12 · ^2): that token belongs to the script and is never promoted
-        out += c; i++;
-        const tok = /^\s*\\[dt]?frac(?![a-zA-Z])/.exec(tex.slice(i));
-        if (tok) { out += tok[0]; i += tok[0].length; pending.push({ depth: stack.length, n: 2, kind: 'script' }); }
-        else { const one = /^\s*(\\[a-zA-Z]+|\\.|.)/.exec(tex.slice(i)); if (one) { out += one[0]; i += one[0].length; } }
-        continue;
-      }
-      if (!/\s/.test(c)) take(); // single-character argument (\frac12)
-      out += c; i++;
+  // Body glyphs keep the surrounding problem/solution baseline, including nested
+  // fractions and radicals. Genuine scripts, limits and radical indices retain
+  // their authored compact context. Only presentation tokens are rewritten.
+  function bodyFrac(tex, literals=null, promoteBody=true) {
+    tex=String(tex);let i=0,depth=0;
+    const literalNames=new Set(['text','textrm','textnormal','textbf','textmd','textup','textit','textsl','textsf','texttt','textsc','emph','mbox','hbox','operatorname','url']);
+    const sizeNames=new Set(['tiny','scriptsize','footnotesize','small','normalsize','large','Large','LARGE','huge','Huge']);
+    function keep(value){if(!literals)return value;const key='\uE000'+literals.length+'\uE001';literals.push(value);return key;}
+    function space(){const start=i;while(/\s/.test(tex[i]||'')&&i<tex.length)i++;return tex.slice(start,i);}
+    function atom(compact,literal=false){const prefix=space();if(i>=tex.length)return prefix;
+      if(tex[i]==='{'){i++;return prefix+'{'+scan('}',compact,literal)+'}';}
+      if(tex[i]==='\\')return prefix+command(compact,literal);
+      return prefix+tex[i++];
     }
-    return out;
+    function command(compact,literal){
+      const start=i,match=/^\\[a-zA-Z]+|^\\[\s\S]/.exec(tex.slice(i));if(!match)return tex[i++];
+      const raw=match[0],name=raw.slice(1);i+=raw.length;
+      if(literal)return raw;
+      if(name==='verb'){
+        if(tex[i]==='*')i++;
+        const delimiter=tex[i++];if(!delimiter||/\s/.test(delimiter))throw Error('invalid_verbatim');
+        while(i<tex.length&&tex[i]!==delimiter)i++;
+        if(i>=tex.length)throw Error('unclosed_verbatim');i++;return keep(tex.slice(start,i));
+      }
+      if(['def','gdef','edef','xdef','let','futurelet','newcommand','renewcommand','providecommand','newenvironment','renewenvironment','csname','catcode'].includes(name))throw Error('unsupported_macro_definition');
+      if(name==='colorbox')return keep(raw+atom(compact,true)+atom(compact,true));
+      if(name==='fcolorbox')return keep(raw+atom(compact,true)+atom(compact,true)+atom(compact,true));
+      if(['textcolor','href'].includes(name))return raw+atom(compact,true)+atom(compact);
+      if(name==='color'||name==='end')return raw+atom(compact,true);
+      if(name==='begin'){const environment=atom(compact,true);return raw+environment+(environment.trim()==='{array}'?atom(compact,true):'');}
+
+      if(['frac','dfrac','tfrac'].includes(name))return (compact||!promoteBody?raw:'\\dfrac')+atom(compact)+atom(compact);
+      if(name==='sqrt'){let out=raw+space();if(tex[i]==='['){i++;out+='['+scan(']',true,false)+']';}return out+atom(compact);}
+      if(literalNames.has(name)){let star='';if(name==='operatorname'&&tex[i]==='*')star=tex[i++];return keep(raw+star+atom(compact,true));}
+      if(name==='htmlClass')return raw+atom(compact,true)+atom(compact);
+      if(['overset','underset','stackrel'].includes(name))return raw+atom(true)+atom(compact);
+      if(name==='substack')return raw+atom(true);
+      if(['xrightarrow','xleftarrow'].includes(name)){let out=raw+space();if(tex[i]==='['){i++;out+='['+scan(']',true,false)+']';}return out+atom(true);}
+      if(promoteBody&&!compact&&['scriptstyle','scriptscriptstyle'].includes(name))return '\\textstyle';
+      if(promoteBody&&!compact&&sizeNames.has(name))return '\\normalsize';
+      return raw;
+    }
+    function scan(end,compact,literal){if(++depth>256)throw Error('fraction_depth_limit');let out='';
+      while(i<tex.length){const c=tex[i];
+        if(c===end){i++;depth--;return out;}
+        if(c==='%'){const start=i;while(i<tex.length&&tex[i]!=='\n')i++;out+=tex.slice(start,i);continue;}
+        if(c==='\\'){out+=command(compact,literal);continue;}
+        if(c==='{'){i++;out+='{'+scan('}',compact,literal)+'}';continue;}
+        if(!literal&&(c==='^'||c==='_')){i++;out+=c+atom(true);continue;}
+        out+=c;i++;
+      }
+      depth--;if(end)throw Error('unbalanced_fraction_group');return out;
+    }
+    try{return scan(null,false,false);}catch{if(literals)literals.failed=true;return tex;}
   }
 
   function prepare(tex, options = {}) {
-    let s = String(tex);
-    if (options.bodyFrac !== false) s = bodyFrac(s);
-    s = fixTeX(s);
-    return scriptFrac(bracketStrut(s));
+    const original=String(tex),literals=[];
+    // Shield exact literal commands through ALL older style/spacing passes too.
+    let s=bodyFrac(original,literals,options.bodyFrac!==false);
+    if(literals.failed)return original;
+    s=scriptFrac(bracketStrut(fixTeX(s)));
+    return s.replace(/\uE000(\d+)\uE001/g,(token,index)=>literals[Number(index)]??token);
   }
 
   const failures = [];
   const escapeHTML = value => String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  // Restore the exact author-owned annotation after presentation-only layout.
+  function preserveTeXAnnotation(html, source) {
+    return html.replace(/(<annotation\b[^>]*\bencoding=(["'])application\/x-tex\2[^>]*>)[\s\S]*?(<\/annotation>)/gi,
+      (all,open,quote,close)=>open+escapeHTML(source)+close);
+  }
   // The two canonical marks for tall formulas inside a text line (R5): the line opens around them, the
   // paragraph line-height stays one value.
   function mark(html, display) {
@@ -193,11 +211,13 @@
     const display = Boolean(options.display);
     if (!global.katex?.renderToString) throw Object.assign(Error('math_renderer_unavailable'), { code: 'math_renderer_unavailable' });
     try {
-      const out = global.katex.renderToString(prepare(tex, options), {
+      const prepared = prepare(tex, options);
+      const shown = global.DSLimLayoutV1?.prepareDisplayTeX(prepared,{displayMode:display})??prepared;
+      const out = global.katex.renderToString(shown, {
         displayMode: display, throwOnError: true, trust: false, output: 'htmlAndMathml',
         strict: options.strict === undefined ? 'ignore' : options.strict, maxExpand: 1000
       });
-      const marked = mark(out, display);
+      const marked = mark(preserveTeXAnnotation(out, String(tex)), display);
       const painted=options.gap && !display ? marked.replace(/class="katex( |")/, (m, end) => 'class="katex wm23-gap' + end) : marked;
       return global.DSNeqPresentationV1?.html(painted)??painted;
     } catch (error) {
@@ -229,5 +249,5 @@
     const parts = String(text).split('$');
     return parts.map((part, i) => i % 2 ? html(part, { ...options, gap: /[^\s(\[{]$/.test(parts[i - 1] || '') && !/(?:^|[\s(])제$/.test(parts[i - 1] || '') && !/^\s*[,.;:)\]]/.test(part) }) : escape(part)).join('');
   }
-  global.DSMathTypeset = Object.freeze({ dollars, prepare, fixTeX, scriptFrac, bracketStrut, bodyFrac, html, choiceWidth, choiceRow, failures: () => failures.slice() });
+  global.DSMathTypeset = Object.freeze({ dollars, prepare, fixTeX, scriptFrac, bracketStrut, bodyFrac, preserveTeXAnnotation, html, choiceWidth, choiceRow, failures: () => failures.slice() });
 })(typeof window !== 'undefined' ? window : globalThis);

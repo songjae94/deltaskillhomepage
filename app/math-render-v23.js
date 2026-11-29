@@ -159,25 +159,69 @@
     }
     return 'ready';
   }
-  // In an authored study sheet, body fractions use full-size numerator and denominator.
-  // Preserve compact TeX style inside other fractions, exponents, indices and limits.
+  // Script identity comes from MathML structure, never fraction nesting or an
+  // authored small body style. All edits below apply to a display-only clone.
+  function genuineScript(node) {
+    for(let child=node,parent=child.parentElement;parent;child=parent,parent=parent.parentElement){
+      const name=tag(parent);
+      if(['msup','msub','msubsup','mroot','munder','mover','munderover'].includes(name)&&parent.firstElementChild!==child)return true;
+    }
+    return false;
+  }
   function studyFormula(math) {
     const source=math.cloneNode(true);
+    for(const style of source.querySelectorAll('mstyle'))if(!genuineScript(style)&&style.querySelector('mi,mn,mo,mfrac,msqrt,mroot,msup,msub,msubsup,mtable')){
+      style.removeAttribute('mathsize');
+      if(style.hasAttribute('scriptlevel'))style.setAttribute('scriptlevel','0');
+    }
     for(const fraction of source.querySelectorAll('mfrac')){
-      let child=fraction, compact=false;
-      for(let parent=child.parentElement;parent;child=parent,parent=parent.parentElement){
-        const name=tag(parent);
-        if(name==='mfrac'||name==='mstyle'||
-          (['msup','msub','msubsup','mroot','munder','mover','munderover'].includes(name)&&parent.firstElementChild!==child)){
-          compact=true;break;
-        }
-      }
-      if(compact)continue;
+      if(genuineScript(fraction))continue;
       const style=document.createElementNS(namespace,'mstyle');
       style.setAttribute('displaystyle','true');
       fraction.replaceWith(style);style.append(fraction);
     }
     return source;
+  }
+  // Empty annotation-only placeholders have no accessibility tree to preserve.
+  function hasMathContent(math){
+    if(!math)return false;const copy=math.cloneNode(true);
+    copy.querySelectorAll('annotation,annotation-xml').forEach(node=>node.remove());
+    return Boolean(copy.textContent.trim()||copy.querySelector('mspace,mglyph'));
+  }
+  const canonicalLayouts=new WeakMap();
+  const canonicalTrust=ctx=>ctx.command==='\\htmlClass'&&/^(?:대각칸|대각위|대각아래)$/.test(String(ctx.class||''));
+  function displayTeX(source,display){
+    const body=global.DSMathTypeset?global.DSMathTypeset.bodyFrac(source):source;
+    return global.DSLimLayoutV1?.prepareDisplayTeX(body,{displayMode:display})??body;
+  }
+  function canonicalHTML(source,display){
+    const typesetter=global.DSMathTypeset;
+    const shown=displayTeX(source,display);
+    let html=global.katex.renderToString(shown,{displayMode:display,throwOnError:true,strict:false,output:'htmlAndMathml',trust:canonicalTrust});
+    // Preserve source identity/SHA while changing only the rendered display tree.
+    if(typesetter)html=typesetter.preserveTeXAnnotation(html,source);
+    return html;
+  }
+  function reflowCanonical(root){
+    if(engineStatus()!=='ready'||!global.DSMathTypeset)return;
+    const nodes=[];if(root.matches?.('.katex'))nodes.push(root);nodes.push(...Array.from(root.querySelectorAll?.('.katex')||[]));
+    for(const node of nodes){
+      const note=node.querySelector('annotation[encoding="application/x-tex"]');if(!note)continue;
+      const source=String(note.textContent||'');
+      const display=node.parentElement?.classList.contains('katex-display')||attr(node.querySelector('math'),'display')==='block',shown=displayTeX(source,display);
+      if(!source.trim()||shown===source||canonicalLayouts.get(node)===shown)continue;
+      try{
+        const box=document.createElement('template');box.innerHTML=canonicalHTML(source,display);
+        const replacement=box.content.querySelector('.katex');if(!replacement)continue;
+        // Accessibility/source MathML is an immutable original; only .katex-html is relaid out.
+        const sourceMath=node.querySelector('math'),mathHolder=replacement.querySelector('.katex-mathml');
+        if(hasMathContent(sourceMath)&&mathHolder)mathHolder.replaceChildren(sourceMath.cloneNode(true));
+        for(const attribute of Array.from(node.attributes))replacement.setAttribute(attribute.name,attribute.value);
+        if(!display&&replacement.querySelector('.mfrac'))replacement.classList.add('인라인분수');
+        canonicalLayouts.set(replacement,shown);originals.set(replacement,node.querySelector('math')?.cloneNode(true));
+        node.replaceWith(replacement);global.DSNeqPresentationV1?.mark(replacement);stats.canonical=(stats.canonical||0)+1;
+      }catch(error){record(error,node);}
+    }
   }
   function renderMath(math) {
     if(math.isConnected===false)return;
@@ -196,8 +240,7 @@
       let html=null,canonical=false;
       if(source.trim()){
         try{
-          html=global.katex.renderToString(source,{displayMode:display,throwOnError:true,strict:false,output:'htmlAndMathml',
-            trust:ctx=>ctx.command==='\\htmlClass'&&/^(?:대각칸|대각위|대각아래)$/.test(String(ctx.class||''))});
+          html=canonicalHTML(source,display);
           canonical=true;stats.canonical=(stats.canonical||0)+1;
           // The canonical render's two marks for tall inline formulas .
           if(!display&&/mfrac/.test(html))html=html.replace('class="katex"','class="katex 인라인분수"');
@@ -209,6 +252,7 @@
         // through the shared preprocessor (math-typeset-v66.js · ops 수식교정.py port) before KaTeX.
         let tex=toTeX(math.querySelector('mfrac') ? studyFormula(math) : math);
         if(global.DSMathTypeset)tex=global.DSMathTypeset.prepare(tex,{bodyFrac:false});
+        tex=global.DSLimLayoutV1?.prepareDisplayTeX(tex,{displayMode:display})??tex;
         html=global.katex.renderToString(tex,{displayMode:display,throwOnError:true,trust:false,strict:'error',output:'htmlAndMathml'});
         if(!display&&/class="mfrac"/.test(html))html=html.replace('class="katex"','class="katex 인라인분수"');
         else if(!display&&/op-limits|op-symbol/.test(html))html=html.replace('class="katex"','class="katex 인라인큰연산"');
@@ -217,7 +261,9 @@
       wrapper.dataset.display=display?'block':'inline';
       if(canonical)wrapper.dataset.source='tex';
       if(math.querySelector('mfrac,msubsup,munderover,mroot'))wrapper.classList.add('wm23-tall');
-      wrapper.innerHTML=html;global.DSNeqPresentationV1?.mark(wrapper);originals.set(wrapper,original);
+      wrapper.innerHTML=html;
+      const sourceHolder=wrapper.querySelector('.katex-mathml');if(sourceHolder&&hasMathContent(original))sourceHolder.replaceChildren(original.cloneNode(true));
+      global.DSNeqPresentationV1?.mark(wrapper);originals.set(wrapper,original);
       // R14: a formula glued to the previous word gets one word space; a particle after it stays attached.
       const before=math.previousSibling;
       if(!display&&before?.nodeType===3&&/[^\s(\[{（「『‘“]$/.test(before.nodeValue||'')&&!/(?:^|[\s(])제$/.test(before.nodeValue||'')&&!/^[,.;:)\]}]/.test(text(original)))wrapper.classList.add('wm23-gap');
@@ -228,7 +274,7 @@
   // Existing problem/solution documents are not passed through this entry point.
   function renderTeX(tex){
     if(engineStatus()!=='ready')return '<span class="rv56-inline-math math-unavailable">수식 준비 중</span>';
-    try{let source=String(tex).replace(/\\sum(?!\\limits)/g,'\\sum\\limits');if(global.DSMathTypeset)source=global.DSMathTypeset.prepare(source);return presentationHTML('<span class="wm23-equation rv56-inline-math">'+global.katex.renderToString(source,{displayMode:false,throwOnError:true,trust:false,strict:'error',output:'htmlAndMathml'})+'</span>');}
+    try{let source=String(tex).replace(/\\sum(?!\\limits)/g,'\\sum\\limits');if(global.DSMathTypeset)source=global.DSMathTypeset.prepare(source);source=global.DSLimLayoutV1?.prepareDisplayTeX(source,{displayMode:false})??source;let rendered=global.katex.renderToString(source,{displayMode:false,throwOnError:true,trust:false,strict:'error',output:'htmlAndMathml'});if(global.DSMathTypeset)rendered=global.DSMathTypeset.preserveTeXAnnotation(rendered,String(tex));return presentationHTML('<span class="wm23-equation rv56-inline-math">'+rendered+'</span>');}
     catch(error){record(error);return '<span class="rv56-inline-math math-unavailable">수식 확인 필요</span>';}
   }
   const api={expectedVersion,toTeX,engineStatus,renderTeX,failures:()=>failures.slice(),stats:()=>({...stats}),originalMathML:wrapper=>originals.get(wrapper)?.outerHTML||null};
@@ -236,6 +282,7 @@
   if(typeof document==='undefined')return;
   function scan(root){
     if(!root)return;
+    reflowCanonical(root);
     if(tag(root)==='math')renderMath(root);
     else root.querySelectorAll?.('math').forEach(renderMath);
     global.DSNeqPresentationV1?.mark(root);
