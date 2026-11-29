@@ -80,6 +80,9 @@
       const reported=rowsOf(tables,'처리 기록의 공정별 기준').find(r=>r[0]===fs);
       html='<h2>'+escape(fs+' · '+s.title)+'</h2><div class="fx-metrics">'+metric('등록',s.folders,'폴더')+metric('대기',s.wait,'폴더')+metric('처리 기록',s.done,'폴더')+'</div>'+
         '<p class="fx-note">'+escape(reported?.[1] || '해당 공정의 장부 기준')+'</p>'+
+        (fs==='C4' && tables.has('C4 잔량과 지금 가져갈 수 있는 폴더') ? '<h2>인수 후보</h2>'+
+          grid(['등록 폴더','검수 반환','미처리','장부상 인수 후보','인수 조건 미충족'],rowsOf(tables,'C4 잔량과 지금 가져갈 수 있는 폴더').map(r=>r.slice(0,5)))+
+          '<p class="fx-note">실제 인수 전에는 현재 판과 선점을 확인합니다.</p>' : '')+
         grid(['폴더','담당','상태','등록 문항','처리 확인 문항'],s.rows.map(r=>[r.묶음,r.담당||'공용',r.상태,r.문항,r.끝]),'해당 공정에 연결된 상세 행이 없습니다.');
     } else if (tab==='workers') {
       const workers=b.작업자||[];
@@ -93,6 +96,9 @@
       }
     } else if (tab==='hour') {
       html=history(tables,false)+'<p class="fx-note">한국시간 기준입니다. 첫 부분 시간대와 관측 공백은 집계 범위에 표시합니다.</p>';
+      for (const title of ['시간별 부분 작업','시간별 기존 재고 연결']) {
+        if (tables.has(title)) html+='<h2>'+escape(title)+'</h2>'+section(tables.get(title));
+      }
     } else if (tab==='stock') {
       html='<h2>고유 제작문항 누계</h2>'+section(tables.get('실제 생성 변형문항 누계'),'생산을 확인한 제작키를 연결하는 중입니다.')+
         '<div class="fx-split"><section><h2>단원별</h2>'+section(tables.get('단원별 생성 누계'),'단원 연결 대기')+'</section><section><h2>교재별</h2>'+section(tables.get('교재별 생성 누계'),'교재 연결 대기')+'</section></div>'+
