@@ -190,14 +190,15 @@
   }
   const canonicalLayouts=new WeakMap();
   const canonicalTrust=ctx=>ctx.command==='\\htmlClass'&&/^(?:대각칸|대각위|대각아래)$/.test(String(ctx.class||''));
-  function displayTeX(source,display){
+  function displayTeX(source,display,standalone=false){
     const body=global.DSMathTypeset?global.DSMathTypeset.bodyFrac(source):source;
-    const functionView=global.DSFunctionArgumentLayoutV1?.prepareDisplayTeX(body,{displayMode:display})??body;
+    const casesView=global.DSPiecewiseLayoutV1?.prepareDisplayTeX(body,{displayMode:display,standalone})??body;
+    const functionView=global.DSFunctionArgumentLayoutV1?.prepareDisplayTeX(casesView,{displayMode:display})??casesView;
     return global.DSLimLayoutV1?.prepareDisplayTeX(functionView,{displayMode:display})??functionView;
   }
-  function canonicalHTML(source,display){
+  function canonicalHTML(source,display,standalone=false){
     const typesetter=global.DSMathTypeset;
-    const shown=displayTeX(source,display);
+    const shown=displayTeX(source,display,standalone);
     let html=global.katex.renderToString(shown,{displayMode:display,throwOnError:true,strict:false,output:'htmlAndMathml',trust:canonicalTrust});
     // Preserve source identity/SHA while changing only the rendered display tree.
     if(typesetter)html=typesetter.preserveTeXAnnotation(html,source);
@@ -209,10 +210,10 @@
     for(const node of nodes){
       const note=node.querySelector('annotation[encoding="application/x-tex"]');if(!note)continue;
       const source=String(note.textContent||'');
-      const display=node.parentElement?.classList.contains('katex-display')||attr(node.querySelector('math'),'display')==='block',shown=displayTeX(source,display);
+      const display=node.parentElement?.classList.contains('katex-display')||attr(node.querySelector('math'),'display')==='block',standalone=!!node.closest('.cond-line.수식줄'),shown=displayTeX(source,display,standalone);
       if(!source.trim()||shown===source||canonicalLayouts.get(node)===shown)continue;
       try{
-        const box=document.createElement('template');box.innerHTML=canonicalHTML(source,display);
+        const box=document.createElement('template');box.innerHTML=canonicalHTML(source,display,standalone);
         const replacement=box.content.querySelector('.katex');if(!replacement)continue;
         // Accessibility/source MathML is an immutable original; only .katex-html is relaid out.
         const sourceMath=node.querySelector('math'),mathHolder=replacement.querySelector('.katex-mathml');
@@ -232,7 +233,7 @@
     if(engineStatus()!=='ready')return;
     if(failedNodes.get(math)===math.outerHTML)return;
     try{
-      const display=attr(math,'display')==='block';
+      const display=attr(math,'display')==='block',standalone=!!math.closest('.cond-line.수식줄');
       // v61: a fragment that carries the canonical TeX (KaTeX's own annotation) is set from that TeX with the
       // canonical render's options (strict false · trust only \htmlClass) — the same
       // formula, size and place as the printed item. Otherwise the MathML path below.
@@ -241,7 +242,7 @@
       let html=null,canonical=false;
       if(source.trim()){
         try{
-          html=canonicalHTML(source,display);
+          html=canonicalHTML(source,display,standalone);
           canonical=true;stats.canonical=(stats.canonical||0)+1;
           // The canonical render's two marks for tall inline formulas .
           if(!display&&/mfrac/.test(html))html=html.replace('class="katex"','class="katex 인라인분수"');
@@ -253,6 +254,7 @@
         // through the shared preprocessor (math-typeset-v66.js · ops 수식교정.py port) before KaTeX.
         let tex=toTeX(math.querySelector('mfrac') ? studyFormula(math) : math);
         if(global.DSMathTypeset)tex=global.DSMathTypeset.prepare(tex,{bodyFrac:false});
+        tex=global.DSPiecewiseLayoutV1?.prepareDisplayTeX(tex,{displayMode:display,standalone})??tex;
         tex=global.DSFunctionArgumentLayoutV1?.prepareDisplayTeX(tex,{displayMode:display})??tex;
         tex=global.DSLimLayoutV1?.prepareDisplayTeX(tex,{displayMode:display})??tex;
         html=global.katex.renderToString(tex,{displayMode:display,throwOnError:true,trust:false,strict:'error',output:'htmlAndMathml'});
@@ -288,6 +290,7 @@
     if(tag(root)==='math')renderMath(root);
     else root.querySelectorAll?.('math').forEach(renderMath);
     global.DSNeqPresentationV1?.mark(root);
+    global.DSPiecewiseLayoutV1?.mark(root);
   }
   const roots=['content','paper-expanded','print-area'];
   const observed=new WeakSet();

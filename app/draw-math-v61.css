@@ -166,3 +166,6 @@
   #content .ssp-paper .ssp-options label .ssp-option-no {font: inherit}
   #content .ds-timed .dst-prompt .dte-inline-choice {font-weight: 500}
 }
+
+/* Standalone piecewise geometry; source semantics unchanged. */
+.ds-piecewise-line-v1{display:inline-block;box-sizing:border-box;max-width:100%;padding-inline-start:2em;margin-block:.65em;vertical-align:middle;text-indent:0;break-inside:avoid}.ds-piecewise-line-v1>.katex-display{margin:0;padding:0;text-align:left}.ds-piecewise-line-v1 .katex-display>.katex{text-align:left;padding-left:0}@media print{.ds-piecewise-line-v1{overflow:visible}}
