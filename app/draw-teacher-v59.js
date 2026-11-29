@@ -519,6 +519,8 @@
     return subject;
   }
   function countChoices() {
+    // Member point/reprint inventory is quoted separately from public preview supply.
+    if(publicPrint()&&host()?.signedIn())return [...new Set([...COUNTS,count])].filter(n=>Number.isInteger(n)&&n>=1&&n<=20).sort((a,b)=>a-b);
     const publicCap=publicPrint()?window.DSPrintScope?.capacity():undefined;
     if(publicPrint()&&publicCap==null)return [...new Set([...COUNTS,count])].filter(n=>Number.isInteger(n)&&n>=1&&n<=20).sort((a,b)=>a-b);
     const cap = publicPrint() || drawn?.publicWorkbook ? window.DSPrintScope?.capacity() ?? 20 : guest() ? guestCap(current()) : window.DSPrintScope?.capacity() ?? 20;
