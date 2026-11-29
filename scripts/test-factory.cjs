@@ -79,3 +79,61 @@ test('all missing source cells remain unrecorded rather than producing undefined
   assert(!html.includes('undefined'));
   assert(html.includes('등록단위 미기록'));
 });
+function withFirst(){
+  const b=fixture();
+  b.표.push({제목:'첫 작업자 인수·제작 기록',머리:['기록시각','작업자','구분','제작문항','보류문항','다음공정','근거'],줄:[
+    [at,'승열dot','C2 착수',null,null,'C3','명시 착수'],
+    ['미기록','승열GPT','인수·착수 기록',0,null,'미기록','명시 인수'],
+  ]});
+  return b;
+}
+test('first-worker evidence adds workers without inferring a current state or production total',()=>{
+  const html=draw(withFirst());
+  for(const name of ['승열dot','승열GPT']){
+    const row=[...html.matchAll(/<tr>(.*?)<\/tr>/gs)].find(m=>m[1].includes('>'+name+'</a>'))?.[1];
+    assert(row);
+    assert(row.includes('인수·제작 기록 연결'));
+    assert(row.includes('상태 미기록'));
+    assert(row.includes('현재 공정 미기록'));
+    assert(!row.includes('<td>0</td>'));
+  }
+  const section=html.match(/<h2>최근 인수·제작<\/h2>(.*?)<section class="fx-recent">/s)[1];
+  assert(section.includes('<dt>제작 문항</dt><dd>미기록</dd>'));
+  assert(section.includes('<dt>제작 문항</dt><dd>0</dd>'));
+  assert(section.includes('<dt>보류 문항</dt><dd>미기록</dd>'));
+  assert(html.includes('직접검토')&&html.includes('중앙검토'));
+});
+test('first-worker records appear in both early-stage details and independently filtered worker detail',()=>{
+  const b=withFirst();
+  for(const s of ['C1','C2']){
+    const html=draw(b,'s='+s);
+    assert(html.includes('첫 작업자 인수·제작 기록'));
+    assert(html.includes('C2 착수')&&html.includes('인수·착수 기록'));
+  }
+  assert(!draw(b,'s=C3').includes('첫 작업자 인수·제작 기록'));
+  const worker=draw(b,'w='+encodeURIComponent('승열GPT'));
+  assert(worker.includes('명시 인수'));
+  assert(!worker.includes('명시 착수'));
+  assert(!worker.includes('중앙검토'));
+});
+test('first-worker overview shows six newest records and full history retains all records',()=>{
+  const b=withFirst(), table=b.표.at(-1);
+  table.줄=Array.from({length:8},(_,i)=>[new Date(Date.parse(at)+i*1000).toISOString(),'승열GPT','경과기록 '+i,null,null,'미기록','고정 근거']);
+  for(const compact of [false,true]){
+    const html=draw(b,'',compact);
+    const recent=html.match(/<h2>최근 인수·제작<\/h2>(.*?)<section class="fx-recent">/s)[1];
+    assert.equal((recent.match(/<li>/g)||[]).length,6);
+    assert(recent.indexOf('경과기록 7')<recent.indexOf('경과기록 6'));
+    assert(!recent.includes('경과기록 0')&&!recent.includes('경과기록 1'));
+  }
+  const all=draw(b,'view=hour');
+  assert(all.includes('경과기록 0')&&all.includes('경과기록 7'));
+});
+test('new table absent preserves existing overview, and first-worker values are escaped',()=>{
+  assert(!draw().includes('최근 인수·제작'));
+  assert(!draw().includes('인수·제작 기록 연결'));
+  const b=withFirst();b.표.at(-1).줄[0][2]='<img src=x>';
+  const html=draw(b);
+  assert(!html.includes('<img'));
+  assert(html.includes('&lt;img'));
+});
