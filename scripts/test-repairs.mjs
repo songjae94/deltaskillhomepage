@@ -38,7 +38,7 @@ async function open(t,{data=fixture(),save,mutate,repairList,queue=false,width=1
   if(body.action==='repair_list'){
    if(repairList){await repairList(route,body);return;}
    const offset=body.offset,limit=body.limit;
-   await route.fulfill({json:{versions:data.rows.slice(offset,offset+limit),total:data.rows.length,offset,limit}});return;
+   await route.fulfill({json:{versions:data.rows.slice(offset,offset+limit),total:data.rows.length,offset,limit,...(offset===0?{holds:data.holds||[]}:{})}});return;
   }
   if(body.action==='repair_item'){const item=structuredClone(data.items.get(body.version_id));await route.fulfill({json:mutate?mutate(item):item});return;}
   if(body.action==='repair_verdict'){
@@ -58,7 +58,7 @@ test('opening, choosing, focusing and old local queues never send a verdict',asy
  const {page,calls,select}=await open(t,{queue:true});
  assert.equal(await page.getByRole('heading',{level:1}).textContent(),'수정문항 검토');
  assert.deepEqual(calls.map(c=>c.action),['repair_list']);
- await select();await page.getByLabel('사용 가능',{exact:true}).check();
+ await select();await page.getByLabel('바로 사용 가능',{exact:true}).check();
  await page.locator('#rp-reason').fill('합성 검토 이유');
  await page.evaluate(()=>{dispatchEvent(new Event('focus'));dispatchEvent(new Event('online'));});
  await page.waitForTimeout(50);
@@ -75,17 +75,17 @@ test('original/revised question, explanation, answer, image and math use the exi
 });
 test('a verdict requires an explicit submit and sends the exact version bindings with a reason',async t=>{
  const {page,calls,select,data}=await open(t);await select();
- await page.getByLabel('사용 가능',{exact:true}).check();
+ await page.getByLabel('바로 사용 가능',{exact:true}).check();
  await page.getByRole('button',{name:'이 판정 저장',exact:true}).click();
  assert(!calls.some(c=>c.action==='repair_verdict'));
  await page.locator('#rp-reason').fill('  비교 후 확인한 이유  ');
  await page.getByRole('button',{name:'이 판정 저장',exact:true}).click();
- await page.waitForFunction(()=>document.getElementById('rp-status').textContent.includes('저장했습니다'));
+ await page.waitForFunction(()=>document.getElementById('rp-status').textContent.includes('판정 저장됨'));
  const saves=calls.filter(c=>c.action==='repair_verdict');assert.equal(saves.length,1);
  assert.equal(saves[0].version_id,data.rows[0].version_id);assert.equal(saves[0].version_sha,data.rows[0].version_sha);assert.equal(saves[0].original_sha,data.rows[0].original_sha);
  assert.equal(saves[0].decision,'usable');assert.equal(saves[0].reason,'비교 후 확인한 이유');
  assert.match(saves[0].client_id,/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
- assert((await page.locator('#rp-saved').textContent()).includes('사용 가능'));
+ assert((await page.locator('#rp-saved').textContent()).includes('바로 사용 가능'));
 });
 test('failed transmission retains form and reuses the request ID only on a manual retry',async t=>{
  let attempts=0;
@@ -99,7 +99,7 @@ test('failed transmission retains form and reuses the request ID only on a manua
  assert.equal(await page.locator('#rp-reason').inputValue(),'실패해도 남겨야 하는 이유');assert(await page.getByLabel('추가 수정 필요',{exact:true}).isChecked());
  await page.waitForTimeout(80);assert.equal(attempts,1);
  await page.getByRole('button',{name:'이 판정 저장',exact:true}).click();
- await page.waitForFunction(()=>document.getElementById('rp-status').textContent.includes('저장했습니다'));
+ await page.waitForFunction(()=>document.getElementById('rp-status').textContent.includes('판정 저장됨'));
  const saves=calls.filter(c=>c.action==='repair_verdict');assert.equal(saves.length,2);assert.deepEqual(saves[0],saves[1]);
 });
 test('editing a failed draft creates a new request ID and never inherits another version draft',async t=>{
@@ -183,4 +183,64 @@ test('invalid pagination metadata and empty nonfinal pages stop after a bounded 
   assert.equal(calls.length,1);assert.equal(await page.locator('.rp-list button').count(),0);
   assert((await page.locator('#rp-list-status').textContent()).includes('확인하지 못했습니다'));
  }
+});
+test('repair delivery is reported only from server status and all three strict booleans',async t=>{
+ for(const delivery of [
+  {status:'connected',services:{study:true,time_attack:true,draw:true}},
+  {status:'connected',services:{study:true,time_attack:false,draw:true}},
+  {status:'held',services:{study:true,time_attack:true,draw:true},reason:'검토 대기 <합성>'},
+  {status:'unbound',services:{study:false,time_attack:false,draw:false}},
+  {status:'revoked',services:{study:false,time_attack:false,draw:false}},
+  {status:'pending',services:{study:'true',time_attack:false,draw:false}},
+ ]){
+  const {page,calls,select}=await open(t,{mutate:item=>({...item,delivery})});await select();
+  const text=await page.locator('.rp-delivery').textContent();
+  const complete=delivery.status==='connected'&&Object.values(delivery.services).every(v=>v===true);
+  assert.equal(text.includes('3서비스 연결 완료'),complete);
+  if(delivery.status==='held')assert(text.includes('연결 보류')&&text.includes('<합성>'));
+  if(delivery.status==='unbound')assert(text.includes('정확한 판본 재확인'));
+  if(delivery.status==='revoked')assert(text.includes('연결 해제됨'));
+  if(delivery.status==='pending')assert(text.includes('미확인'));
+  assert((await page.locator('.rp-item-head').textContent()).includes('판정 대상: 수정판'));
+  assert(!calls.some(c=>c.action.includes('service')||c.action==='repair_verdict'));
+ }
+});
+test('saving usable does not imply delivery completion and uses the returned pending state',async t=>{
+ const {page,select}=await open(t,{mutate:item=>({...item,delivery:{status:'connected',services:{study:true,time_attack:true,draw:true}}}),save:async(route,body)=>route.fulfill({json:{saved:true,duplicate:false,verdict:{decision:body.decision,reason:body.reason,created_at:'2026-11-29T08:01:00Z'},delivery:{status:'pending',services:{study:false,time_attack:false,draw:false}}}})});
+ await select();await page.getByLabel('바로 사용 가능',{exact:true}).check();await page.locator('#rp-reason').fill('합성 판정 이유');await page.getByRole('button',{name:'이 판정 저장',exact:true}).click();
+ await page.waitForFunction(()=>document.getElementById('rp-status').textContent.includes('판정 저장됨'));
+ assert((await page.locator('#rp-status').textContent()).includes('서비스 연결 대기'));
+ assert(!(await page.locator('.rp-delivery').textContent()).includes('3서비스 연결 완료'));
+});
+test('198 completed versions and two held sources remain separate, visible and non-actionable',async t=>{
+ const data=bulk(198);
+ data.holds=[{title:'합성 그림 보류',reason_code:'figure_missing'},{title:'합성 수정본 보류',reason_code:'revised_missing'}];
+ const notes=['화면 렌더 독립검사 미완료','추가 풀이 일치 검증 미완료','동일 원문의 형제 문항과 내용 중복'];
+ data.rows[0].review_notes=notes;
+ const source=fixture();data.items.set(data.rows[0].version_id,{...source.items.values().next().value,...data.rows[0],review_notes:notes});
+ const {page,calls}=await open(t,{data});
+ assert.equal(await page.locator('.rp-list button').count(),198);
+ assert((await page.locator('#rp-list-status').textContent()).includes('198개'));
+ assert((await page.locator('#rp-holds h2').textContent()).includes('2개'));
+ assert.equal(await page.locator('#rp-holds button:disabled').count(),2);
+ assert.equal(await page.locator('#rp-holds button:enabled').count(),0);
+ assert((await page.locator('#rp-holds').textContent()).includes('수정 그림이 없어'));
+ assert((await page.locator('#rp-holds').textContent()).includes('수정본 본문을 확인하지 못했습니다'));
+ assert.deepEqual(calls.map(c=>c.action),['repair_list']);
+ const button=page.locator('.rp-list button').first();
+ for(const note of notes)assert((await button.textContent()).includes(note));
+ await button.click();await page.locator('.rp-papers').waitFor();
+ for(const note of notes)assert((await page.locator('.rp-review-notes').textContent()).includes(note));
+ assert.equal(await page.locator('[name=decision]:checked').count(),0);
+ assert(!calls.some(c=>c.action==='repair_verdict'||c.action.includes('service')));
+});
+test('unverified source hold cannot be approved and unknown hold metadata does not claim completeness',async t=>{
+ const data=fixture();data.holds=[{title:'합성 원문 보류',reason_code:'source_unverified'}];
+ const {page,calls}=await open(t,{data});
+ assert((await page.locator('#rp-holds').textContent()).includes('비교할 원문 판본을 확인하지 못했습니다'));
+ assert(await page.locator('#rp-holds button').isDisabled());assert.deepEqual(calls.map(c=>c.action),['repair_list']);
+ const bad=fixture();bad.holds=[{title:'합성 보류',reason_code:'unknown'}];
+ const second=await open(t,{data:bad});
+ assert.equal(await second.page.locator('.rp-list button').count(),0);
+ assert((await second.page.locator('#rp-list-status').textContent()).includes('전체 목록을 확인하지 못했습니다'));
 });

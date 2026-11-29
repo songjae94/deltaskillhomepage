@@ -6,12 +6,27 @@
 const LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 const API = LOCAL ? '/functions/v1/item-judge' : 'https://cvlrphtupjmaefahodgz.supabase.co/functions/v1/item-judge';
 const K = {token: 'dsj.token', queue: 'dsj.queue', draft: 'dsj.draft.', last: 'dsj.last'};
-const VERDICT = {1: '바로 사용', 2: '조금 수정', 3: '많이 수정', 4: '폐기'};
+const VERDICT = {1: '바로 사용 가능', 2: '조금 수정', 3: '많이 수정', 4: '폐기'};
 const SIDES = ['문제', '해설', '둘 다'];
 const CHIPS = ['발문', '조건', '수치', '정답', '해설', '그림', '렌더', '금1', '금2', '금3', '금4', '금5', '금6'];
 const FILTERS = [['all', '전체'], ['todo', '미판정'], ['sample', '표본'], ['machine', '기계 걸림'], ['pending', '수정대기'], ['recheck', '다시 볼 것'], ['discard', '폐기']];
 const main = document.getElementById('jb-main'), syncLine = document.getElementById('jb-sync');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+function reviewBinding(value) {
+  return value && /^[a-f0-9]{64}$/.test(value.version_sha ?? '') && /^[a-f0-9]{64}$/.test(value.original_sha ?? '') &&
+    ['original','revision'].includes(value.target) ? {version_sha:value.version_sha,original_sha:value.original_sha,target:value.target} : null;
+}
+function sameBinding(a,b) { const x=reviewBinding(a),y=reviewBinding(b);return !!x&&!!y&&x.version_sha===y.version_sha&&x.original_sha===y.original_sha&&x.target===y.target; }
+function draftKey(d) { const b=reviewBinding(d.review_binding);return K.draft+d.item_id+'.'+(b?[b.version_sha,b.original_sha,b.target].join('.'):'unbound'); }
+function deliverySummary(value) {
+  if(value?.status==='connected')return ['study','time_attack','draw'].every(k=>value.services?.[k]===true)?'3서비스 연결 완료':'서비스 연결 재확인 필요';
+  return ({pending:'서비스 연결 대기',held:'연결 보류',unbound:'정확한 판본 재확인 필요',revoked:'서비스 연결 해제됨'})[value?.status]||'서비스 연결 상태 미확인';
+}
+function deliveryMarkup(value) {
+  return '<section class="jb-note" aria-label="서비스 연결 상태"><strong>'+esc(deliverySummary(value))+'</strong><div class="jb-row">'+
+    [['study','공부하기'],['time_attack','타임어택'],['draw','문항 뽑기']].map(([key,label])=>'<span>'+label+' <b>'+(value?.services?.[key]===true?'연결':value?.services?.[key]===false?'미연결':'미확인')+'</b></span>').join('')+'</div>'+
+    (typeof value?.reason==='string'&&value.reason?'<p>'+esc(value.reason)+'</p>':'')+'</section>';
+}
 const store = {
   get(k, d = null) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
@@ -35,14 +50,18 @@ async function call(action, body = {}) {
 }
 
 // ---- send queue (입력 유실 방지) ----
-let flushing = false, lastSaved = null;
+let flushing = false, lastSaved = null, lastDelivery = null, queueNotice = '', acknowledgement = 0;
 const recent = new Map(); // item_id → last server answer this tab got (laid over a list fetched before it landed)
+const knownBindings = new Map();
+let activeReview = null;
 function queue() { return store.get(K.queue, []); }
+const needsRecheck = job => !reviewBinding(job.review_binding) || job.requires_recheck === true;
 function showSync(extra) {
-  const q = queue();
+  const q = queue(), blocked=q.filter(needsRecheck).length;
   syncLine.className = 'jb-sync' + (q.length ? ' warn' : '');
-  syncLine.innerHTML = q.length ? '보내지 못함 ' + q.length + '건 · <button type="button" class="jb-link" id="jb-resend">다시 보냄</button>' : lastSaved ? '저장됨 ' + esc(lastSaved) : '';
-  if (extra) syncLine.innerHTML += ' ' + esc(extra);
+  syncLine.innerHTML = q.length ? '보내지 못함 ' + q.length + '건'+(q.length>blocked?' · <button type="button" class="jb-link" id="jb-resend">다시 보냄</button>':'')+(blocked?' · 정확한 판본 재확인 '+blocked+'건':'') : '';
+  if(lastSaved)syncLine.innerHTML+=(q.length?' · ':'')+'마지막 판정 저장됨 '+esc(lastSaved)+' · '+esc(deliverySummary(lastDelivery));
+  if (extra||queueNotice) syncLine.innerHTML += ' ' + esc(extra||queueNotice);
   document.getElementById('jb-resend')?.addEventListener('click', () => flush());
 }
 async function flush() {
@@ -50,17 +69,20 @@ async function flush() {
   flushing = true;
   try {
     for (let q = queue(); q.length; q = queue()) {
-      const job = q[0];
+      const job = q.find(j=>!needsRecheck(j));
+      if(!job)break; // Old unbound jobs remain for explicit rechecking, never auto-bound.
       let out;
       try { out = await call('verdict', job); }
       catch (e) {
-        if (e.status === 400 || e.status === 404) { store.set(K.queue, queue().filter(j => j.client_id !== job.client_id)); showSync('보내지 못한 판정 하나가 거절됨(' + (e.body?.fields || e.message) + ')'); continue; }
+        if ([400,404,409].includes(e.status)) { store.set(K.queue,queue().map(j=>j.client_id===job.client_id?{...j,requires_recheck:true}:j));queueNotice='해당 문항을 다시 열어 정확한 판본을 확인한 뒤 판정해 주세요.';continue; }
         break; // network / 5xx / 401: keep it for later
       }
       store.set(K.queue, queue().filter(j => j.client_id !== job.client_id));
       lastSaved = time(Date.now());
-      recent.set(job.item_id, out);
-      applySaved(job.item_id, out);
+      lastDelivery=out.delivery;
+      const saved={...out,review_binding:reviewBinding(job.review_binding),acknowledgement:++acknowledgement};
+      recent.set(job.item_id, saved);
+      applySaved(job.item_id, saved);
     }
   } finally { flushing = false; showSync(); }
 }
@@ -184,8 +206,8 @@ async function renderUnit(h) {
     main.innerHTML = '<p class="jb-wait">문항 목록 불러오는 중…</p>';
     let d; try { d = await call('list', {book: h.book, unit: h.unit}); } catch (e) { return fail(e); }
     unit = {book: d.book, unit: d.unit, items: d.items};
+    knownBindings.clear();
     for (const [id, out] of recent) applySaved(id, out);
-    for (const job of queue()) applySaved(job.item_id, {verdict: job.verdict});
   }
   unit.filter = FILTERS.some(f => f[0] === h.f) ? h.f : 'all';
   const list = filtered(unit.items, unit.filter);
@@ -196,7 +218,7 @@ async function renderUnit(h) {
     '<div class="jb-chips" role="group" aria-label="거르기">' + FILTERS.map(([k, n]) => '<a href="' + unitHash(unit.book, unit.unit, k) + '" class="jb-chip"' + (k === unit.filter ? ' aria-current="true"' : '') + '>' + n + ' <b>' + counts[k] + '</b></a>').join('') + '</div>' +
     '<nav class="jb-grid" aria-label="문항 번호">' + list.map(r => '<a href="' + unitHash(unit.book, unit.unit, unit.filter, r.item_id) + '" class="' + cellClass(r) + '"' + (cur && r.item_id === cur.item_id ? ' aria-current="step"' : '') +
       ' title="' + esc(r.n + '번 · ' + (r.verdict ? VERDICT[r.verdict] : '미판정') + ' · ' + fixLabel(r.fix_state, r.round)) + '">' + r.n + '</a>').join('') + '</nav>' +
-    '<p class="jb-legend">' + [['v0', '미판정'], ['v1', '바로 사용'], ['v2', '조금 수정'], ['v3', '많이 수정'], ['v4', '폐기'], ['mk', '기계 걸림'], ['sp', '표본'], ['re', '다시 볼 것']].map(([c, n]) => '<span><i class="' + c + '"></i> ' + n + '</span>').join('') + '</p></aside>' +
+    '<p class="jb-legend">' + [['v0', '미판정'], ['v1', '바로 사용 가능'], ['v2', '조금 수정'], ['v3', '많이 수정'], ['v4', '폐기'], ['mk', '기계 걸림'], ['sp', '표본'], ['re', '다시 볼 것']].map(([c, n]) => '<span><i class="' + c + '"></i> ' + n + '</span>').join('') + '</p></aside>' +
     '<section class="jb-stage" id="jb-stage">' + (cur ? '<p class="jb-wait">문항 불러오는 중…</p>' : '<div class="jb-card"><p>이 거르기에 맞는 문항이 없습니다.</p></div>') + '</section></div>';
   if (cur) loadItem(cur, list);
 }
@@ -204,9 +226,19 @@ function cellClass(r) { return 'v' + (r.verdict || 0) + (r.machine ? ' mk' : '')
 
 let itemSeq = 0;
 async function loadItem(row, list) {
-  const seq = ++itemSeq, stage = document.getElementById('jb-stage');
+  const seq = ++itemSeq, stage = document.getElementById('jb-stage'), startedAtAcknowledgement = acknowledgement;
   let d; try { d = await call('item', {item_id: row.item_id}); } catch (e) { if (seq === itemSeq) stage.innerHTML = '<div class="jb-card jb-error">' + errorText(e) + '</div>'; return; }
   if (seq !== itemSeq) return;
+  const binding=reviewBinding(d.review_binding);
+  if(binding?.target==='revision'&&!d.revision)d.review_binding=null;
+  const saved=recent.get(d.item_id);
+  if(saved?.acknowledgement>startedAtAcknowledgement&&sameBinding(saved.review_binding,d.review_binding)){
+    if(saved.verdict)d.verdict=saved.verdict;
+    if(saved.fix_state){d.fix_state=saved.fix_state;d.round=saved.round;}
+    d.delivery=saved.delivery;
+  }
+  activeReview={item_id:d.item_id,review_binding:reviewBinding(d.review_binding)};
+  knownBindings.set(d.item_id,activeReview.review_binding);
   const idx = list.findIndex(r => r.item_id === row.item_id);
   const body = (q, s, a, title) => '<div class="jb-paper">' + (title ? '<p class="jb-ver">' + title + '</p>' : '') + '<div class="jb-q" data-q></div>' +
     '<p class="jb-answer">정답 <b>' + esc(a ?? '없음') + '</b></p><div class="jb-s" data-s></div></div>';
@@ -216,8 +248,10 @@ async function loadItem(row, list) {
     (d.machine.length ? '<p class="jb-flag">기계 걸림 · ' + d.machine.map(m => esc(m.rule) + (m.reason ? ' — ' + esc(m.reason) : '')).join(' · ') + '</p>' : '') +
     (d.worker.length ? '<p class="jb-worker">작업자 판정 <b>' + esc(d.worker[0].verdict) + '</b>' + (d.worker[0].note ? ' — ' + esc(d.worker[0].note) : '') + ' <small>(' + esc(d.worker[0].source) + ')</small></p>' : '') +
     (d.pics ? '<p class="jb-note">그림 ' + d.pics + '개 든 문항</p>' : '') +
-    '<div class="jb-papers' + (d.revision ? ' two' : '') + '">' + body(d.question_html, d.solution_html, d.answer, d.revision ? '원판' : '') +
-    (d.revision ? body(d.revision.question_html, d.revision.solution_html, d.revision.answer, d.revision.round + '차 고친 판') : '') + '</div>' +
+    '<p class="jb-note" id="jb-review-target">판정 대상: '+(activeReview.review_binding?(activeReview.review_binding.target==='revision'?'수정판':'원판'):'미확인 · 정확한 판본을 다시 불러와 주세요.')+'</p><div id="jb-delivery">'+deliveryMarkup(d.delivery)+'</div>'+
+    (Array.isArray(d.review_notes)&&d.review_notes.length?'<section class="jb-note" aria-label="검토 전 확인사항"><strong>검토 전 확인사항</strong><ul>'+d.review_notes.filter(note=>typeof note==='string').map(note=>'<li>'+esc(note)+'</li>').join('')+'</ul></section>':'')+
+    '<div class="jb-papers' + (d.revision ? ' two' : '') + '">' + body(d.question_html, d.solution_html, d.answer, '원판'+(activeReview.review_binding?.target==='original'?' · 판정 대상':'')) +
+    (d.revision ? body(d.revision.question_html, d.revision.solution_html, d.revision.answer, d.revision.round + '차 수정판'+(activeReview.review_binding?.target==='revision'?' · 판정 대상':'')) : '') + '</div>' +
     (d.history.length ? '<details class="jb-history"><summary>판정 이력 ' + d.history.length + '</summary><ol>' + d.history.map(v => '<li><b>' + VERDICT[v.verdict] + '</b> · ' + esc(v.reviewer) + ' · ' + time(v.at) + ' · ' + v.round + '차' +
       (v.side ? ' · ' + esc(v.side) : '') + (v.reasons?.length ? ' · ' + esc(v.reasons.join(' ')) : '') + (v.note ? '<br>' + esc(v.note) : '') + '</li>').join('') + '</ol></details>' : '') +
     '</article>' + verdictBar(d);
@@ -237,20 +271,20 @@ async function loadItem(row, list) {
 }
 
 function verdictBar(d) {
-  const draft = store.get(K.draft + d.item_id) || {};
+  const draft = store.get(draftKey(d)) || {};
   return '<form class="jb-vbar" id="jb-vbar" data-open="' + (draft.verdict > 1 ? 1 : 0) + '" autocomplete="off">' +
     '<div class="jb-reason"' + (draft.verdict > 1 ? '' : ' hidden') + '><div class="jb-row"><fieldset class="jb-sides"><legend>어느 쪽 흠</legend>' + SIDES.map(s => '<label><input type="radio" name="side" value="' + s + '"' + (draft.side === s ? ' checked' : '') + '>' + s + '</label>').join('') + '</fieldset>' +
     '<fieldset class="jb-reason-chips"><legend>까닭 칩</legend>' + CHIPS.map(c => '<label><input type="checkbox" name="chip" value="' + c + '"' + ((draft.reasons || []).includes(c) ? ' checked' : '') + '>' + c + '</label>').join('') + '</fieldset></div>' +
     '<label class="jb-note-label">고칠 내용 · 까닭 <small>(빈 채로는 저장되지 않습니다 · ⌘/Ctrl+Enter 저장)</small><textarea name="note" rows="2" maxlength="4000">' + esc(draft.note || '') + '</textarea></label>' +
-    '<div class="jb-row"><label class="jb-sweep"><input type="checkbox" name="sweep"' + (draft.sweep ? ' checked' : '') + '> 같은 꼴 전수 점검 — 다른 문항에도 있을 꼴</label><span class="jb-msg" id="jb-vmsg" role="alert"></span><button type="submit" class="jb-primary">판정 저장 →</button></div></div>' +
+    '<div class="jb-row"><label class="jb-sweep"><input type="checkbox" name="sweep"' + (draft.sweep ? ' checked' : '') + '> 같은 꼴 전수 점검 — 다른 문항에도 있을 꼴</label><span class="jb-msg" id="jb-vmsg" role="alert"></span><button type="submit" class="jb-primary"'+(!reviewBinding(d.review_binding)?' disabled':'')+'>판정 저장 →</button></div></div>' +
     '<div class="jb-row jb-keys"><button type="button" class="jb-nav-btn" data-move="-1" aria-label="이전 문항">←</button>' +
-    [1, 2, 3, 4].map(v => '<button type="button" class="jb-v v' + v + '" data-v="' + v + '" aria-pressed="' + (draft.verdict === v) + '"><kbd>' + v + '</kbd> ' + VERDICT[v] + '</button>').join('') +
+    [1, 2, 3, 4].map(v => '<button type="button" class="jb-v v' + v + '" data-v="' + v + '" aria-pressed="' + (draft.verdict === v) + '"'+(!reviewBinding(d.review_binding)?' disabled':'')+'><kbd>' + v + '</kbd> ' + VERDICT[v] + '</button>').join('') +
     '<button type="button" class="jb-nav-btn" data-move="1" aria-label="다음 문항">→</button></div></form>';
 }
 
 function wireBar(d, list, idx) {
   const form = document.getElementById('jb-vbar'), reason = form.querySelector('.jb-reason'), msg = document.getElementById('jb-vmsg');
-  const key = K.draft + d.item_id;
+  const key = draftKey(d);
   const read = () => ({verdict: Number(form.querySelector('[data-v][aria-pressed=true]')?.dataset.v) || 0, side: form.querySelector('[name=side]:checked')?.value || null,
     reasons: [...form.querySelectorAll('[name=chip]:checked')].map(x => x.value), note: form.querySelector('[name=note]').value, sweep: form.querySelector('[name=sweep]').checked});
   const keepDraft = () => { const v = read(); if (v.verdict > 1 || v.note) store.set(key, v); else store.del(key); };
@@ -266,14 +300,16 @@ function wireBar(d, list, idx) {
   form.querySelectorAll('[data-v]').forEach(b => b.onclick = () => choose(Number(b.dataset.v)));
   function save() {
     const v = read();
+    const review_binding=reviewBinding(d.review_binding);
+    if(!review_binding){reason.hidden=false;msg.textContent='정확한 판본을 다시 불러온 뒤 판정해 주세요.';showSync(msg.textContent);return;}
+    if(![1,2,3,4].includes(v.verdict)){msg.textContent='판정을 먼저 선택해 주세요.';return;}
     if (v.verdict > 1) {
       if (!v.side) { msg.textContent = '문제 · 해설 · 둘 다 가운데 하나를 골라 주세요.'; return; }
       if (!v.note.trim()) { msg.textContent = '고칠 내용이나 까닭을 적어야 저장됩니다.'; form.querySelector('[name=note]').focus(); return; }
     }
-    const job = {item_id: d.item_id, client_id: uuid(), verdict: v.verdict, side: v.verdict > 1 ? v.side : null, reasons: v.verdict > 1 ? v.reasons : [], note: v.verdict > 1 ? v.note.trim() : '', sweep: v.verdict > 1 && v.sweep};
+    const job = {item_id: d.item_id, client_id: uuid(),review_binding, verdict: v.verdict, side: v.verdict > 1 ? v.side : null, reasons: v.verdict > 1 ? v.reasons : [], note: v.verdict > 1 ? v.note.trim() : '', sweep: v.verdict > 1 && v.sweep};
     store.set(K.queue, [...queue(), job]);
     store.del(key);
-    applySaved(d.item_id, {verdict: job.verdict, fix_state: null, round: null, pending: true});
     showSync('보내는 중…');
     flush();
     const next = list[idx + 1];
@@ -294,12 +330,15 @@ addEventListener('keydown', e => { if (document.body.dataset.view === 'unit' && 
 
 function applySaved(itemId, out) {
   const r = unit?.items.find(x => x.item_id === itemId);
-  if (!r) return;
+  if (!r || !sameBinding(out.review_binding,r.review_binding??knownBindings.get(itemId))) return;
   if (out.verdict) r.verdict = out.verdict;
   if (out.fix_state) { r.fix_state = out.fix_state; r.round = out.round; }
   const cell = document.querySelector('.jb-grid a[href*="i=' + itemId + '"]');
   if (cell) cell.className = cellClass(r);
   document.querySelectorAll('.jb-chip').forEach(c => { const k = new URLSearchParams(c.getAttribute('href').split('?')[1]).get('f'); c.querySelector('b').textContent = filtered(unit.items, k).length; });
+  if(activeReview?.item_id===itemId&&sameBinding(activeReview.review_binding,out.review_binding)){
+    const box=document.getElementById('jb-delivery');if(box)box.innerHTML=deliveryMarkup(out.delivery);
+  }
 }
 
 // ---- summary ----
