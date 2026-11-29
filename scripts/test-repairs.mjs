@@ -73,17 +73,16 @@ test('original/revised question, explanation, answer, image and math use the exi
  assert(await page.locator('[data-paper=original] math,.rp-paper .katex').count()>0);
  assert.equal(await page.locator('[data-rejected]').count(),0);
 });
-test('a verdict requires an explicit submit and sends the exact version bindings with a reason',async t=>{
+test('usable needs explicit submit and exact bindings but no reason',async t=>{
  const {page,calls,select,data}=await open(t);await select();
  await page.getByLabel('바로 사용 가능',{exact:true}).check();
  await page.getByRole('button',{name:'이 판정 저장',exact:true}).click();
- assert(!calls.some(c=>c.action==='repair_verdict'));
- await page.locator('#rp-reason').fill('  비교 후 확인한 이유  ');
- await page.getByRole('button',{name:'이 판정 저장',exact:true}).click();
+
  await page.waitForFunction(()=>document.getElementById('rp-status').textContent.includes('판정 저장됨'));
  const saves=calls.filter(c=>c.action==='repair_verdict');assert.equal(saves.length,1);
  assert.equal(saves[0].version_id,data.rows[0].version_id);assert.equal(saves[0].version_sha,data.rows[0].version_sha);assert.equal(saves[0].original_sha,data.rows[0].original_sha);
- assert.equal(saves[0].decision,'usable');assert.equal(saves[0].reason,'비교 후 확인한 이유');
+ assert.equal(saves[0].decision,'usable');assert.equal(saves[0].reason,'');
+ assert(!(await page.locator('#rp-saved').textContent()).includes('아직 저장된 판정이 없습니다'));
  assert.match(saves[0].client_id,/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
  assert((await page.locator('#rp-saved').textContent()).includes('바로 사용 가능'));
 });
@@ -252,6 +251,10 @@ test('delimited fractional answers render through MathML annotation without chan
   assert(await answer.locator('.katex .mfrac').count()>0);
   assert(!(await answer.innerText()).includes('$'));
  }
+ for(const side of ['original','revised']){
+  const annotation=await page.locator('[data-paper='+side+'] [data-answer] annotation').textContent();
+  assert(annotation.includes('\\dfrac'));
+ }
  assert(await page.getByRole('button',{name:'이 판정 저장',exact:true}).isEnabled());
  assert.equal(data.rows[0].version_sha,'b'.repeat(64));
  assert(!calls.some(c=>c.action==='repair_verdict'));
@@ -264,6 +267,18 @@ test('malformed math and inserted tags show a safe notice and block repair submi
   assert(!(await box.textContent()).includes(answer));assert((await box.textContent()).includes('정답 표시 형식 확인 필요'));assert.equal(await box.locator('img,script').count(),0);
   assert.equal(await page.evaluate(()=>window.syntheticAnswerExecuted),undefined);
   assert(await page.getByRole('button',{name:'이 판정 저장',exact:true}).isDisabled());
+  assert(!calls.some(c=>c.action==='repair_verdict'));
+ }
+});
+
+test('problem and revise keep a required reason after switching from usable',async t=>{
+ for(const decision of ['problem','revise']){
+  const {page,calls,select}=await open(t);await select();
+  await page.locator('[name=decision][value=usable]').check();
+  assert.equal(await page.locator('#rp-reason').getAttribute('required'),null);
+  await page.locator('[name=decision][value='+decision+']').check();
+  assert.notEqual(await page.locator('#rp-reason').getAttribute('required'),null);
+  await page.getByRole('button',{name:'이 판정 저장',exact:true}).click();
   assert(!calls.some(c=>c.action==='repair_verdict'));
  }
 });

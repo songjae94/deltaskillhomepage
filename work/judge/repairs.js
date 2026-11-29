@@ -12,7 +12,7 @@ const drafts=new Map();let versions=[],current=null,loading=0,saving=false,listL
 const binding=v=>JSON.stringify([v.version_id,v.version_sha,v.original_sha]);
 const bound=(a,b)=>a.version_id===b.version_id&&a.version_sha===b.version_sha&&a.original_sha===b.original_sha;
 const validBinding=v=>v&&typeof v.version_id==='string'&&v.version_id.length>0&&/^[a-f0-9]{64}$/.test(v.version_sha??'')&&/^[a-f0-9]{64}$/.test(v.original_sha??'');
-const validVerdict=v=>v===null||v&&typeof v==='object'&&Object.hasOwn(labels,v.decision)&&typeof v.reason==='string'&&v.reason.trim().length>0&&v.reason.length<=4000&&typeof v.created_at==='string'&&Number.isFinite(Date.parse(v.created_at));
+const validVerdict=v=>v===null||v&&typeof v==='object'&&Object.hasOwn(labels,v.decision)&&typeof v.reason==='string'&&(v.decision==='usable'||v.reason.trim().length>0)&&v.reason.length<=4000&&typeof v.created_at==='string'&&Number.isFinite(Date.parse(v.created_at));
 const validNotes=v=>v===undefined||Array.isArray(v)&&v.every(note=>typeof note==='string');
 const validVersion=v=>validBinding(v)&&Object.hasOwn(v,'verdict')&&validVerdict(v.verdict)&&validNotes(v.review_notes);
 const holdReasons={figure_missing:'수정 그림이 없어 비교할 수 없습니다.',revised_missing:'수정본 본문을 확인하지 못했습니다.',source_unverified:'비교할 원문 판본을 확인하지 못했습니다.'};
@@ -94,23 +94,24 @@ function fill(paper,body){
  try{window.WebMathRendererV23?.typeset?.(paper);}catch{message('수식 표시를 완료하지 못했습니다. 표시 상태를 확인하세요.',true);}
  return result?.ok===true;
 }
-function savedMarkup(verdict){return '<section class="rp-saved"><h3>이 수정본의 저장된 판정 '+badge(verdict)+'</h3><p>'+esc(verdict?.reason||'아직 저장된 판정이 없습니다.')+'</p>'+(verdict?.created_at?'<small>'+esc(date(verdict.created_at))+'</small>':'')+'</section>';}
+function savedMarkup(verdict){return '<section class="rp-saved"><h3>이 수정본의 저장된 판정 '+badge(verdict)+'</h3><p>'+esc(verdict ? (verdict.reason||'사유 입력 없음') : '아직 저장된 판정이 없습니다.')+'</p>'+(verdict?.created_at?'<small>'+esc(date(verdict.created_at))+'</small>':'')+'</section>';}
 function showItem(item){
  const key=binding(item),draft=drafts.get(key)||{decision:'',reason:'',client_id:null,fingerprint:null};drafts.set(key,draft);
- detail.innerHTML='<div class="rp-item-head"><div><h2>'+esc(item.title||'수정 완료 문항')+'</h2><p>'+esc(item.version_label||'수정본')+' · 판정 대상: 수정판</p></div>'+badge(item.verdict)+'</div>'+notesMarkup(item.review_notes)+'<div class="rp-papers">'+paper('원문','수정 전 판본','original')+paper('수정본',(item.version_label||'현재 수정 판본')+' · 판정 대상','revised')+'</div><div id="rp-saved">'+savedMarkup(item.verdict)+'</div>'+deliveryMarkup(item.delivery)+'<form class="rp-form" id="rp-form"><h3>이 수정본 판정</h3><fieldset><legend>판정 선택</legend><div class="rp-options">'+Object.entries(labels).map(([value,label])=>'<label><input type="radio" name="decision" value="'+value+'"'+(draft.decision===value?' checked':'')+' required>'+esc(label)+'</label>').join('')+'</div><label class="rp-reason-label" for="rp-reason">판정 이유 <small>모든 판정에 필요 · 최대 4,000자</small></label><textarea id="rp-reason" name="reason" rows="4" maxlength="4000" required>'+esc(draft.reason)+'</textarea></fieldset><div class="rp-form-foot"><p>저장 버튼을 누를 때만 전송합니다. 전송에 실패하면 입력을 유지합니다.</p><button type="submit" class="rp-submit">이 판정 저장</button></div><p class="rp-form-message" id="rp-form-message" role="status" aria-live="polite"></p></form>';
+ detail.innerHTML='<div class="rp-item-head"><div><h2>'+esc(item.title||'수정 완료 문항')+'</h2><p>'+esc(item.version_label||'수정본')+' · 판정 대상: 수정판</p></div>'+badge(item.verdict)+'</div>'+notesMarkup(item.review_notes)+'<div class="rp-papers">'+paper('원문','수정 전 판본','original')+paper('수정본',(item.version_label||'현재 수정 판본')+' · 판정 대상','revised')+'</div><div id="rp-saved">'+savedMarkup(item.verdict)+'</div>'+deliveryMarkup(item.delivery)+'<form class="rp-form" id="rp-form"><h3>이 수정본 판정</h3><fieldset><legend>판정 선택</legend><div class="rp-options">'+Object.entries(labels).map(([value,label])=>'<label><input type="radio" name="decision" value="'+value+'"'+(draft.decision===value?' checked':'')+' required>'+esc(label)+'</label>').join('')+'</div><label class="rp-reason-label" for="rp-reason">판정 이유 <small>바로 사용 가능은 선택 · 나머지 판정은 필수</small></label><textarea id="rp-reason" name="reason" rows="4" maxlength="4000" required>'+esc(draft.reason)+'</textarea></fieldset><div class="rp-form-foot"><p>저장 버튼을 누를 때만 전송합니다. 전송에 실패하면 입력을 유지합니다.</p><button type="submit" class="rp-submit">이 판정 저장</button></div><p class="rp-form-message" id="rp-form-message" role="status" aria-live="polite"></p></form>';
  const originalAnswerReady=fill(detail.querySelector('[data-paper=original]'),item.original),revisedAnswerReady=fill(detail.querySelector('[data-paper=revised]'),item.revised);
  const answerReady=originalAnswerReady&&revisedAnswerReady;
  const form=document.getElementById('rp-form');
  form.dataset.answerReady=String(answerReady);
  if(!answerReady){form.querySelector('fieldset').disabled=true;form.querySelector('[type=submit]').disabled=true;document.getElementById('rp-form-message').textContent='정답 표시 형식을 확인해야 판정을 제출할 수 있습니다.';}
- const capture=()=>{draft.decision=form.querySelector('[name=decision]:checked')?.value||'';draft.reason=form.querySelector('[name=reason]').value;};
+ const capture=()=>{draft.decision=form.querySelector('[name=decision]:checked')?.value||'';draft.reason=form.querySelector('[name=reason]').value;form.querySelector('[name=reason]').required=draft.decision!=='usable';};
+ capture();
  form.addEventListener('input',capture);form.addEventListener('change',capture);
  form.onsubmit=async event=>{
   event.preventDefault();if(saving)return;capture();const msg=document.getElementById('rp-form-message');
   if(!answerReady){msg.textContent='정답 표시 형식을 확인해야 판정을 제출할 수 있습니다.';return;}
   if(listLoading){msg.textContent='목록을 확인하고 있습니다. 확인이 끝난 뒤 저장해 주세요.';return;}
   if(!Object.hasOwn(labels,draft.decision)){msg.textContent='판정을 하나 선택해 주세요.';return;}
-  const reason=draft.reason.trim();if(!reason||reason.length>4000){msg.textContent='판정 이유를 1~4,000자로 적어 주세요.';form.querySelector('textarea').focus();return;}
+  const reason=draft.reason.trim();if((draft.decision!=='usable'&&!reason)||reason.length>4000){msg.textContent='판정 이유를 1~4,000자로 적어 주세요.';form.querySelector('textarea').focus();return;}
   const fingerprint=JSON.stringify([draft.decision,reason]);if(draft.fingerprint!==fingerprint||!draft.client_id){draft.client_id=crypto.randomUUID();draft.fingerprint=fingerprint;}
   const payload={version_id:item.version_id,version_sha:item.version_sha,original_sha:item.original_sha,decision:draft.decision,reason,client_id:draft.client_id};
   setSaving(true);msg.textContent='';message('판정을 저장하고 있습니다.');

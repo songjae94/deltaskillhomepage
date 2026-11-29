@@ -35,6 +35,9 @@
    const parts=pieces(value),maths=[];
    for(const part of parts)if(part.tex!==undefined){
     if(window.katex?.version!=='0.18.4'||typeof window.WebMathRendererV23?.typeset!=='function')throw Error('answer_engine');
+    // Apply the shared typesetting rules before the canonical annotation path.
+    if(typeof window.DSMathTypeset?.prepare!=='function')throw Error('answer_rules');
+    part.tex=window.DSMathTypeset.prepare(part.tex);
     // Preflight rejects malformed TeX; no returned HTML is inserted here.
     window.katex.renderToString(part.tex,{displayMode:part.display,throwOnError:true,trust:false,strict:false,maxExpand:1000,maxSize:25});
    }
