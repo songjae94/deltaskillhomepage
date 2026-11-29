@@ -241,7 +241,7 @@ async function loadItem(row, list) {
   knownBindings.set(d.item_id,activeReview.review_binding);
   const idx = list.findIndex(r => r.item_id === row.item_id);
   const body = (q, s, a, title) => '<div class="jb-paper">' + (title ? '<p class="jb-ver">' + title + '</p>' : '') + '<div class="jb-q" data-q></div>' +
-    '<p class="jb-answer">정답 <b>' + esc(a ?? '없음') + '</b></p><div class="jb-s" data-s></div></div>';
+    '<p class="jb-answer">정답 <b data-answer></b></p><div class="jb-s" data-s></div></div>';
   stage.innerHTML = '<article class="jb-card jb-item"><header class="jb-item-head"><div><p class="jb-kicker">' + esc(d.book.replace(/_/g, ' ')) + ' · ' + esc(d.unit) + ' · ' + d.stage + '단계</p>' +
     '<h1>' + d.n + '번 <span class="jb-state">' + esc(fixLabel(d.fix_state, d.round)) + '</span>' + (d.verdict ? ' <span class="jb-tag v' + d.verdict + '">' + VERDICT[d.verdict] + '</span>' : '') + '</h1></div>' +
     '<p class="jb-pos">' + (idx + 1) + ' / ' + list.length + '</p></header>' +
@@ -256,17 +256,23 @@ async function loadItem(row, list) {
       (v.side ? ' · ' + esc(v.side) : '') + (v.reasons?.length ? ' · ' + esc(v.reasons.join(' ')) : '') + (v.note ? '<br>' + esc(v.note) : '') + '</li>').join('') + '</ol></details>' : '') +
     '</article>' + verdictBar(d);
   const papers = stage.querySelectorAll('.jb-paper');
-  const fill = (paper, q, s) => {
+  let answerReady=true;
+  const fill = (paper, q, s, a) => {
     for (const [sel, html, fn] of [['[data-q]', q, 'question'], ['[data-s]', s, 'solution']]) {
       const box = paper.querySelector(sel);
       if (!html) { box.innerHTML = '<p class="jb-missing">' + (fn === 'solution' ? '해설 없음' : '문항 없음') + '</p>'; continue; }
       try { box.replaceChildren(window.DSJudgeRender[fn](html)); }
       catch { box.innerHTML = '<p class="jb-missing">렌더 거절 — 손님 화면에서도 열리지 않는 꼴입니다(렌더 흠).</p>'; box.dataset.rejected = '1'; }
     }
+    const answer=paper.querySelector('[data-answer]'),result=window.DSJudgeAnswer?.render?.(answer,a);
+    if(!result){answer.textContent='정답 표시 모듈을 불러오지 못했습니다.';answer.dataset.answerState='invalid';}
+    answerReady=answerReady&&result?.ok===true;
     window.WebMathRendererV23?.typeset?.(paper);
   };
-  fill(papers[0], d.question_html, d.solution_html);
-  if (d.revision) fill(papers[1], d.revision.question_html, d.revision.solution_html);
+  fill(papers[0], d.question_html, d.solution_html,d.answer);
+  if (d.revision) fill(papers[1], d.revision.question_html, d.revision.solution_html,d.revision.answer);
+  d.answer_render_ok=answerReady;
+  if(!answerReady){stage.querySelectorAll('[data-v],button[type=submit]').forEach(button=>button.disabled=true);showSync('정답 표시 형식을 확인해야 판정을 제출할 수 있습니다.');}
   wireBar(d, list, idx);
 }
 
@@ -300,6 +306,7 @@ function wireBar(d, list, idx) {
   form.querySelectorAll('[data-v]').forEach(b => b.onclick = () => choose(Number(b.dataset.v)));
   function save() {
     const v = read();
+    if(d.answer_render_ok!==true){reason.hidden=false;msg.textContent='정답 표시 형식을 확인해야 판정을 제출할 수 있습니다.';return;}
     const review_binding=reviewBinding(d.review_binding);
     if(!review_binding){reason.hidden=false;msg.textContent='정확한 판본을 다시 불러온 뒤 판정해 주세요.';showSync(msg.textContent);return;}
     if(![1,2,3,4].includes(v.verdict)){msg.textContent='판정을 먼저 선택해 주세요.';return;}

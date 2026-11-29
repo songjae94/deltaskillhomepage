@@ -126,3 +126,15 @@ test('a local draft for the same item does not carry into a different source/rev
  assert.equal(await page.locator('[data-v][aria-pressed=true]').count(),0);
  assert(!calls.some(c=>c.action==='verdict'));
 });
+test('legacy fractional answer display uses the shared renderer and unsupported answers cannot submit',async t=>{
+ const data={...item(),answer:'$\\frac{1}{2}$'};
+ const first=await open(t,{data});
+ assert(await first.page.locator('[data-answer] .katex .mfrac').count()>0);
+ assert(!(await first.page.locator('[data-answer]').innerText()).includes('$'));
+ assert(await first.page.locator('[data-v="1"]').isEnabled());
+ assert(!first.calls.some(c=>c.action==='verdict'));
+ const second=await open(t,{data:{...item(),answer:'\\(\\unsupportedSyntheticCommand{1}\\)'}});
+ assert.equal(await second.page.locator('[data-answer]').getAttribute('data-answer-state'),'invalid');
+ assert(await second.page.locator('[data-v="1"]').isDisabled());
+ await second.page.keyboard.press('1');assert(!second.calls.some(c=>c.action==='verdict'));
+});

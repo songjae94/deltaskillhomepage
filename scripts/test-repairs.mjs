@@ -244,3 +244,26 @@ test('unverified source hold cannot be approved and unknown hold metadata does n
  assert.equal(await second.page.locator('.rp-list button').count(),0);
  assert((await second.page.locator('#rp-list-status').textContent()).includes('전체 목록을 확인하지 못했습니다'));
 });
+test('delimited fractional answers render through MathML annotation without changing version bindings',async t=>{
+ const {page,calls,select,data}=await open(t,{mutate:item=>({...item,original:{...item.original,answer:'\\(\\frac{3}{4}\\)'},revised:{...item.revised,answer:'$\\frac{1}{2}$'}})});await select();
+ for(const side of ['original','revised']){
+  const answer=page.locator('[data-paper='+side+'] [data-answer]');
+  assert.equal(await answer.getAttribute('data-answer-state'),'ready');
+  assert(await answer.locator('.katex .mfrac').count()>0);
+  assert(!(await answer.innerText()).includes('$'));
+ }
+ assert(await page.getByRole('button',{name:'이 판정 저장',exact:true}).isEnabled());
+ assert.equal(data.rows[0].version_sha,'b'.repeat(64));
+ assert(!calls.some(c=>c.action==='repair_verdict'));
+});
+test('malformed math and inserted tags show a safe notice and block repair submission',async t=>{
+ for(const answer of ['$\\frac{1}{2}','<img src=x onerror="window.syntheticAnswerExecuted=true">']){
+  const {page,calls,select}=await open(t,{mutate:item=>({...item,revised:{...item.revised,answer}})});await select();
+  const box=page.locator('[data-paper=revised] [data-answer]');
+  assert.equal(await box.getAttribute('data-answer-state'),'invalid');
+  assert(!(await box.textContent()).includes(answer));assert((await box.textContent()).includes('정답 표시 형식 확인 필요'));assert.equal(await box.locator('img,script').count(),0);
+  assert.equal(await page.evaluate(()=>window.syntheticAnswerExecuted),undefined);
+  assert(await page.getByRole('button',{name:'이 판정 저장',exact:true}).isDisabled());
+  assert(!calls.some(c=>c.action==='repair_verdict'));
+ }
+});
