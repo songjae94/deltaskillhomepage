@@ -254,13 +254,19 @@ function independenceBroken(r) { // 지은 이(C2) ≠ 검증(C3) · 확인(C4) 
   return [...(who.C2 || [])].some(n => who.C3?.has(n) || who.C4?.has(n));
 }
 
-async function prod() {
+let prodStamp = '', prodRefreshing = false;
+async function prod(background = false) {
   let d;
   try { d = await call('work-board', 'prod'); }
-  catch (e) { if (!e.handled) main.innerHTML = '<p class="wk-bad">생산관리 판을 읽지 못했습니다(' + esc(e.status || '연결') + ').</p>'; return; }
+  catch (e) { if (!e.handled) { if (background) sync.textContent = '갱신 실패 · 마지막 확인 자료를 표시 중'; else main.innerHTML = '<p class="wk-bad">생산관리 판을 읽지 못했습니다(' + esc(e.status || '연결') + ').</p>'; } return; }
   const p = d.prod, head = (h, help) => '<div class="jb-head"><div><p class="jb-kicker">문항 생산관리 · 변형문항 생성공장</p><h1>' + h + '</h1><p class="jb-help">' + help + '</p></div></div>';
   if (!p) { main.innerHTML = head('아직 올라온 판이 없습니다', '센터1128 이 계약 r2 꼴로 올리면 여기에 나옵니다.'); return; }
   const b = p.body;
+  const nextStamp = JSON.stringify([p.sha || p.at, d.assign?.sha || d.assign?.at, location.hash]);
+  sync.textContent = '장부 조회 ' + stamp(Date.now()) + ' · 1분마다 자동 갱신';
+  if (background && prodStamp === nextStamp) return;
+  const scrollAt = window.scrollY;
+  const opened = background ? [...main.querySelectorAll('details[open]')].map(e => e.querySelector('summary')?.textContent) : [];
   if (b['계약'] !== PROD_R2) { main.innerHTML = head('지난 꼴(' + esc(b['계약']) + ') 판입니다', '센터1128 이 계약 r2 꼴로 다시 올리면 공정 칸이 나옵니다 · 올림 ' + stamp(p.at)); return; }
   const k = prodCalc(b, d.assign), z = k.z, q = new URLSearchParams(location.hash.slice(1)), fs = q.get('s'), fw = q.get('w');
   const bundles = b['묶음'] || [], workers = [...(b['작업자'] || [])].sort((x, y) => byWorker(x['작업자'], y['작업자']));
@@ -282,8 +288,8 @@ async function prod() {
   const stageCard = s => { const r = s.r, cls = ['wk-stage', s.c === 'C9' ? 'side' : '', s.neck ? 'neck' : s.most ? 'most' : '', fs === s.c ? 'on' : ''].filter(Boolean).join(' ');
     return '<a class="' + cls + '" href="#s=' + encodeURIComponent(s.c) + '" data-stage="' + esc(s.c) + '"' + (fs === s.c ? ' aria-current="true"' : '') + '>' +
       '<p class="wk-st-name"><b>' + esc(s.c) + '</b> ' + esc(s.name) + '</p>' +
-      '<p class="wk-st-big"><b>' + N(r['꾸러미']) + '</b><small>꾸러미</small></p><p class="wk-st-q">문항 ' + N(r['문항']) + '</p>' +
-      '<p class="wk-st-line">끝 ' + N(r['끝_꾸러미']) + ' · 남음 <b>' + N(s.leftB) + '</b> <small>꾸러미</small></p>' +
+      '<p class="wk-st-big"><b>' + N(r['꾸러미']) + '</b><small>폴더</small></p><p class="wk-st-q">문항 ' + N(r['문항']) + '</p>' +
+      '<p class="wk-st-line">끝 ' + N(r['끝_꾸러미']) + ' · 남음 <b>' + N(s.leftB) + '</b> <small>폴더</small></p>' +
       '<p class="wk-st-line small">끝 ' + N(r['끝_문항']) + ' · 남음 ' + N(s.leftQ) + ' <small>문항</small></p>' + meter(pct(r['끝_문항'], r['문항'])) +
       (s.flow ? '<p class="wk-st-flag">' + (s.neck ? '<b>병목</b> · ' : s.most ? '<b>가장 많이 쌓임</b> · ' : '') +
         (has(s.eta) ? '이 속도면 ' + num(s.eta) + '일' : s.rate === 0 ? '하루 처리 0 · 끝나는 날 없음' : '하루 처리 ' + UNK) + '</p>' : s.c === 'C5' ? '<p class="wk-st-flag">나온 곳</p>' : '<p class="wk-st-flag">지은 이에게 되돌림</p>') +
@@ -296,10 +302,10 @@ async function prod() {
   if (fs || fw) {
     const rows = bundles.filter(r => fs ? r['공정'] === fs : r['담당'] === fw), stQ = fs ? k.st[fs]?.['문항'] : undefined;
     const wDone = fw ? k.wk.get(fw) : null;
-    const title = fs ? esc(fs) + ' ' + esc(STAGE_NAME[fs] || '') : esc(fw) + ' 의 꾸러미';
-    const check = bundleCountSummary(rows, fs ? stQ : wDone?.['문항'], fs ? '공정 칸' : '작업자 칸');
+    const title = fs ? esc(fs) + ' ' + esc(STAGE_NAME[fs] || '') : esc(fw) + ' 의 작업이력';
+    const check = (fs ? '담당·문항수가 연결된 상세 기록만 표시 · ' : '연결된 작업이력 범위 · ') + bundleCountSummary(rows, fs ? undefined : wDone?.['문항'], fs ? '공정 칸' : '작업자 칸');
     const last = r => { const h = (r['넘김'] || []).at(-1); return h ? stamp(h['시각']) + ' · ' + esc(h['단계']) + (h['받은이'] ? ' → ' + esc(h['받은이']) : '') : UNK; };
-    list = '<section class="jb-card wk-bundles" id="wk-bundles"><div class="jb-head"><div><h2>' + title + ' — 꾸러미 ' + num(rows.length) + '</h2><p class="jb-help">' + check + '</p></div>' +
+    list = '<section class="jb-card wk-bundles" id="wk-bundles"><div class="jb-head"><div><h2>' + title + ' — 연결 폴더 ' + num(rows.length) + '</h2><p class="jb-help">' + check + '</p></div>' +
       '<a class="jb-link" href="#">닫기</a></div>' + (rows.length ? '<table class="wk-table"><thead><tr><th>꾸러미</th><th>변형 단계</th><th>공정</th><th>문항</th><th>끝</th><th>담당</th><th>상태</th><th>들어온 날</th><th>넘어간 시각</th></tr></thead><tbody>' +
       rows.map(r => '<tr><td>' + bundleTitle(r) + ' <small class="wk-key">' + esc(r['묶음']) + '</small>' + (independenceBroken(r) ? ' <span class="wk-badge stop">독립 어긋남</span>' : '') + '</td>' +
         '<td>' + (r['변형단계'] ? esc(r['변형단계']) : UNK) + '</td><td>' + esc(r['공정']) + '</td><td>' + N(r['문항']) + '</td><td>' + N(r['끝']) + (r['막힘'] ? ' <span class="wk-badge stop">막힘 ' + num(r['막힘']) + '</span>' : '') + '</td>' +
@@ -312,10 +318,10 @@ async function prod() {
   const wCard = w => { const n = w['작업자'], a = k.cur.get(n), leftB = minus(w['꾸러미'], w['끝_꾸러미']), leftQ = minus(w['문항'], w['끝_문항']);
     return '<a class="wk-wcard ' + (BADGE[w['상태']] || 'unk') + (fw === n ? ' on' : '') + '" href="#w=' + encodeURIComponent(n) + '">' +
       '<header><h3>' + esc(n) + '</h3><span class="wk-badge ' + (BADGE[w['상태']] || 'unk') + '">' + esc(w['상태']) + '</span></header>' +
-      '<p class="wk-w-big"><b>' + N(w['꾸러미']) + '</b><small>꾸러미</small> <b>' + N(w['문항']) + '</b><small>문항</small></p>' +
-      '<p class="wk-w-line">진행한 것 ' + N(w['끝_꾸러미']) + ' / ' + N(w['끝_문항']) + ' · 남은 것 <b>' + N(leftB) + '</b> / ' + N(leftQ) + '</p>' + meter(pct(w['끝_문항'], w['문항'])) +
-      '<p class="wk-w-line small">지금 ' + (w['지금_꾸러미'] ? esc(w['지금_꾸러미']) : '<span class="wk-muted">없음</span>') + ' · 배치 ' + (a ? esc(a['단계']) : UNK) + ' · 마지막 ' + stamp(w['마지막']) + '</p>' +
-      ((w['막힘'] || w['반송']) ? '<p class="wk-w-line">' + (w['막힘'] ? '<span class="wk-badge stop">막힘 ' + num(w['막힘']) + '</span> ' : '') + (w['반송'] ? '<span class="wk-badge stop">반송 ' + num(w['반송']) + '</span>' : '') + '</p>' : '') + '</a>'; };
+      '<p class="wk-w-big"><b>' + N(w['꾸러미']) + '</b><small>폴더</small> <b>' + N(w['문항']) + '</b><small>문항</small></p>' +
+      '<p class="wk-w-line">처리 확인 ' + N(w['끝_꾸러미']) + ' / ' + N(w['끝_문항']) + ' · 남은 것 <b>' + N(leftB) + '</b> / ' + N(leftQ) + '</p>' + meter(pct(w['끝_문항'], w['문항'])) +
+      '<p class="wk-w-line small">최근 ' + (w['지금_꾸러미'] ? esc(w['지금_꾸러미']) : '<span class="wk-muted">없음</span>') + ' · 배치 ' + (a ? esc(a['단계']) : UNK) + ' · 마지막 ' + stamp(w['마지막']) + '</p>' +
+      (w['메모'] ? '<p class="wk-w-line small">' + esc(w['메모']) + '</p>' : '') + ((w['막힘'] || w['반송']) ? '<p class="wk-w-line">' + (w['막힘'] ? '<span class="wk-badge stop">막힘 ' + num(w['막힘']) + '</span> ' : '') + (w['반송'] ? '<span class="wk-badge stop">반송 ' + num(w['반송']) + '</span>' : '') + '</p>' : '') + '</a>'; };
   const resting = [...new Set([...[...k.cur.values()].filter(a => a['단계'] === '쉼').map(a => a['작업자']), ...workers.filter(w => w['상태'] === '쉼').map(w => w['작업자'])])].sort(byWorker);
   const unplaced = workers.map(w => w['작업자']).filter(n => !k.cur.has(n));
   const at = d.assign ? '배치표 ' + esc(d.assign.body['파일'] || '') + ' · ' + num((d.assign.body.rows || []).length) + '줄 · 올림 ' + stamp(d.assign.at) : '배치표 아직 올라오지 않음 — 배치 미확인';
@@ -334,7 +340,11 @@ async function prod() {
   main.innerHTML = head('기준 ' + stamp(b['기준시각']), '자료 시각 ' + (rg['자료시각'] ? stamp(rg['자료시각']) : UNK) + ' · 범위 ' + (rg['자리'] ? esc(rg['자리']) : UNK) + ' · ' +
       (rg['부터'] ? esc(rg['부터']) : '처음') + ' ~ ' + stamp(rg['까지']) + '<br>지은이 ' + esc(b['지은이']) + ' · 올림 ' + stamp(p.at) + ' · 원문 · 정답 · 분류 코드는 싣지 않습니다') +
     gauge + sumLine + flowRow + list + crew + folded;
-  if (fs || fw) document.getElementById('wk-bundles')?.scrollIntoView({block: 'nearest'});
+  prodStamp = nextStamp;
+  if (background) {
+    for (const e of main.querySelectorAll('details')) if (opened.includes(e.querySelector('summary')?.textContent)) e.open = true;
+    window.scrollTo(0, scrollAt);
+  } else if (fs || fw) document.getElementById('wk-bundles')?.scrollIntoView({block: 'nearest'});
 }
 
 // ---- r4 · 회사 전체 할 일 (계약 회사할일-1128@r1 · 첫 화면 맨 위 구역 · /work/all/) ----
@@ -526,5 +536,15 @@ async function start() {
   (VIEWS[PAGE] || home)();
 }
 window.addEventListener('hashchange', () => { if (ME && PAGE !== 'home') start(); });
+async function refreshProduction() {
+  if (PAGE !== 'prod' || document.hidden || !ME || !allowed('prod') || prodRefreshing) return;
+  prodRefreshing = true;
+  try { await prod(true); } finally { prodRefreshing = false; }
+}
+if (PAGE === 'prod') {
+  setInterval(refreshProduction, 60000);
+  window.addEventListener('focus', refreshProduction);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshProduction(); });
+}
 start();
 })();
