@@ -255,6 +255,19 @@ function independenceBroken(r) { // 지은 이(C2) ≠ 검증(C3) · 확인(C4) 
 }
 
 let prodStamp = '', prodRefreshing = false;
+function productionTables(input) {
+  const out=[];
+  for (const t of input || []) {
+    if (t['제목'] !== '추가 자동 집계') { out.push(t); continue; }
+    let section;
+    for (const r of t['줄'] || []) {
+      if (r[0] === '제목') { section={'제목':r[1],'머리':[],'줄':[]}; out.push(section); }
+      else if (section && r[0] === '머리') { section['머리']=r.slice(1); while (section['머리'].length && section['머리'].at(-1)==='—') section['머리'].pop(); }
+      else if (section && r[0] === '자료') section['줄'].push(r.slice(1,1+section['머리'].length));
+    }
+  }
+  return out;
+}
 async function prod(background = false) {
   let d;
   try { d = await call('work-board', 'prod'); }
@@ -262,6 +275,9 @@ async function prod(background = false) {
   const p = d.prod, head = (h, help) => '<div class="jb-head"><div><p class="jb-kicker">문항 생산관리 · 변형문항 생성공장</p><h1>' + h + '</h1><p class="jb-help">' + help + '</p></div></div>';
   if (!p) { main.innerHTML = head('아직 올라온 판이 없습니다', '센터1128 이 계약 r2 꼴로 올리면 여기에 나옵니다.'); return; }
   const b = p.body;
+  const tables = productionTables(b['표']);
+  const overview = tables.find(t => t['제목']==='자동 집계 요약');
+  const coverage = new Map((tables.find(t => t['제목']==='공정별 문항 처리 집계')?.['줄'] || []).map(r => [r[0],r]));
   const nextStamp = JSON.stringify([p.sha || p.at, d.assign?.sha || d.assign?.at, location.hash]);
   sync.textContent = '장부 조회 ' + stamp(Date.now()) + ' · 1분마다 자동 갱신';
   if (background && prodStamp === nextStamp) return;
@@ -281,18 +297,18 @@ async function prod(background = false) {
   const gauge = '<section class="wk-gauge ' + gState + '" aria-label="잣대">' + gl.map(x => x.html).join('') + '</section>';
   // 2 합계 한 줄
   const sums = [['꾸러미 전체', total(STAGES.map(([c]) => k.st[c]?.['꾸러미']))], ['문항 전체', z['넣은']], ['진행한 것', z['나온']], ['남은 것', total([z['단계에'], z['반송']])]];
-  const sumLine = '<div class="wk-sum4">' + sums.map(([n, v]) => '<div><p class="jb-kicker">' + n + '</p><p class="wk-big">' + N(v) + '</p></div>').join('') + '</div>';
+  const sumLine = '<div class="wk-sum4">' + (overview ? overview['줄'] : sums).map(([n, v, note]) => '<div><p class="jb-kicker">' + esc(n) + '</p><p class="wk-big">' + N(v) + '</p>' + (note ? '<p class="wk-muted">'+esc(note)+'</p>' : '') + '</div>').join('') + '</div>';
   // 3 공정 칸 (1순위)
-  const crewLine = s => !s.crew.length ? '<span class="wk-unk">배치 미확인</span>' : s.crew.map(n => { const w = k.wk.get(n);
+  const crewLine = s => !s.crew.length ? '<span class="wk-unk">공용목록 · 개별 배정 없음</span>' : s.crew.map(n => { const w = k.wk.get(n);
     return '<span class="wk-hand">' + esc(n) + (w?.['지금_꾸러미'] ? ' · ' + esc(w['지금_꾸러미']) : w?.['상태'] === '쉼' ? ' · 쉬는 중' : '') + '</span>'; }).join('');
-  const stageCard = s => { const r = s.r, cls = ['wk-stage', s.c === 'C9' ? 'side' : '', s.neck ? 'neck' : s.most ? 'most' : '', fs === s.c ? 'on' : ''].filter(Boolean).join(' ');
+  const stageCard = s => { const r = s.r, cv=coverage.get(s.c), cls = ['wk-stage', s.c === 'C9' ? 'side' : '', s.neck ? 'neck' : s.most ? 'most' : '', fs === s.c ? 'on' : ''].filter(Boolean).join(' ');
     return '<a class="' + cls + '" href="#s=' + encodeURIComponent(s.c) + '" data-stage="' + esc(s.c) + '"' + (fs === s.c ? ' aria-current="true"' : '') + '>' +
       '<p class="wk-st-name"><b>' + esc(s.c) + '</b> ' + esc(s.name) + '</p>' +
       '<p class="wk-st-big"><b>' + N(r['꾸러미']) + '</b><small>폴더</small></p><p class="wk-st-q">문항 ' + N(r['문항']) + '</p>' +
       '<p class="wk-st-line">끝 ' + N(r['끝_꾸러미']) + ' · 남음 <b>' + N(s.leftB) + '</b> <small>폴더</small></p>' +
-      '<p class="wk-st-line small">끝 ' + N(r['끝_문항']) + ' · 남음 ' + N(s.leftQ) + ' <small>문항</small></p>' + meter(pct(r['끝_문항'], r['문항'])) +
+      (cv ? '<p class="wk-st-line small">처리 확인 소계 '+N(cv[4])+'문항 · 처리량 미기록 '+N(cv[5])+'폴더</p><p class="wk-st-line small">문항수 미집계 '+N(cv[3])+'폴더</p>' : '<p class="wk-st-line small">완료·반송 장부 연결 대기</p>') + meter(pct(r['끝_문항'], r['문항'])) +
       (s.flow ? '<p class="wk-st-flag">' + (s.neck ? '<b>병목</b> · ' : s.most ? '<b>가장 많이 쌓임</b> · ' : '') +
-        (has(s.eta) ? '이 속도면 ' + num(s.eta) + '일' : s.rate === 0 ? '하루 처리 0 · 끝나는 날 없음' : '하루 처리 ' + UNK) + '</p>' : s.c === 'C5' ? '<p class="wk-st-flag">나온 곳</p>' : '<p class="wk-st-flag">지은 이에게 되돌림</p>') +
+        (has(s.eta) ? '이 속도면 ' + num(s.eta) + '일' : s.rate === 0 ? '하루 처리 0 · 끝나는 날 없음' : '일별 처리시각 기록 필요') + '</p>' : s.c === 'C5' ? '<p class="wk-st-flag">나온 곳</p>' : '<p class="wk-st-flag">지은 이에게 되돌림</p>') +
       '<p class="wk-st-crew">' + crewLine(s) + '</p></a>'; };
   const flowRow = '<section class="wk-flow" aria-label="공정 단계">' + k.stages.filter(s => s.c !== 'C9').map(stageCard).join('<span class="wk-arrow" aria-hidden="true">→</span>') +
     '<span class="wk-arrow side" aria-hidden="true">↩</span>' + stageCard(k.stages.find(s => s.c === 'C9')) + '</section>' +
@@ -303,7 +319,7 @@ async function prod(background = false) {
     const rows = bundles.filter(r => fs ? r['공정'] === fs : r['담당'] === fw), stQ = fs ? k.st[fs]?.['문항'] : undefined;
     const wDone = fw ? k.wk.get(fw) : null;
     const title = fs ? esc(fs) + ' ' + esc(STAGE_NAME[fs] || '') : esc(fw) + ' 의 작업이력';
-    const check = (fs ? '담당·문항수가 연결된 상세 기록만 표시 · ' : '연결된 작업이력 범위 · ') + bundleCountSummary(rows, fs ? undefined : wDone?.['문항'], fs ? '공정 칸' : '작업자 칸');
+    const check = (fs ? '현행 장부의 전체 폴더 · ' : '연결된 작업이력 범위 · ') + bundleCountSummary(rows, fs ? undefined : wDone?.['문항'], fs ? '공정 칸' : '작업자 칸');
     const last = r => { const h = (r['넘김'] || []).at(-1); return h ? stamp(h['시각']) + ' · ' + esc(h['단계']) + (h['받은이'] ? ' → ' + esc(h['받은이']) : '') : UNK; };
     list = '<section class="jb-card wk-bundles" id="wk-bundles"><div class="jb-head"><div><h2>' + title + ' — 연결 폴더 ' + num(rows.length) + '</h2><p class="jb-help">' + check + '</p></div>' +
       '<a class="jb-link" href="#">닫기</a></div>' + (rows.length ? '<table class="wk-table"><thead><tr><th>꾸러미</th><th>변형 단계</th><th>공정</th><th>문항</th><th>끝</th><th>담당</th><th>상태</th><th>들어온 날</th><th>넘어간 시각</th></tr></thead><tbody>' +
@@ -315,12 +331,12 @@ async function prod(background = false) {
       '</tbody></table>' : '<p class="wk-muted">이 자리에 올라온 꾸러미 줄이 없습니다.</p>') + '</section>';
   }
   // 5 작업자 카드 (둘째) · 쉬는 손
-  const wCard = w => { const n = w['작업자'], a = k.cur.get(n), leftB = minus(w['꾸러미'], w['끝_꾸러미']), leftQ = minus(w['문항'], w['끝_문항']);
+  const wCard = w => { const n = w['작업자'], own=bundles.filter(r=>r['담당']===n), knownDone=own.reduce((v,r)=>v+(has(r['끝'])?r['끝']:0),0), unknownDone=own.filter(r=>!has(r['끝'])).length, a = k.cur.get(n), leftB = minus(w['꾸러미'], w['끝_꾸러미']), leftQ = minus(w['문항'], w['끝_문항']);
     return '<a class="wk-wcard ' + (BADGE[w['상태']] || 'unk') + (fw === n ? ' on' : '') + '" href="#w=' + encodeURIComponent(n) + '">' +
       '<header><h3>' + esc(n) + '</h3><span class="wk-badge ' + (BADGE[w['상태']] || 'unk') + '">' + esc(w['상태']) + '</span></header>' +
       '<p class="wk-w-big"><b>' + N(w['꾸러미']) + '</b><small>폴더</small> <b>' + N(w['문항']) + '</b><small>문항</small></p>' +
-      '<p class="wk-w-line">처리 확인 ' + N(w['끝_꾸러미']) + ' / ' + N(w['끝_문항']) + ' · 남은 것 <b>' + N(leftB) + '</b> / ' + N(leftQ) + '</p>' + meter(pct(w['끝_문항'], w['문항'])) +
-      '<p class="wk-w-line small">최근 ' + (w['지금_꾸러미'] ? esc(w['지금_꾸러미']) : '<span class="wk-muted">없음</span>') + ' · 배치 ' + (a ? esc(a['단계']) : UNK) + ' · 마지막 ' + stamp(w['마지막']) + '</p>' +
+      '<p class="wk-w-line">처리 확인 소계 '+N(knownDone)+'문항 · 처리량 미기록 '+N(unknownDone)+'폴더</p>' + meter(pct(w['끝_문항'], w['문항'])) +
+      '<p class="wk-w-line small">최근 ' + (w['지금_꾸러미'] ? esc(w['지금_꾸러미']) : '<span class="wk-muted">없음</span>') + ' · 배치 ' + (a ? esc(a['단계']) : UNK) + ' · 자료 확인 ' + stamp(w['마지막'] || b['범위']?.['자료시각']) + '</p>' +
       (w['메모'] ? '<p class="wk-w-line small">' + esc(w['메모']) + '</p>' : '') + ((w['막힘'] || w['반송']) ? '<p class="wk-w-line">' + (w['막힘'] ? '<span class="wk-badge stop">막힘 ' + num(w['막힘']) + '</span> ' : '') + (w['반송'] ? '<span class="wk-badge stop">반송 ' + num(w['반송']) + '</span>' : '') + '</p>' : '') + '</a>'; };
   const resting = [...new Set([...[...k.cur.values()].filter(a => a['단계'] === '쉼').map(a => a['작업자']), ...workers.filter(w => w['상태'] === '쉼').map(w => w['작업자'])])].sort(byWorker);
   const unplaced = workers.map(w => w['작업자']).filter(n => !k.cur.has(n));
@@ -333,13 +349,13 @@ async function prod(background = false) {
   const folded = (daily.length ? '<details class="jb-card wk-fold"><summary>날별 끝낸 문항 ' + daily.length + '일</summary><table class="wk-table"><thead><tr><th>날짜</th>' + STAGES.map(([c]) => '<th>' + esc(c) + '</th>').join('') + '</tr></thead><tbody>' +
       daily.map(r => '<tr><td>' + esc(r['날짜']) + '</td>' + STAGES.map(([c]) => { const v = r['값']?.[c]; return '<td>' + (has(v) ? '<span class="wk-bar" style="width:' + Math.round(v / dmax * 100) + '%"></span>' + num(v) : UNK) + '</td>'; }).join('') + '</tr>').join('') +
       '</tbody></table></details>' : '') +
-    (b['표'] || []).map(t => '<details class="jb-card wk-fold"><summary>' + esc(t['제목']) + '</summary><table class="wk-table"><thead><tr>' + t['머리'].map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' +
+    tables.map(t => '<details class="jb-card wk-fold"><summary>' + esc(t['제목']) + '</summary><table class="wk-table"><thead><tr>' + t['머리'].map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' +
       t['줄'].map(r => '<tr>' + r.map(v => '<td>' + esc(v) + '</td>').join('') + '</tr>').join('') + '</tbody></table></details>').join('');
 
   const rg = b['범위'] || {};
   main.innerHTML = head('기준 ' + stamp(b['기준시각']), '자료 시각 ' + (rg['자료시각'] ? stamp(rg['자료시각']) : UNK) + ' · 범위 ' + (rg['자리'] ? esc(rg['자리']) : UNK) + ' · ' +
       (rg['부터'] ? esc(rg['부터']) : '처음') + ' ~ ' + stamp(rg['까지']) + '<br>지은이 ' + esc(b['지은이']) + ' · 올림 ' + stamp(p.at) + ' · 원문 · 정답 · 분류 코드는 싣지 않습니다') +
-    gauge + sumLine + flowRow + list + crew + folded;
+    (overview ? '<section class="wk-gauge" aria-label="집계 범위"><p class="wk-gone">현재 공용장부에서 자동 집계 · 공정간 중복을 제거한 폴더 수와 문항 소계를 구분합니다. 전체 문항 잣대의 미결 근거는 아래 「기록이 필요한 항목」에서 확인할 수 있습니다.</p></section>' : gauge) + sumLine + flowRow + list + crew + folded;
   prodStamp = nextStamp;
   if (background) {
     for (const e of main.querySelectorAll('details')) if (opened.includes(e.querySelector('summary')?.textContent)) e.open = true;
