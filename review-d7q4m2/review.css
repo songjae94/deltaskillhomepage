@@ -105,3 +105,8 @@ dialog{border:1px solid var(--line);border-radius:14px;padding:0;max-width:640px
   main{padding:12px}.jb-judge{grid-template-columns:1fr}.jb-side{position:static;max-height:none}.jb-papers.two{grid-template-columns:1fr}
   .jb-v{min-width:0;flex:1 1 40%}.jb-book>summary{flex-wrap:wrap}.jb-book>summary strong,.jb-uname{min-width:0}.jb-units li{flex-wrap:wrap}
 }
+
+/* Two explicit review actions remain reachable on narrow screens. */
+.jb-keys{flex-wrap:nowrap}.jb-keys .jb-v{flex:1;min-width:80px;max-width:220px}.jb-keys .jb-nav-btn{flex:none}
+body:has(#jb-vbar[data-open="1"]) .jb-judge{padding-bottom:320px}
+@media(max-width:420px){.jb-vbar{padding-inline:10px}.jb-keys{gap:6px}}

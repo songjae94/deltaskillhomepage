@@ -6,10 +6,8 @@
 const LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 const API = LOCAL ? '/functions/v1/item-judge' : 'https://cvlrphtupjmaefahodgz.supabase.co/functions/v1/item-judge';
 const K = {token: 'dsj.token', queue: 'dsj.queue', draft: 'dsj.draft.', last: 'dsj.last'};
-const VERDICT = {1: '바로 사용 가능', 2: '조금 수정', 3: '많이 수정', 4: '폐기'};
-const SIDES = ['문제', '해설', '둘 다'];
-const CHIPS = ['발문', '조건', '수치', '정답', '해설', '그림', '렌더', '금1', '금2', '금3', '금4', '금5', '금6'];
-const FILTERS = [['all', '전체'], ['todo', '미판정'], ['sample', '표본'], ['machine', '기계 걸림'], ['pending', '수정대기'], ['recheck', '다시 볼 것'], ['discard', '폐기']];
+const VERDICT = {1: '통과', 2: '수정', 3: '수정', 4: '수정'};
+const FILTERS = [['todo', '미판정'], ['reviewed','검토완료'], ['all', '전체 목록'], ['sample', '표본'], ['machine', '기계 걸림'], ['pending', '수정대기'], ['recheck', '다시 볼 것'], ['discard', '폐기']];
 const main = document.getElementById('jb-main'), syncLine = document.getElementById('jb-sync');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 function reviewBinding(value) {
@@ -50,7 +48,7 @@ async function call(action, body = {}) {
 }
 
 // ---- send queue (입력 유실 방지) ----
-let flushing = false, lastSaved = null, lastDelivery = null, queueNotice = '', acknowledgement = 0;
+let flushing = false, flushPromise = null, lastSaved = null, lastDelivery = null, queueNotice = '', acknowledgement = 0;
 const recent = new Map(); // item_id → last server answer this tab got (laid over a list fetched before it landed)
 const knownBindings = new Map();
 let activeReview = null;
@@ -65,8 +63,10 @@ function showSync(extra) {
   document.getElementById('jb-resend')?.addEventListener('click', () => flush());
 }
 async function flush() {
-  if (flushing || !session()) return;
+  if (flushing) return flushPromise;
+  if (!session()) return;
   flushing = true;
+  flushPromise=(async()=>{
   try {
     for (let q = queue(); q.length; q = queue()) {
       const job = q.find(j=>!needsRecheck(j));
@@ -77,14 +77,20 @@ async function flush() {
         if ([400,404,409].includes(e.status)) { store.set(K.queue,queue().map(j=>j.client_id===job.client_id?{...j,requires_recheck:true}:j));queueNotice='해당 문항을 다시 열어 정확한 판본을 확인한 뒤 판정해 주세요.';continue; }
         break; // network / 5xx / 401: keep it for later
       }
+      if(out?.conflict===true||out?.verdict!==job.verdict){
+        store.set(K.queue,queue().map(j=>j.client_id===job.client_id?{...j,requires_recheck:true}:j));
+        queueNotice='저장 응답의 판정을 확인하지 못했습니다. 정확한 판본을 다시 확인해 주세요.';continue;
+      }
       store.set(K.queue, queue().filter(j => j.client_id !== job.client_id));
       lastSaved = time(Date.now());
       lastDelivery=out.delivery;
-      const saved={...out,review_binding:reviewBinding(job.review_binding),acknowledgement:++acknowledgement};
+      const saved={...out,client_id:job.client_id,review_binding:reviewBinding(job.review_binding),acknowledgement:++acknowledgement};
       recent.set(job.item_id, saved);
       applySaved(job.item_id, saved);
     }
   } finally { flushing = false; showSync(); }
+  })();
+  return flushPromise;
 }
 setInterval(flush, 30000);
 addEventListener('online', flush);
@@ -150,7 +156,7 @@ async function renderMenu() {
     '<div class="jb-subjects" role="tablist">' + d.subjects.map((s, i) => '<button type="button" role="tab" data-subj="' + i + '" aria-selected="' + (i === 0) + '">' + esc(s.subject) + '</button>').join('') + '</div>' +
     d.subjects.map((s, i) => '<div class="jb-books" data-books="' + i + '"' + (i ? ' hidden' : '') + '>' + s.books.map(b =>
       '<details class="jb-book"><summary><strong>' + esc(b.book.replace(/_/g, ' ')) + '</strong>' + prog(b) + '</summary><ul class="jb-units">' + b.units.map(u =>
-        '<li><a href="' + unitHash(b.book, u.unit, 'all') + '"><span class="jb-uname">' + esc(u.unit) + '</span>' + prog(u) + '</a>' +
+        '<li><a href="' + unitHash(b.book, u.unit, 'todo') + '"><span class="jb-uname">' + esc(u.unit) + '</span>' + prog(u) + '</a>' +
         '<span class="jb-sample"><input type="number" min="1" max="200" value="10" aria-label="' + esc(u.unit) + ' 표본 수"><button type="button" data-book="' + esc(b.book) + '" data-unit="' + esc(u.unit) + '">표본 뽑기</button></span></li>').join('') +
       '</ul></details>').join('') + '</div>').join('') +
     '<dialog id="jb-flags"><form method="dialog" class="jb-flags-form"><h2>기계 걸림 올리기</h2><p class="jb-help">작업자가 잰 걸린 키 목록을 붙여 넣습니다. 줄마다 <code>키,규칙,까닭</code>(첫 줄 제목은 건너뜀). 걸린 문항은 「기계 걸림」 표시와 함께 수정대기가 됩니다.</p>' +
@@ -196,9 +202,10 @@ async function downloadCsv(kind) {
 }
 
 // ---- unit / judging ----
+const pendingReview=r=>!r.verdict||r.fix_state==='수정됨';
 const PRI = r => r.machine ? 0 : r.sample ? 1 : 2;
 function filtered(items, f) {
-  const pick = {all: () => true, todo: r => !r.verdict, sample: r => r.sample, machine: r => r.machine, pending: r => r.fix_state === '수정대기', recheck: r => r.fix_state === '수정됨', discard: r => r.verdict === 4}[f] || (() => true);
+  const pick = {all: () => true, todo: pendingReview, reviewed:r=>Boolean(r.verdict)&&!pendingReview(r), sample: r => r.sample, machine: r => r.machine, pending: r => r.fix_state === '수정대기', recheck: r => r.fix_state === '수정됨', discard: r => r.verdict === 4}[f] || (() => true);
   return items.filter(pick).sort((a, b) => PRI(a) - PRI(b) || a.n - b.n);
 }
 async function renderUnit(h) {
@@ -218,7 +225,7 @@ async function renderUnit(h) {
     '<div class="jb-chips" role="group" aria-label="거르기">' + FILTERS.map(([k, n]) => '<a href="' + unitHash(unit.book, unit.unit, k) + '" class="jb-chip"' + (k === unit.filter ? ' aria-current="true"' : '') + '>' + n + ' <b>' + counts[k] + '</b></a>').join('') + '</div>' +
     '<nav class="jb-grid" aria-label="문항 번호">' + list.map(r => '<a href="' + unitHash(unit.book, unit.unit, unit.filter, r.item_id) + '" class="' + cellClass(r) + '"' + (cur && r.item_id === cur.item_id ? ' aria-current="step"' : '') +
       ' title="' + esc(r.n + '번 · ' + (r.verdict ? VERDICT[r.verdict] : '미판정') + ' · ' + fixLabel(r.fix_state, r.round)) + '">' + r.n + '</a>').join('') + '</nav>' +
-    '<p class="jb-legend">' + [['v0', '미판정'], ['v1', '바로 사용 가능'], ['v2', '조금 수정'], ['v3', '많이 수정'], ['v4', '폐기'], ['mk', '기계 걸림'], ['sp', '표본'], ['re', '다시 볼 것']].map(([c, n]) => '<span><i class="' + c + '"></i> ' + n + '</span>').join('') + '</p></aside>' +
+    '<p class="jb-legend">' + [['v0', '미판정'], ['v1', '통과'], ['v3', '수정'], ['mk', '기계 걸림'], ['sp', '표본'], ['re', '다시 볼 것']].map(([c, n]) => '<span><i class="' + c + '"></i> ' + n + '</span>').join('') + '</p></aside>' +
     '<section class="jb-stage" id="jb-stage">' + (cur ? '<p class="jb-wait">문항 불러오는 중…</p>' : '<div class="jb-card"><p>이 거르기에 맞는 문항이 없습니다.</p></div>') + '</section></div>';
   if (cur) loadItem(cur, list);
 }
@@ -243,7 +250,7 @@ async function loadItem(row, list) {
   const body = (q, s, a, title) => '<div class="jb-paper">' + (title ? '<p class="jb-ver">' + title + '</p>' : '') + '<div class="jb-q" data-q></div>' +
     '<p class="jb-answer">정답 <b data-answer></b></p><div class="jb-s" data-s></div></div>';
   stage.innerHTML = '<article class="jb-card jb-item"><header class="jb-item-head"><div><p class="jb-kicker">' + esc(d.book.replace(/_/g, ' ')) + ' · ' + esc(d.unit) + ' · ' + d.stage + '단계</p>' +
-    '<h1>' + d.n + '번 <span class="jb-state">' + esc(fixLabel(d.fix_state, d.round)) + '</span>' + (d.verdict ? ' <span class="jb-tag v' + d.verdict + '">' + VERDICT[d.verdict] + '</span>' : '') + '</h1></div>' +
+    '<h1>' + d.n + '번 <span class="jb-state">' + esc(fixLabel(d.fix_state, d.round)) + '</span>' + (d.verdict ? ' <span class="jb-tag v' + d.verdict + '">' + (d.fix_state==='수정됨'?'이전 판정: ':'') + VERDICT[d.verdict] + '</span>' : '') + '</h1></div>' +
     '<p class="jb-pos">' + (idx + 1) + ' / ' + list.length + '</p></header>' +
     (d.machine.length ? '<p class="jb-flag">기계 걸림 · ' + d.machine.map(m => esc(m.rule) + (m.reason ? ' — ' + esc(m.reason) : '')).join(' · ') + '</p>' : '') +
     (d.worker.length ? '<p class="jb-worker">작업자 판정 <b>' + esc(d.worker[0].verdict) + '</b>' + (d.worker[0].note ? ' — ' + esc(d.worker[0].note) : '') + ' <small>(' + esc(d.worker[0].source) + ')</small></p>' : '') +
@@ -278,59 +285,68 @@ async function loadItem(row, list) {
 }
 
 function verdictBar(d) {
-  const draft = store.get(draftKey(d)) || {};
-  return '<form class="jb-vbar" id="jb-vbar" data-open="' + (draft.verdict > 1 ? 1 : 0) + '" autocomplete="off">' +
-    '<div class="jb-reason"' + (draft.verdict > 1 ? '' : ' hidden') + '><div class="jb-row"><fieldset class="jb-sides"><legend>어느 쪽 흠</legend>' + SIDES.map(s => '<label><input type="radio" name="side" value="' + s + '"' + (draft.side === s ? ' checked' : '') + '>' + s + '</label>').join('') + '</fieldset>' +
-    '<fieldset class="jb-reason-chips"><legend>까닭 칩</legend>' + CHIPS.map(c => '<label><input type="checkbox" name="chip" value="' + c + '"' + ((draft.reasons || []).includes(c) ? ' checked' : '') + '>' + c + '</label>').join('') + '</fieldset></div>' +
-    '<label class="jb-note-label">고칠 내용 · 까닭 <small>(빈 채로는 저장되지 않습니다 · ⌘/Ctrl+Enter 저장)</small><textarea name="note" rows="2" maxlength="4000">' + esc(draft.note || '') + '</textarea></label>' +
-    '<div class="jb-row"><label class="jb-sweep"><input type="checkbox" name="sweep"' + (draft.sweep ? ' checked' : '') + '> 같은 꼴 전수 점검 — 다른 문항에도 있을 꼴</label><span class="jb-msg" id="jb-vmsg" role="alert"></span><button type="submit" class="jb-primary"'+(!reviewBinding(d.review_binding)?' disabled':'')+'>판정 저장 →</button></div></div>' +
-    '<div class="jb-row jb-keys"><button type="button" class="jb-nav-btn" data-move="-1" aria-label="이전 문항">←</button>' +
-    [1, 2, 3, 4].map(v => '<button type="button" class="jb-v v' + v + '" data-v="' + v + '" aria-pressed="' + (draft.verdict === v) + '"'+(!reviewBinding(d.review_binding)?' disabled':'')+'><kbd>' + v + '</kbd> ' + VERDICT[v] + '</button>').join('') +
-    '<button type="button" class="jb-nav-btn" data-move="1" aria-label="다음 문항">→</button></div></form>';
+  const draft = store.get(draftKey(d)) || {}, chosen=draft.verdict>1?3:draft.verdict;
+  return '<form class="jb-vbar" id="jb-vbar" data-open="' + (chosen===3?1:0) + '" autocomplete="off">' +
+    '<p class="jb-note">통과는 사유 없이 저장한 뒤 다음 문항으로 이동합니다. 수정은 내용을 적고 저장하세요.</p>'+
+    '<div class="jb-reason"'+(chosen===3?'':' hidden')+'><label class="jb-note-label">수정 내용 <small>(내용 필수 · ⌘/Ctrl+Enter 저장)</small><textarea name="note" rows="2" maxlength="4000">'+esc(draft.note||'')+'</textarea></label>'+
+    '<button type="submit" class="jb-primary"'+(!reviewBinding(d.review_binding)?' disabled':'')+'>수정 저장</button></div>'+
+    '<div class="jb-row jb-keys"><button type="button" class="jb-nav-btn" data-move="-1" aria-label="이전 문항">←</button>'+
+    [1,3].map(v=>'<button type="button" class="jb-v v'+v+'" data-v="'+v+'" aria-pressed="'+(chosen===v)+'"'+(!reviewBinding(d.review_binding)?' disabled':'')+'><kbd>'+(v===1?1:2)+'</kbd> '+VERDICT[v]+'</button>').join('')+
+    '<button type="button" class="jb-nav-btn" data-move="1" aria-label="다음 문항">→</button></div><p class="jb-msg" id="jb-vmsg" role="alert"></p></form>';
 }
 
 function wireBar(d, list, idx) {
-  const form = document.getElementById('jb-vbar'), reason = form.querySelector('.jb-reason'), msg = document.getElementById('jb-vmsg');
-  const key = draftKey(d);
-  const read = () => ({verdict: Number(form.querySelector('[data-v][aria-pressed=true]')?.dataset.v) || 0, side: form.querySelector('[name=side]:checked')?.value || null,
-    reasons: [...form.querySelectorAll('[name=chip]:checked')].map(x => x.value), note: form.querySelector('[name=note]').value, sweep: form.querySelector('[name=sweep]').checked});
-  const keepDraft = () => { const v = read(); if (v.verdict > 1 || v.note) store.set(key, v); else store.del(key); };
-  form.addEventListener('input', keepDraft);
-  const move = step => { const next = list[idx + step]; if (next) location.hash = unitHash(unit.book, unit.unit, unit.filter, next.item_id); };
-  form.querySelectorAll('[data-move]').forEach(b => b.onclick = () => move(Number(b.dataset.move)));
-  const choose = v => {
-    form.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.v) === v)));
-    if (v === 1) { save(); return; }
-    reason.hidden = false; form.dataset.open = '1'; keepDraft();
-    form.querySelector('[name=note]').focus();
+  const form=document.getElementById('jb-vbar'),reason=form.querySelector('.jb-reason'),msg=document.getElementById('jb-vmsg'),key=draftKey(d);
+  let saving=false,pending=null,pendingFingerprint=null,acknowledgedFingerprint=null;
+  const read=()=>({verdict:Number(form.querySelector('[data-v][aria-pressed=true]')?.dataset.v)||0,side:null,reasons:[],note:form.querySelector('[name=note]').value,sweep:false});
+  const keepDraft=()=>{const v=read();if(v.verdict===3||v.note)store.set(key,v);else store.del(key);};
+  form.addEventListener('input',keepDraft);
+  const setSaving=value=>{saving=value;form.querySelectorAll('button,textarea').forEach(b=>b.disabled=value||(!reviewBinding(d.review_binding)&&b.matches('[data-v],[type=submit]')));};
+  const move=step=>{if(saving||!form.isConnected)return;const next=list[idx+step];if(next)location.hash=unitHash(unit.book,unit.unit,unit.filter,next.item_id);};
+  form.querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>move(Number(b.dataset.move)));
+  const choose=v=>{
+    if(saving||!form.isConnected)return;
+    form.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.v)===v)));
+    reason.hidden=v!==3;form.dataset.open=String(v===3);
+    if(v===1){void save();return;}
+    reason.hidden=false;form.dataset.open='1';keepDraft();form.querySelector('[name=note]').focus();
   };
-  form.querySelectorAll('[data-v]').forEach(b => b.onclick = () => choose(Number(b.dataset.v)));
-  function save() {
-    const v = read();
-    if(d.answer_render_ok!==true){reason.hidden=false;msg.textContent='정답 표시 형식을 확인해야 판정을 제출할 수 있습니다.';return;}
-    const review_binding=reviewBinding(d.review_binding);
-    if(!review_binding){reason.hidden=false;msg.textContent='정확한 판본을 다시 불러온 뒤 판정해 주세요.';showSync(msg.textContent);return;}
-    if(![1,2,3,4].includes(v.verdict)){msg.textContent='판정을 먼저 선택해 주세요.';return;}
-    if (v.verdict > 1) {
-      if (!v.side) { msg.textContent = '문제 · 해설 · 둘 다 가운데 하나를 골라 주세요.'; return; }
-      if (!v.note.trim()) { msg.textContent = '고칠 내용이나 까닭을 적어야 저장됩니다.'; form.querySelector('[name=note]').focus(); return; }
+  form.querySelectorAll('[data-v]').forEach(b=>b.onclick=event=>{if(event.detail>1)return;choose(Number(b.dataset.v));});
+  async function save(){
+    if(saving||!form.isConnected)return;
+    const v=read(),review_binding=reviewBinding(d.review_binding);
+    if(d.answer_render_ok!==true){msg.textContent='정답 표시 형식을 확인해야 판정을 제출할 수 있습니다.';return;}
+    if(!review_binding){msg.textContent='정확한 판본을 다시 불러온 뒤 판정해 주세요.';showSync(msg.textContent);return;}
+    if(![1,3].includes(v.verdict)){msg.textContent='통과 또는 수정을 선택해 주세요.';return;}
+    if(v.verdict===3&&!v.note.trim()){msg.textContent='수정할 내용을 적어야 저장됩니다.';form.querySelector('[name=note]').focus();return;}
+    const row={item_id:d.item_id,review_binding,verdict:v.verdict,side:null,reasons:[],note:v.verdict===3?v.note.trim():'',sweep:false};
+    const fingerprint=JSON.stringify(row);if(acknowledgedFingerprint===fingerprint)return;
+    if(!pending||pendingFingerprint!==fingerprint){
+      if(pending)store.set(K.queue,queue().filter(j=>j.client_id!==pending.client_id));
+      pending={...row,client_id:uuid()};pendingFingerprint=fingerprint;
     }
-    const job = {item_id: d.item_id, client_id: uuid(),review_binding, verdict: v.verdict, side: v.verdict > 1 ? v.side : null, reasons: v.verdict > 1 ? v.reasons : [], note: v.verdict > 1 ? v.note.trim() : '', sweep: v.verdict > 1 && v.sweep};
-    store.set(K.queue, [...queue(), job]);
-    store.del(key);
-    showSync('보내는 중…');
-    flush();
-    const next = list[idx + 1];
-    if (next) location.hash = unitHash(unit.book, unit.unit, unit.filter, next.item_id);
-    else { render(); showSync('이 거르기의 마지막 문항입니다.'); }
+    if(!queue().some(j=>j.client_id===pending.client_id))store.set(K.queue,[...queue(),pending]);
+    const expectedJob=pending,startedHash=location.hash;keepDraft();setSaving(true);msg.textContent='저장 중…';showSync('보내는 중…');
+    try{
+      await flush();const saved=recent.get(d.item_id);
+      if(saved?.client_id!==expectedJob.client_id||!sameBinding(saved.review_binding,review_binding)){
+        if(form.isConnected)msg.textContent='저장 완료를 확인하지 못했습니다. 입력을 유지합니다. 다시 눌러 확인하세요.';return;
+      }
+      acknowledgedFingerprint=fingerprint;store.del(key);
+      if(!form.isConnected||location.hash!==startedHash||activeReview?.item_id!==d.item_id||!sameBinding(activeReview.review_binding,review_binding))return;
+      d.verdict=v.verdict;msg.textContent=v.verdict===1?'통과 저장됨':'수정 저장됨';
+      const next=[...list.slice(idx+1),...list.slice(0,idx)].find(pendingReview);
+      location.hash=unitHash(unit.book,unit.unit,'todo',next?.item_id);
+      showSync(next?'저장한 문항을 미판정 목록에서 제외했습니다.':'현재 목록의 미판정 검토가 끝났습니다. 전체 자료 수신 완료를 뜻하지 않습니다.');
+    }finally{if(form.isConnected)setSaving(false);else saving=false;}
   }
-  form.onsubmit = e => { e.preventDefault(); save(); };
-  form.querySelector('[name=note]').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); save(); } });
-  onKey = e => {
-    if (e.target.closest?.('textarea,input,select,dialog') || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (/^[1-4]$/.test(e.key)) { e.preventDefault(); choose(Number(e.key)); }
-    else if (e.key === 'ArrowLeft') { e.preventDefault(); move(-1); }
-    else if (e.key === 'ArrowRight') { e.preventDefault(); move(1); }
+  form.onsubmit=e=>{e.preventDefault();void save();};
+  form.querySelector('[name=note]').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();void save();}});
+  onKey=e=>{
+    if(saving||!form.isConnected||e.repeat||e.target.closest?.('textarea,input,select,dialog')||e.metaKey||e.ctrlKey||e.altKey)return;
+    if(e.key==='1'||e.key==='2'){e.preventDefault();choose(e.key==='1'?1:3);}
+    else if(e.key==='ArrowLeft'){e.preventDefault();move(-1);}
+    else if(e.key==='ArrowRight'){e.preventDefault();move(1);}
   };
 }
 let onKey = null;

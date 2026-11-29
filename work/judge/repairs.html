@@ -12,18 +12,19 @@
 <link rel="stylesheet" href="/brand-ink.css?v=17">
 <link rel="stylesheet" href="/work/judge/repairs.css?v=1129-round2">
 <script src="/work/judge-gate.js?v=1128e"></script>
+<script defer src="/app/function-argument-layout.js?v=c177d56a4d31"></script>
 <script defer src="/app/lim-layout.js?v=b310dd124b15"></script>
-<script defer src="/app/math-typeset-v66.js?v=2376257fb9dc"></script>
+<script defer src="/app/math-typeset-v66.js?v=41b1193d772e"></script>
 <script defer src="/app/assets/vendor/katex-0.18.4/katex.min.js?v=2ec5916941ef"></script>
-<script defer src="/app/math-render-v23.js?v=df8b7d8d0583"></script>
+<script defer src="/app/math-render-v23.js?v=ad1897ca875e"></script>
 <script defer src="/review-d7q4m2/render-copy.js?v=1128a"></script>
 <script defer src="/app/neq-presentation.js?v=neq-slash-v1"></script>
 <script defer src="/work/judge/answer-render.js?v=1129-rules2"></script>
-<script defer src="/work/judge/repairs.js?v=1129-neq1"></script>
+<script defer src="/work/judge/repairs.js?v=1129-pass-revise"></script>
 </head><body>
 <header class="rp-bar"><a class="rp-brand" href="/work/">DELTA SKILL <span>관리자</span></a><nav aria-label="관리자 이동"><a href="/work/judge/">문항 눈판정</a><a href="/work/">관리자 첫 화면</a></nav></header>
 <main class="rp-main"><div class="rp-heading"><div><h1 id="rp-title">수정문항 검토</h1><p>원문과 수정본을 비교하고, 현재 수정본에 대한 판단과 이유를 남깁니다.</p></div><p id="rp-status" role="status" aria-live="polite"></p></div>
-<nav class="rp-rounds" aria-label="수정 차수"><a href="/work/judge/repairs.html" data-round="1">1차 수정</a><a href="/work/judge/repairs.html?round=2" data-round="2">2차 수정</a></nav>
-<div class="rp-workspace"><aside class="rp-sidebar" aria-label="수정 완료 판본 목록"><div class="rp-list-head"><h2>수정본 목록</h2><button id="rp-refresh" type="button">목록 새로고침</button></div><p id="rp-list-status" role="status">목록을 불러오고 있습니다.</p><section id="rp-holds" class="rp-holds" aria-label="보류 자료" hidden></section><ul id="rp-list" class="rp-list"></ul></aside>
+<nav class="rp-rounds" aria-label="수정 차수"><a href="/work/judge/repairs.html" data-round="1">1차 수정</a><a href="/work/judge/repairs.html?round=2" data-round="2">2차 수정</a><a href="/work/judge/repairs.html?round=3" data-round="3" hidden aria-disabled="true" tabindex="-1">3차 수정</a></nav>
+<p><label for="rp-filter">검토 목록 </label><select id="rp-filter"><option value="pending">미판정</option><option value="reviewed">검토완료</option><option value="all">전체 목록</option></select></p><div class="rp-workspace"><aside class="rp-sidebar" aria-label="수정 완료 판본 목록"><div class="rp-list-head"><h2>수정본 목록</h2><button id="rp-refresh" type="button">목록 새로고침</button></div><p id="rp-list-status" role="status">목록을 불러오고 있습니다.</p><section id="rp-holds" class="rp-holds" aria-label="보류 자료" hidden></section><ul id="rp-list" class="rp-list"></ul></aside>
 <section id="rp-detail" class="rp-detail" aria-live="polite"><p class="rp-empty">왼쪽 목록에서 비교할 수정본을 선택하세요.</p></section></div></main>
 </body></html>
