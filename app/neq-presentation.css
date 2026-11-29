@@ -1,0 +1,4 @@
+/* Pinned E020 negated-equals slash only: preserve equals, spacing and TeX metrics.
+   ScaleY .68 shortens the stroke and lowers its slope, unlike full glyph scaling.
+   The inline box remains the same size; transform changes paint only. */
+.katex .ds-neq-slash-v1{display:inline-block;transform:scaleY(.68);transform-origin:50% 50%}
