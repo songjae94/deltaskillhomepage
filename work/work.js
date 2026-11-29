@@ -114,8 +114,8 @@ async function home() {
     '<p class="jb-help">임자 <b>' + owner + '</b> · <span class="wk-zone-at">읽는 중…</span></p></div><div class="wk-tiles">' + tiles + '</div></section>';
   const pg = k => ME.pages.find(p => p.page === k), t = k => pg(k) ? tile(k, pg(k).href, pg(k).title, pg(k).help) : '';
   const prodTiles = t('prod') + t('judge'), otherTiles = t('board') + t('log');
-  main.innerHTML = '<div class="jb-head"><div><p class="jb-kicker">관리자 · ' + esc(ME.grade) + '</p><h1>무엇을 볼까요</h1></div></div>' + (allowed('company') ? coZone() : '') + '<div class="wk-zones">' +
-    (prodTiles ? zone('prod', allowed('prod') ? '변형문항 생산' : '내 일', '맥GPT 창', prodTiles) : '') +
+  main.innerHTML = (allowed('prod') ? '<div id="factory-home" aria-label="생산 공정 현황"></div>' : '<div class="jb-head"><h1>관리자</h1></div>') + (allowed('company') ? coZone() : '') + '<div class="wk-zones">' +
+    (prodTiles ? zone('prod', allowed('prod') ? '생산관리 메뉴' : '내 일', 's2gpt', prodTiles) : '') +
     (otherTiles ? zone('other', '그 밖의 일', '본부', otherTiles) : '') + '</div>' +
     (allowed('mine') ? '<section class="jb-card wk-mine" data-mine><h2 class="wk-h2">내 몫</h2><p class="jb-help">들어온 이름 <b>' + esc(ME.label) + '</b> · 등급 <b>' + esc(ME.grade) +
       '</b> · 눈판정에 남기는 판정은 이 이름으로 적힙니다.</p></section>' : '');
@@ -136,6 +136,7 @@ async function home() {
       (d.assign ? num((d.assign.body.rows || []).length) + '줄 · 올림 ' + stamp(d.assign.at) : UNK));
     if (!p) return set('prod', '<span class="wk-muted">아직 올라온 판 없음</span>', '센터1128 이 올리면 나옵니다');
     if (p.body['계약'] !== PROD_R2) return set('prod', '<span class="wk-muted">지난 꼴 판 — r2 로 다시</span>', '올림 ' + stamp(p.at));
+    drawFactoryHome(p);
     const k = prodCalc(p.body, d.assign);
     set('prod', '나온 <b>' + N(k.z['나온']) + '</b> / 넣은 ' + N(k.z['넣은']) + ' · 단계에 ' + N(k.z['단계에']),
       (k.necks.length ? '병목 ' + k.necks.join(' · ') : k.mostAt.length ? '가장 많이 쌓임 ' + k.mostAt.join(' · ') : '병목 미확인') + ' · 기준 ' + stamp(p.body['기준시각']));
@@ -255,6 +256,12 @@ function independenceBroken(r) { // 지은 이(C2) ≠ 검증(C3) · 확인(C4) 
 }
 
 let prodStamp = '', prodRefreshing = false;
+function drawFactoryHome(p) {
+  const slot = document.getElementById('factory-home');
+  if (slot && p?.body?.['계약'] === PROD_R2 && window.DSFactory) {
+    slot.innerHTML = window.DSFactory.render(p.body, productionTables(p.body['표']), new URLSearchParams(), stamp, true);
+  }
+}
 function productionTables(input) {
   const out=[];
   for (const t of input || []) {
@@ -278,12 +285,22 @@ async function prod(background = false) {
   const tables = productionTables(b['표']);
   const overview = tables.find(t => t['제목']==='자동 집계 요약');
   const coverage = new Map((tables.find(t => t['제목']==='공정별 문항 처리 집계')?.['줄'] || []).map(r => [r[0],r]));
-  const nextStamp = JSON.stringify([p.sha || p.at, d.assign?.sha || d.assign?.at, location.hash]);
+  const nextStamp = JSON.stringify([p.sha || p.at, d.assign?.sha || d.assign?.at, location.hash, Date.now()-Date.parse(b['기준시각'])>1200000]);
   sync.textContent = '장부 조회 ' + stamp(Date.now()) + ' · 1분마다 자동 갱신';
   if (background && prodStamp === nextStamp) return;
   const scrollAt = window.scrollY;
   const opened = background ? [...main.querySelectorAll('details[open]')].map(e => e.querySelector('summary')?.textContent) : [];
   if (b['계약'] !== PROD_R2) { main.innerHTML = head('지난 꼴(' + esc(b['계약']) + ') 판입니다', '센터1128 이 계약 r2 꼴로 다시 올리면 공정 칸이 나옵니다 · 올림 ' + stamp(p.at)); return; }
+  const factory = window.DSFactory?.render(b, tables, new URLSearchParams(location.hash.slice(1)), stamp);
+  if (factory) {
+    const scroller = background && main.querySelector('.fx-scroll');
+    const position = scroller && [scroller.scrollLeft, scroller.scrollTop];
+    main.innerHTML = factory;
+    if (position) main.querySelector('.fx-scroll')?.scrollTo(...position);
+    if (background) window.scrollTo(0, scrollAt);
+    prodStamp = nextStamp;
+    return;
+  }
   const k = prodCalc(b, d.assign), z = k.z, q = new URLSearchParams(location.hash.slice(1)), fs = q.get('s'), fw = q.get('w');
   const bundles = b['묶음'] || [], workers = [...(b['작업자'] || [])].sort((x, y) => byWorker(x['작업자'], y['작업자']));
 
@@ -553,11 +570,16 @@ async function start() {
 }
 window.addEventListener('hashchange', () => { if (ME && PAGE !== 'home') start(); });
 async function refreshProduction() {
-  if (PAGE !== 'prod' || document.hidden || !ME || !allowed('prod') || prodRefreshing) return;
+  if (document.hidden || !ME || !allowed('prod') || prodRefreshing) return;
   prodRefreshing = true;
-  try { await prod(true); } finally { prodRefreshing = false; }
+  try {
+    if (PAGE === 'home') drawFactoryHome((await call('work-board', 'prod')).prod);
+    else await prod(true);
+  } catch (e) {
+    if (!e.handled) sync.textContent = '갱신 실패 · 마지막 확인 자료를 표시 중';
+  } finally { prodRefreshing = false; }
 }
-if (PAGE === 'prod') {
+if (PAGE === 'prod' || PAGE === 'home') {
   setInterval(refreshProduction, 60000);
   window.addEventListener('focus', refreshProduction);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshProduction(); });
