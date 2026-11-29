@@ -304,11 +304,11 @@ async function prod(background = false) {
   const stageCard = s => { const r = s.r, cv=coverage.get(s.c), cls = ['wk-stage', s.c === 'C9' ? 'side' : '', s.neck ? 'neck' : s.most ? 'most' : '', fs === s.c ? 'on' : ''].filter(Boolean).join(' ');
     return '<a class="' + cls + '" href="#s=' + encodeURIComponent(s.c) + '" data-stage="' + esc(s.c) + '"' + (fs === s.c ? ' aria-current="true"' : '') + '>' +
       '<p class="wk-st-name"><b>' + esc(s.c) + '</b> ' + esc(s.name) + '</p>' +
-      '<p class="wk-st-big"><b>' + N(r['꾸러미']) + '</b><small>폴더</small></p><p class="wk-st-q">문항 ' + N(r['문항']) + '</p>' +
+      '<p class="wk-st-big"><b>' + N(r['꾸러미']) + '</b><small>폴더</small></p><p class="wk-st-q">' + (s.c==='C1'?'제작 목표키 ':'문항 소계 ') + N(r['문항']) + '</p>' +
       '<p class="wk-st-line">끝 ' + N(r['끝_꾸러미']) + ' · 남음 <b>' + N(s.leftB) + '</b> <small>폴더</small></p>' +
-      (cv ? '<p class="wk-st-line small">처리 확인 소계 '+N(cv[4])+'문항 · 처리량 미기록 '+N(cv[5])+'폴더</p><p class="wk-st-line small">문항수 미집계 '+N(cv[3])+'폴더</p>' : '<p class="wk-st-line small">완료·반송 장부 연결 대기</p>') + meter(pct(r['끝_문항'], r['문항'])) +
+      (cv ? '<p class="wk-st-line small">처리 확인 소계 '+N(cv[4])+(s.c==='C1'?'목표키':'문항')+' · 처리량 미기록 '+N(cv[5])+'폴더</p><p class="wk-st-line small">문항수 미집계 '+N(cv[3])+'폴더</p>' : '<p class="wk-st-line small">완료·반송 장부 연결 대기</p>') + meter(pct(r['끝_문항'], r['문항'])) +
       (s.flow ? '<p class="wk-st-flag">' + (s.neck ? '<b>병목</b> · ' : s.most ? '<b>가장 많이 쌓임</b> · ' : '') +
-        (has(s.eta) ? '이 속도면 ' + num(s.eta) + '일' : s.rate === 0 ? '하루 처리 0 · 끝나는 날 없음' : '일별 처리시각 기록 필요') + '</p>' : s.c === 'C5' ? '<p class="wk-st-flag">나온 곳</p>' : '<p class="wk-st-flag">지은 이에게 되돌림</p>') +
+        (has(s.eta) ? '이 속도면 ' + num(s.eta) + '일' : s.rate === 0 ? '하루 처리 0 · 끝나는 날 없음' : '일별 처리시각 기록 필요') + '</p>' : s.c === 'C5' ? '<p class="wk-st-flag">연결된 등재 장부 범위</p>' : '<p class="wk-st-flag">지은 이에게 되돌림</p>') +
       '<p class="wk-st-crew">' + crewLine(s) + '</p></a>'; };
   const flowRow = '<section class="wk-flow" aria-label="공정 단계">' + k.stages.filter(s => s.c !== 'C9').map(stageCard).join('<span class="wk-arrow" aria-hidden="true">→</span>') +
     '<span class="wk-arrow side" aria-hidden="true">↩</span>' + stageCard(k.stages.find(s => s.c === 'C9')) + '</section>' +
