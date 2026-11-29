@@ -18,7 +18,7 @@ before(async()=>{
  browser=await chromium.launch({channel:'chrome',headless:true});
 });
 after(async()=>{await browser?.close();await new Promise(resolve=>server?.close(resolve));});
-const binding=target=>({version_sha:(target==='revision'?'c':'a').repeat(64),original_sha:'a'.repeat(64),target});
+const binding=target=>({version_sha:(target==='revision'?'c':'a').repeat(64),original_sha:'a'.repeat(64),target,source_binding_sha:'d'.repeat(64)});
 function item(target='original'){
  return {item_id:'synthetic-item-a',book:'synthetic-book',unit:'synthetic-unit',stage:1,n:1,fix_state:'미수정',round:1,verdict:0,machine:[],worker:[],pics:0,history:[],
   question_html:'<p>합성 원판 문제</p>',solution_html:'<p>합성 원판 해설</p>',answer:'합성 정답',
@@ -137,4 +137,14 @@ test('legacy fractional answer display uses the shared renderer and unsupported 
  assert.equal(await second.page.locator('[data-answer]').getAttribute('data-answer-state'),'invalid');
  assert(await second.page.locator('[data-v="1"]').isDisabled());
  await second.page.keyboard.press('1');assert(!second.calls.some(c=>c.action==='verdict'));
+});
+
+test('same render with a changed source binding starts a separate draft',async t=>{
+ const data=item(),{page,calls}=await open(t,{data});
+ await page.locator('[data-v="2"]').click();await page.locator('[name=note]').fill('원자료 이전판 합성 메모');
+ data.review_binding={...data.review_binding,source_binding_sha:'e'.repeat(64)};
+ await page.reload();await page.locator('#jb-review-target').waitFor();
+ assert.equal(await page.locator('[name=note]').inputValue(),'');
+ assert.equal(await page.locator('[data-v][aria-pressed=true]').count(),0);
+ assert(!calls.some(c=>c.action==='verdict'));
 });
