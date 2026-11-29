@@ -26,12 +26,21 @@ function fixture(){
  const rows=['A','B'].map((label,i)=>({version_id:'synthetic-version-'+label,item_id:'synthetic-item',version_sha:(i?'c':'b').repeat(64),original_sha:'a'.repeat(64),title:'비교 확인 '+label,version_label:'수정 '+(i+1)+'판',completed_at:'2026-11-29T08:00:00Z',verdict:null}));
  return {rows,items:new Map(rows.map(r=>[r.version_id,{...r,original:{...original},revised:{...revised}}]))};
 }
-async function open(t,{data=fixture(),save,mutate,repairList,queue=false,width=1440,round=1}={}){
+async function open(t,{data=fixture(),save,mutate,repairList,queue=false,width=1440,round=1,captureSource=false}={}){
  const context=await browser.newContext({viewport:{width,height:1100}});t.after(()=>context.close());
- await context.addInitScript(({queue})=>{
+ await context.addInitScript(({queue,captureSource})=>{
   localStorage.setItem('dsj.token',JSON.stringify({token:'synthetic-auth-token',exp:Date.now()+600000}));
+  if(captureSource){
+   const originalFetch=window.fetch.bind(window);
+   window.fetch=async(...args)=>{
+    const response=await originalFetch(...args),read=response.json.bind(response);
+    response.json=async()=>{const dto=await read();if(dto?.original&&dto?.revised){window.__neqSource=dto;window.__neqBefore=JSON.stringify({original:dto.original,revised:dto.revised,version_id:dto.version_id,version_sha:dto.version_sha,original_sha:dto.original_sha});}return dto;};
+    return response;
+   };
+  }
+
   if(queue)localStorage.setItem('dsj.queue',JSON.stringify([{item_id:'synthetic-old-item',verdict:1}]));
- },{queue});
+ },{queue,captureSource});
  const page=await context.newPage(),calls=[];
  await page.route('**/functions/v1/item-judge',async route=>{
   const body=route.request().postDataJSON();calls.push(body);
@@ -368,4 +377,28 @@ test('a saved result with unavailable publication removes stale candidate/old-pu
  await page.waitForFunction(()=>document.getElementById('rp-status').textContent.includes('판정 저장됨'));
  assert.match(await page.locator('.rp-publication').textContent(),/제공 대상 판 확인 대기/);assert(!(await page.locator('.rp-publication').textContent()).includes('승인된 제공 대상'));
  assert.match(await page.locator('#rp-saved').textContent(),/바로 사용 가능/);assert.match(await page.locator('.rp-delivery').textContent(),/연결 보류/);
+});
+test('neq presentation marks exactly six original/revised problem-solution-answer overlays at .68 without touching controls, source, annotations or binding',async t=>{
+ const data=fixture(),row=data.rows[0],source=data.items.get(row.version_id);
+ const tex=[String.raw`a\neq b`,String.raw`x\notin A`,String.raw`u\not\equiv v`];
+ const math=s=>'<math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow></mrow><annotation encoding="application/x-tex">'+s+'</annotation></semantics></math>';
+ for(const side of ['original','revised'])source[side]={question_html:tex.map(math).join(''),solution_html:tex.map(math).join(''),answer:tex.map(s=>'\\('+s+'\\)').join(' · ')};
+ const {page,calls,select}=await open(t,{data,captureSource:true});await select();
+ const result=await page.evaluate(()=>{
+  const root=document.querySelector('.rp-papers'),annotations=[...root.querySelectorAll('annotation')].map(x=>x.textContent);
+  const groups=[...root.querySelectorAll('.katex')].map(node=>({tex:node.querySelector('annotation')?.textContent,count:node.querySelectorAll('.ds-neq-slash-v1').length}));
+  const matrices=[...root.querySelectorAll('.ds-neq-slash-v1')].map(node=>new DOMMatrixReadOnly(getComputedStyle(node).transform).d);
+  const locationCounts=[...root.querySelectorAll('.rp-paper')].map(p=>['[data-question]','[data-solution]','[data-answer]'].map(s=>p.querySelectorAll(s+' .ds-neq-slash-v1').length));
+  const remove=node=>node.querySelectorAll('.ds-neq-slash-v1').forEach(n=>n.classList.remove('ds-neq-slash-v1'));
+  const marked=root.cloneNode(true);remove(marked);const original=marked.innerHTML;
+  remove(root);const count=window.DSNeqPresentationV1.mark(root),again=window.DSNeqPresentationV1.mark(root);
+  const after=root.cloneNode(true);remove(after);
+  const dto=window.__neqSource;
+  return {groups,matrices,locationCounts,count,again,markupUnchanged:original===after.innerHTML,annotationsUnchanged:JSON.stringify(annotations)===JSON.stringify([...root.querySelectorAll('annotation')].map(x=>x.textContent)),sourceUnchanged:window.__neqBefore===JSON.stringify({original:dto.original,revised:dto.revised,version_id:dto.version_id,version_sha:dto.version_sha,original_sha:dto.original_sha}),moduleVersion:window.DSNeqPresentationV1.version};
+ });
+ assert.equal(result.moduleVersion,'neq-slash-v1');assert.deepEqual(result.locationCounts,[[1,1,1],[1,1,1]]);assert.equal(result.count,6);assert.equal(result.again,0);assert.equal(result.matrices.length,6);assert(result.matrices.every(x=>Math.abs(x-.68)<1e-8));
+ assert.equal(result.groups.filter(g=>g.tex?.includes('\\neq')).length,6);assert(result.groups.filter(g=>g.tex?.includes('\\neq')).every(g=>g.count===1));
+ assert.equal(result.groups.filter(g=>g.tex?.includes('\\notin')).length,6);assert(result.groups.filter(g=>g.tex?.includes('\\notin')).every(g=>g.count===0));
+ assert.equal(result.groups.filter(g=>g.tex?.includes('\\not\\equiv')).length,6);assert(result.groups.filter(g=>g.tex?.includes('\\not\\equiv')).every(g=>g.count===0));
+ assert(result.markupUnchanged&&result.annotationsUnchanged&&result.sourceUnchanged);assert.equal(row.version_sha,'b'.repeat(64));assert.equal(row.original_sha,'a'.repeat(64));assert(!calls.some(c=>c.action==='repair_verdict'));
 });
