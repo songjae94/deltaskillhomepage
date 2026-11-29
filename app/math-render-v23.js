@@ -192,7 +192,8 @@
   const canonicalTrust=ctx=>ctx.command==='\\htmlClass'&&/^(?:대각칸|대각위|대각아래)$/.test(String(ctx.class||''));
   function displayTeX(source,display){
     const body=global.DSMathTypeset?global.DSMathTypeset.bodyFrac(source):source;
-    return global.DSLimLayoutV1?.prepareDisplayTeX(body,{displayMode:display})??body;
+    const functionView=global.DSFunctionArgumentLayoutV1?.prepareDisplayTeX(body,{displayMode:display})??body;
+    return global.DSLimLayoutV1?.prepareDisplayTeX(functionView,{displayMode:display})??functionView;
   }
   function canonicalHTML(source,display){
     const typesetter=global.DSMathTypeset;
@@ -252,6 +253,7 @@
         // through the shared preprocessor (math-typeset-v66.js · ops 수식교정.py port) before KaTeX.
         let tex=toTeX(math.querySelector('mfrac') ? studyFormula(math) : math);
         if(global.DSMathTypeset)tex=global.DSMathTypeset.prepare(tex,{bodyFrac:false});
+        tex=global.DSFunctionArgumentLayoutV1?.prepareDisplayTeX(tex,{displayMode:display})??tex;
         tex=global.DSLimLayoutV1?.prepareDisplayTeX(tex,{displayMode:display})??tex;
         html=global.katex.renderToString(tex,{displayMode:display,throwOnError:true,trust:false,strict:'error',output:'htmlAndMathml'});
         if(!display&&/class="mfrac"/.test(html))html=html.replace('class="katex"','class="katex 인라인분수"');
@@ -274,7 +276,7 @@
   // Existing problem/solution documents are not passed through this entry point.
   function renderTeX(tex){
     if(engineStatus()!=='ready')return '<span class="rv56-inline-math math-unavailable">수식 준비 중</span>';
-    try{let source=String(tex).replace(/\\sum(?!\\limits)/g,'\\sum\\limits');if(global.DSMathTypeset)source=global.DSMathTypeset.prepare(source);source=global.DSLimLayoutV1?.prepareDisplayTeX(source,{displayMode:false})??source;let rendered=global.katex.renderToString(source,{displayMode:false,throwOnError:true,trust:false,strict:'error',output:'htmlAndMathml'});if(global.DSMathTypeset)rendered=global.DSMathTypeset.preserveTeXAnnotation(rendered,String(tex));return presentationHTML('<span class="wm23-equation rv56-inline-math">'+rendered+'</span>');}
+    try{let source=String(tex).replace(/\\sum(?!\\limits)/g,'\\sum\\limits');if(global.DSMathTypeset)source=global.DSMathTypeset.prepare(source);source=global.DSFunctionArgumentLayoutV1?.prepareDisplayTeX(source,{displayMode:false})??source;source=global.DSLimLayoutV1?.prepareDisplayTeX(source,{displayMode:false})??source;let rendered=global.katex.renderToString(source,{displayMode:false,throwOnError:true,trust:false,strict:'error',output:'htmlAndMathml'});if(global.DSMathTypeset)rendered=global.DSMathTypeset.preserveTeXAnnotation(rendered,String(tex));return presentationHTML('<span class="wm23-equation rv56-inline-math">'+rendered+'</span>');}
     catch(error){record(error);return '<span class="rv56-inline-math math-unavailable">수식 확인 필요</span>';}
   }
   const api={expectedVersion,toTeX,engineStatus,renderTeX,failures:()=>failures.slice(),stats:()=>({...stats}),originalMathML:wrapper=>originals.get(wrapper)?.outerHTML||null};

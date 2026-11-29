@@ -212,7 +212,8 @@
     if (!global.katex?.renderToString) throw Object.assign(Error('math_renderer_unavailable'), { code: 'math_renderer_unavailable' });
     try {
       const prepared = prepare(tex, options);
-      const shown = global.DSLimLayoutV1?.prepareDisplayTeX(prepared,{displayMode:display})??prepared;
+      const functionView=global.DSFunctionArgumentLayoutV1?.prepareDisplayTeX(prepared,{displayMode:display})??prepared;
+      const shown = global.DSLimLayoutV1?.prepareDisplayTeX(functionView,{displayMode:display})??functionView;
       const out = global.katex.renderToString(shown, {
         displayMode: display, throwOnError: true, trust: false, output: 'htmlAndMathml',
         strict: options.strict === undefined ? 'ignore' : options.strict, maxExpand: 1000
