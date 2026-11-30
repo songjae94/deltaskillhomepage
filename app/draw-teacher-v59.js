@@ -11,7 +11,7 @@
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
   const HTML_NS = 'http://www.w3.org/1999/xhtml', MATH_NS = 'http://www.w3.org/1998/Math/MathML';
   const htmlTags = new Set('article section div p span br b strong em i u sup sub ol ul li table thead tbody tr td th img figure figcaption'.split(' '));
-  const mathTags = new Set('math mrow mi mn mo mtext mspace ms mfrac msqrt mroot msub msup msubsup munder mover munderover mtable mtr mtd mfenced mstyle menclose mpadded mmultiscripts mprescripts none semantics annotation'.split(' '));
+  const mathTags = new Set('math mrow mi mn mo mtext mspace ms mfrac msqrt mroot msub msup msubsup munder mover munderover mtable mtr mtd mfenced mstyle menclose mpadded mphantom mmultiscripts mprescripts none semantics annotation'.split(' '));
   const mathAttrs = new Set('display mathvariant stretchy fence separator separators open close accent accentunder linethickness columnalign rowalign columnspacing rowspacing notation displaystyle scriptlevel encoding'.split(' '));
   // v61: the canonical render's structure names that a fragment may carry (box, <보기>, blank, choice rows, table, notes).
   // Presentation only: no name here marks an answer or a solution, and every other class is still dropped.
