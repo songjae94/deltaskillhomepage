@@ -190,9 +190,9 @@
         else if (math && mathAttrs.has(a.name)) dest.setAttribute(a.name, a.value);
         else if (!math && a.name === 'class') { const kept = a.value.split(/\s+/).filter(c => keepClass.has(c)); if (kept.length) dest.setAttribute('class', kept.join(' ')); }
         else if (math && a.name === 'xmlns' && a.value === MATH_NS) continue;
-        else if (tag === 'img' && a.name === 'src' && /^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+=*$/i.test(a.value)) dest.setAttribute('src', a.value);
+        else if (tag === 'img' && a.name === 'src' && /^data:image\/(?:png|jpeg|webp|gif|svg\+xml);base64,[A-Za-z0-9+/]+=*$/i.test(a.value)) dest.setAttribute('src', a.value);
         else if (tag === 'img' && a.name === 'alt') dest.setAttribute('alt', a.value);
-        else if (tag === 'img' && a.name === 'width' && /^[1-9]\d{0,3}$/.test(a.value)) dest.setAttribute('width', a.value);   // canonical figure width (with max-width:100%)
+        else if (tag === 'img' && a.name === 'width' && /^(?:[1-9]\d{0,3}|(?:[1-9]\d?|100)%)$/.test(a.value)) dest.setAttribute('width', a.value);   // canonical figure width (with max-width:100%)
         else if (['td', 'th'].includes(tag) && ['rowspan', 'colspan'].includes(a.name) && /^[1-9]\d?$/.test(a.value)) dest.setAttribute(a.name, a.value);
         else if (a.name === 'class') continue;
         else throw Error('render');

@@ -527,7 +527,7 @@ for(const mode of ['pending','wrong-set','wrong-total','legacy'])test('sample2 f
  const data=fixture();const {page,calls}=await open(t,{data,repairList:async(route,b)=>{
  const named=b.sample_set;await route.fulfill({json:{review_round:3,...(named&&mode!=='legacy'?{sample_set:mode==='wrong-set'?'other':b.sample_set,sample_set_status:mode==='pending'?'pending':'ready'}:{}),versions:named&&mode==='pending'?[]:data.rows,total:named&&mode==='pending'?0:2,offset:b.offset,limit:b.limit,holds:[]}});
  }});
- await page.locator('[data-sample-set]').click();await page.waitForFunction(()=>/준비 중|확인하지 못했습니다/.test(document.getElementById('rp-list-status').textContent));
+ await page.locator('[data-sample-set]').click();await page.waitForFunction(()=>/준비 중|확인하지 못했습니다/.test(document.getElementById('rp-list-status')?.textContent||''));
  assert.equal(await page.locator('#rp-list button').count(),0);assert.equal(await page.locator('#rp-form').count(),0);
  assert.equal(calls.filter(c=>c.action==='repair_verdict').length,0);
  if(mode==='pending')assert.equal(await page.locator('[data-sample-set-pending]').count(),1);
@@ -538,5 +538,25 @@ test('invalid or mixed sample2 URL never falls back to daily or full list',async
  for(const query of ['round=3&sample_set=other','round=3&sample_set=round3-sample2-20261130&sample=1','round=2&sample_set=round3-sample2-20261130']){
   const before=calls.length;await page.goto(baseUrl.origin+baseUrl.pathname+'?'+query);await page.waitForFunction(()=>document.getElementById('rp-list-status').textContent.includes('주소를 확인하지 못했습니다'));
   assert.equal(calls.length,before);assert.equal(await page.locator('#rp-list button').count(),0);
+ }
+});
+
+test('SVG explanations render only as isolated images at desktop and mobile widths',async t=>{
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="160" height="80"><path d="M10 70 L150 10" stroke="black"/><script>parent.syntheticExecuted=true</script><image href="https://invalid.example/forbidden.png"/></svg>';
+ for(const width of [1440,390]){
+  const {page,calls,select}=await open(t,{width,mutate:item=>({...item,revised:{...item.revised,solution_html:'<p>합성 해설</p><figure><img width="63%" alt="합성 그래프" src="data:image/svg+xml;base64,'+Buffer.from(svg).toString('base64')+'"></figure>'}})});
+  const outside=[];page.on('request',r=>{if(r.url().includes('invalid.example'))outside.push(r.url());});
+  await select();const img=page.locator('[data-paper=revised] [data-solution] img');
+  await img.evaluate(i=>i.decode());
+  assert.equal(await page.locator('[data-rejected]').count(),0);
+  assert.equal(await img.evaluate(i=>i.naturalWidth),160);
+  assert.equal(await page.evaluate(()=>window.syntheticExecuted),undefined);
+  assert.deepEqual(outside,[]);assert(!calls.some(c=>c.action==='repair_verdict'));
+ }
+});
+test('inline SVG and non-image data URLs remain rejected',async t=>{
+ for(const markup of ['<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>','<img src="data:text/html;base64,PHNjcmlwdD4=">']){
+  const {page,select}=await open(t,{mutate:item=>({...item,revised:{...item.revised,solution_html:markup}})});await select();
+  assert.equal(await page.locator('[data-paper=revised] [data-rejected=true]').count(),1);
  }
 });
