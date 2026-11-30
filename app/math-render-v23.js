@@ -54,7 +54,7 @@
     // Piecewise definitions: a table of rows, with or without the opening brace in front.
     const rows=table=>children(table).map(row=>{if(tag(row)!=='mtr'||children(row).some(cell=>tag(cell)!=='mtd'))throw new UnsupportedMathML('Unsupported table shape',table);return children(row).map(cell=>children(cell).map(toTeX).join('')).join('&');});
     const width=table=>Math.max(1,...children(table).map(row=>children(row).length));
-    if(name==='mrow'&&parts.length===2&&tag(parts[0])==='mo'&&text(parts[0])==='{'&&tag(parts[1])==='mtable'){
+    if(['math','mrow'].includes(name)&&parts.length===2&&tag(parts[0])==='mo'&&text(parts[0])==='{'&&tag(parts[1])==='mtable'){
       const lines=rows(parts[1]),cols=width(parts[1]);
       return cols<=2?`\\begin{cases}${lines.join('\\\\')}\\end{cases}`:`\\left\\{\\begin{array}{${'l'.repeat(cols)}}${lines.join('\\\\')}\\end{array}\\right.`;
     }

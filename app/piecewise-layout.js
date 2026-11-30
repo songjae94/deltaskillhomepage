@@ -14,7 +14,13 @@
   // Macro bodies can be referenced repeatedly through the same source loc.
   // Unsupported definition/assignment expansion remains entirely unchanged.
   if(/\\(?:newcommand|renewcommand|providecommand|def|gdef|edef|xdef|let|futurelet|global|long|outer|csname|endcsname|expandafter|catcode)(?![A-Za-z@])/.test(source)||/\\\\\*/.test(source))return source;const arrays=casesArrays(source),edits=[];if(!arrays.length)return source;
-  for(const a of arrays){if(a.rowGaps?.some(Boolean))return source;for(let i=0;i<a.body.length-1;i++){const left=bounds(a.body[i]),right=bounds(a.body[i+1]);if(!left||!right)return source;const gap=source.slice(left[1],right[0]);if(!/^\s*\\\\\s*$/.test(gap))return source;edits.push([left[1],right[0],gap.replace(/\\\\/,'\\\\[.56em]')]);}}
+  for(const a of arrays){if(a.rowGaps?.some(Boolean))return source;for(let i=0;i<a.body.length-1;i++){const left=bounds(a.body[i]),right=bounds(a.body[i+1]);if(!left||!right)return source;const gap=source.slice(left[1],right[0]);
+    // Command nodes such as sqrt/genfrac omit their command-prefix loc. The
+    // next row's first located child can therefore begin inside its argument.
+    // Pin the sole row break after the completed previous row, rather than
+    // requiring the entire gap to be whitespace plus the break.
+    const breaks=[...gap.matchAll(/\\\\/g)];if(breaks.length!==1||!/^\s*$/.test(gap.slice(0,breaks[0].index)))return source;
+    const at=left[1]+breaks[0].index+2;edits.push([at,at,'[.56em]']);}}
   edits.sort((a,b)=>b[0]-a[0]);for(let i=1;i<edits.length;i++)if(edits[i][1]>edits[i-1][0])return source;for(const[a,b,v]of edits)source=source.slice(0,a)+v+source.slice(b);return source;
  }
  function mark(root){const lines=[];if(root?.matches?.('.cond-line.수식줄'))lines.push(root);lines.push(...root?.querySelectorAll?.('.cond-line.수식줄')||[]);for(const line of lines){const math=line.querySelectorAll('.katex');const source=math.length===1?math[0].querySelector('annotation[encoding="application/x-tex"]')?.textContent:'';const valid=!!source&&casesArrays(source).length===1;line.classList.toggle(CLASS,valid);}return root;}
