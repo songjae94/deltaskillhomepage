@@ -192,10 +192,12 @@ test('invalid pagination metadata and empty nonfinal pages stop after a bounded 
   assert((await page.locator('#rp-list-status').textContent()).includes('확인하지 못했습니다'));
  }
 });
-test('repair delivery is reported only from server status and all three strict booleans',async t=>{
+test('repair delivery names only services confirmed by the server, including print-only items',async t=>{
  for(const delivery of [
   {status:'connected',services:{study:true,time_attack:true,draw:true}},
   {status:'connected',services:{study:true,time_attack:false,draw:true}},
+  {status:'connected',services:{study:false,time_attack:false,draw:true}},
+  {status:'connected',services:{study:false,time_attack:false,draw:false}},
   {status:'held',services:{study:true,time_attack:true,draw:true},reason:'검토 대기 <합성>'},
   {status:'unbound',services:{study:false,time_attack:false,draw:false}},
   {status:'revoked',services:{study:false,time_attack:false,draw:false}},
@@ -203,8 +205,12 @@ test('repair delivery is reported only from server status and all three strict b
  ]){
   const {page,calls,select}=await open(t,{mutate:item=>({...item,delivery})});await select();
   const text=await page.locator('.rp-delivery').textContent();
-  const complete=delivery.status==='connected'&&Object.values(delivery.services).every(v=>v===true);
-  assert.equal(text.includes('3서비스 연결 완료'),complete);
+  const complete=delivery.status==='connected'&&Object.values(delivery.services).some(v=>v===true);
+  assert.equal(text.includes('연결 완료 · '),complete);
+  if(complete){
+   const heading=await page.locator('.rp-delivery h3').textContent();
+   for(const [key,label] of [['study','공부하기'],['time_attack','타임어택'],['draw','프린트 만들기']])assert.equal(heading.includes(label),delivery.services[key]===true);
+  }
   if(delivery.status==='held')assert(text.includes('연결 보류')&&text.includes('<합성>'));
   if(delivery.status==='unbound')assert(text.includes('정확한 판본 재확인'));
   if(delivery.status==='revoked')assert(text.includes('연결 해제됨'));
@@ -212,6 +218,14 @@ test('repair delivery is reported only from server status and all three strict b
   assert((await page.locator('.rp-item-head').textContent()).includes('판정 대상: 수정판'));
   assert(!calls.some(c=>c.action.includes('service')||c.action==='repair_verdict'));
  }
+});
+for(const width of [1440,390])test('print-only service status fits at '+width,async t=>{
+ const {page,select}=await open(t,{width,mutate:item=>({...item,delivery:{status:'connected',services:{study:false,time_attack:false,draw:true}}})});await select();
+ await page.locator('.rp-review-meta summary').click();
+ const box=page.locator('.rp-delivery');
+ assert.match(await box.locator('h3').textContent(),/^연결 완료 · 프린트 만들기$/);
+ assert(await box.evaluate(el=>el.scrollWidth<=el.clientWidth));
+ if(process.env.R3_UI_CAPTURE_DIR)await box.screenshot({path:path.join(process.env.R3_UI_CAPTURE_DIR,'r3-service-status-'+width+'.png')});
 });
 test('saved pass and service delivery ACK remain separate after the pending queue empties',async t=>{
  const data=fixture();data.rows=data.rows.slice(0,1);

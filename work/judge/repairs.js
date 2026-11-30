@@ -40,11 +40,14 @@ async function call(action,body={}){
 }
 function badge(verdict){const code=verdict?.decision;return '<span class="rp-badge'+(Object.hasOwn(labels,code)?' is-'+code:'')+'">'+esc(decision(code))+'</span>';}
 function deliverySummary(value){
- if(value?.status==='connected')return ['study','time_attack','draw'].every(k=>value.services?.[k]===true)?'3서비스 연결 완료':'서비스 연결 재확인 필요';
+ if(value?.status==='connected'){
+  const connected=[['study','공부하기'],['time_attack','타임어택'],['draw','프린트 만들기']].filter(([key])=>value.services?.[key]===true).map(([,label])=>label);
+  return connected.length?'연결 완료 · '+connected.join(' · '):'서비스 연결 재확인 필요';
+ }
  return ({pending:'서비스 연결 대기',held:'연결 보류',unbound:'정확한 판본 재확인 필요',revoked:'서비스 연결 해제됨'})[value?.status]||'서비스 연결 상태 미확인';
 }
 function deliveryMarkup(value){
- const services=[['study','공부하기'],['time_attack','타임어택'],['draw','문항 뽑기']];
+ const services=[['study','공부하기'],['time_attack','타임어택'],['draw','프린트 만들기']];
  return '<section class="rp-delivery" aria-label="서비스 연결 상태"><h3>'+esc(deliverySummary(value))+'</h3><ul>'+services.map(([key,label])=>'<li>'+label+' <b>'+(value?.services?.[key]===true?'연결':value?.services?.[key]===false?'미연결':'미확인')+'</b></li>').join('')+'</ul>'+(typeof value?.reason==='string'&&value.reason?'<p>'+esc(value.reason)+'</p>':'')+'</section>';
 }
 function notesMarkup(notes){return Array.isArray(notes)&&notes.length?'<section class="rp-review-notes" aria-label="검토 전 확인사항"><h3>검토 전 확인사항</h3><ul>'+notes.map(note=>'<li>'+esc(note)+'</li>').join('')+'</ul></section>':'';}
