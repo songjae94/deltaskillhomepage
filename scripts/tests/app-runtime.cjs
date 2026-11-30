@@ -13,7 +13,13 @@ const base=process.env.TEST_ORIGIN||'http://127.0.0.1:8796';
   assert.match(await page.locator('#content').innerText(),/목표 등급은/);
   assert.equal(await page.locator('.ssp-guest-sample,.ds-qfs-active').count(),0);
   const scriptCount=scripts.filter(p=>p.endsWith('.js')&&!p.includes('cdn.jsdelivr')).length;
-  assert(scriptCount<=8,`Expected bundled scripts only, got ${scriptCount}`);
+  const expectedScripts=['/naesin/on-sale.js','/app/design-preview-bridge.js','/assets/wait-status.js','/welcome-points.js','/assets/design-season.js','/app/runtime-before-core.js','/app/deltaskill-next.js','/app/runtime-after-core.js','/app/question-fullscreen.js'];
+  const localScripts=scripts.filter(p=>p.endsWith('.js')&&!p.includes('cdn.jsdelivr'));
+  assert.equal(scriptCount,expectedScripts.length,'Expected exactly the declared app scripts');
+  assert.deepEqual([...localScripts].sort(),[...expectedScripts].sort(),'Unexpected script, duplicate request or source fallback');
+  const sourceDescriptors=await page.locator('script[type="application/x-deltaskill-source"][data-runtime-source]').evaluateAll(nodes=>nodes.map(node=>new URL(node.src,location.href).pathname));
+  const sourceFallbackRequests=localScripts.filter(source=>sourceDescriptors.includes(source));
+  assert.deepEqual(sourceFallbackRequests,[],'Normal entry must never fetch an inert original source');
   const closePaper = async () => { const close=page.getByRole('button',{name:'전체화면 닫기'}); if(await close.isVisible()) await close.click(); };
   await closePaper();
   if(!await page.locator('.role-switch a[href="#teacher"]').isVisible())await page.locator('.ds-mobile-toggle').click();await page.locator('.role-switch a[href="#teacher"]').click();await page.waitForTimeout(200);assert.match(await page.locator('#content').innerText(),/내신 자료|프린트 만들기|교재 만들기/);
@@ -23,7 +29,7 @@ const base=process.env.TEST_ORIGIN||'http://127.0.0.1:8796';
   await closePaper();
   await page.locator('#header a.login').click();await page.waitForTimeout(150);assert.match(await page.locator('#content').innerText(),/로그인/);
   await page.goBack();await page.waitForTimeout(150);assert.match(await page.locator('#content').innerText(),/목표 등급은/);
-  assert.deepEqual(errors,[]);results.push({width,normalScriptRequests:scriptCount,flows:'study → teacher → book selection/next → student → login → back',errors});await context.close();
+  assert.deepEqual(errors,[]);results.push({width,normalScriptRequests:scriptCount,sourceDescriptors:sourceDescriptors.length,normalSourceFallbackRequests:sourceFallbackRequests.length,flows:'study → teacher → book selection/next → student → login → back',errors});await context.close();
  }
  // Remove a prerequisite from the built response. The existing boot recovery must
  // discover its inert descriptor and retry the original URL exactly once.
