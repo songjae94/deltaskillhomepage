@@ -485,3 +485,18 @@ test('sample tab refuses a stale API response that returns the full inventory',a
  await page.waitForFunction(()=>document.getElementById('rp-list-status').textContent.includes('확인하지 못했습니다'));
  assert.equal(await page.locator('#rp-list button').count(),0);
 });
+
+for(const width of [1440,390])test('piecewise mixed rows preserve source and bindings in administrator papers at '+width,async t=>{
+ const data=fixture();
+ const tex=String.raw`f(x)=\begin{cases}\dfrac{1}{x+1}&x<0\\\sqrt{x^2+1}&0\le x<1\\2^{\frac12}&x\ge1\end{cases}`;
+ const math='<div class="cond-line 수식줄"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow></mrow><annotation encoding="application/x-tex">'+tex.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</annotation></semantics></math></div>';
+ for(const item of data.items.values()){item.original.question_html='<p>함수</p>'+math+'<p>의 값을 구하시오.</p>';item.revised.question_html=item.original.question_html;item.revised.solution_html='<p>구간을 확인한다.</p>'+math;}
+ const before=JSON.stringify([...data.items]);const {page,calls,select}=await open(t,{data,width,captureSource:true});await select();await page.evaluate(()=>document.fonts.ready);
+ await page.waitForFunction(()=>document.querySelectorAll('.rp-papers .katex').length>=3);
+ const annotations=await page.locator('.rp-papers annotation[encoding="application/x-tex"]').allTextContents();assert(annotations.filter(s=>s===tex).length>=3);
+ assert.equal(JSON.stringify([...data.items]),before);assert.equal(calls.filter(c=>c.action==='repair_verdict').length,0);
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ assert.equal(await page.locator('.rp-papers .katex-error').count(),0);
+ assert(await page.locator('.rp-papers .mfrac').count()>=3);
+ if(process.env.R3_UI_CAPTURE_DIR)await page.screenshot({path:path.join(process.env.R3_UI_CAPTURE_DIR,'admin-piecewise-'+width+'.png'),fullPage:true});
+});
