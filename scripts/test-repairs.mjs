@@ -47,7 +47,7 @@ async function open(t,{data=fixture(),save,mutate,repairList,queue=false,width=1
   if(body.action==='repair_list'){
    if(repairList){await repairList(route,body);return;}
    const offset=body.offset,limit=body.limit,selected=data.rows.filter(row=>(row.review_round??1)===body.review_round);
-   await route.fulfill({json:{review_round:body.review_round,versions:selected.slice(offset,offset+limit),total:selected.length,offset,limit,...(offset===0?{holds:data.holdsByRound?.[body.review_round]??data.holds??[]}:{})}});return;
+   await route.fulfill({json:{review_round:body.review_round,...(body.sample?{sample:true,sample_date:body.sample_date}:{}),versions:selected.slice(offset,offset+limit),total:selected.length,offset,limit,...(offset===0?{holds:data.holdsByRound?.[body.review_round]??data.holds??[]}:{})}});return;
   }
   if(body.action==='repair_item'){const item=structuredClone(data.items.get(body.version_id));await route.fulfill({json:mutate?mutate(item):item});return;}
   if(body.action==='repair_verdict'){
@@ -318,7 +318,7 @@ test('round navigation preserves the first 198 judgments and separates 34 second
  assert.equal(await page.locator('.rp-list button').count(),198);
  assert.equal(await page.locator('.rp-list .is-usable').count(),197);assert.equal(await page.locator('.rp-list .is-revise').count(),1);
  assert.equal(calls[0].review_round,1);assert.equal(await page.locator('[data-round="1"]').getAttribute('aria-current'),'page');
- await page.locator('[data-round="3"]').click();
+ await page.locator('[data-round="3"]:not([data-sample])').click();
  await page.waitForFunction(()=>document.getElementById('rp-list-status')?.textContent?.includes('34개'));
  assert.equal(await page.getByRole('heading',{level:1}).textContent(),'3차 수정 검토');
  assert.equal(await page.locator('.rp-list button').count(),34);assert.equal(await page.locator('.rp-list .is-usable,.rp-list .is-revise').count(),0);
@@ -393,7 +393,7 @@ test('neq presentation marks exactly six original/revised problem-solution-answe
 });
 test('round three is open and empty supply never loads old candidates',async t=>{
  const {page,calls}=await open(t,{data:{rows:[],items:new Map(),holds:[]},round:3,queue:true});
- assert(await page.locator('[data-round="3"]').isVisible());assert.match(await page.locator('#rp-list-status').textContent(),/3차 수정본 수신 대기/);assert.equal(await page.locator('#rp-form,.rp-list button').count(),0);assert.equal(calls.length,1);assert.equal(calls[0].review_round,3);
+ assert(await page.locator('[data-round="3"]:not([data-sample])').isVisible());assert.match(await page.locator('#rp-list-status').textContent(),/3차 수정본 수신 대기/);assert.equal(await page.locator('#rp-form,.rp-list button').count(),0);assert.equal(calls.length,1);assert.equal(calls[0].review_round,3);
 });
 for(const round of [1,2])test('closed round '+round+' preserves history without judgment controls',async t=>{
  const data=fixture();for(const row of data.rows)row.review_round=round;for(const item of data.items.values())item.review_round=round;
@@ -424,4 +424,64 @@ test('a mismatched saved decision is not acknowledged and cannot remove the curr
 
 for(const width of [1440,390])test('judgment directly follows explanations at '+width,async t=>{
  const {page,select}=await open(t,{width});await select();assert.equal(await page.locator('.rp-papers + #rp-form').count(),1);assert.equal(await page.locator('#rp-form + details.rp-review-meta').count(),1);assert(await page.getByLabel('통과',{exact:true}).isVisible());assert(!(await page.locator('.rp-review-meta').getAttribute('open')));assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:'/tmp/repairs-1130-'+width+'.png',fullPage:true});
+});
+
+test('sample tab filters 200 without replacing full list and shares exact verdicts',async t=>{
+ const base=fixture(),proto=base.items.values().next().value;
+ const rows=Array.from({length:205},(_,i)=>({...base.rows[0],version_id:'sample-test-'+i,title:'표본 시험 '+i}));
+ const data={rows,items:new Map(rows.map(r=>[r.version_id,{...proto,...r}]))};
+ const {page,calls}=await open(t,{data,repairList:async(route,body)=>{
+  const selected=body.sample===true?rows.slice(0,200):rows;
+  await route.fulfill({json:{review_round:3,...(body.sample?{sample:true,sample_date:body.sample_date}:{}),versions:selected.slice(body.offset,body.offset+body.limit),total:selected.length,offset:body.offset,limit:body.limit,holds:[]}});
+ },save:async(route,body)=>{
+  const verdict={decision:body.decision,reason:body.reason,created_at:'2026-11-30T06:30:00Z'};
+  rows.find(r=>r.version_id===body.version_id).verdict=verdict;data.items.get(body.version_id).verdict=verdict;
+  await route.fulfill({json:{saved:true,duplicate:false,verdict}});
+ }});
+ assert.equal(await page.locator('#rp-list button').count(),205);
+ assert(calls.filter(c=>c.action==='repair_list').every(c=>!c.sample));
+ await page.locator('[data-sample]').click();
+ await page.waitForFunction(()=>document.querySelectorAll('#rp-list button').length===200);
+ assert.match(await page.locator('h1').textContent(),/샘플 판정/);
+ assert.equal(await page.locator('[data-sample]').getAttribute('aria-current'),'page');
+ await page.locator('#rp-list button').first().click();await page.locator('#rp-form').waitFor();
+ await page.getByLabel('통과',{exact:true}).dblclick();
+ await page.waitForFunction(()=>document.querySelectorAll('#rp-list button').length===199);
+ await page.locator('[data-round="3"]:not([data-sample])').click();
+ await page.waitForFunction(()=>document.querySelectorAll('#rp-list button').length===204);
+ await page.locator('#rp-filter').selectOption('all');
+ assert.equal(await page.locator('#rp-list button').count(),205);
+ assert.match(await page.locator('#rp-list button').first().textContent(),/통과/);
+ assert.equal(calls.filter(c=>c.action==='repair_verdict').length,1);
+});
+
+for(const width of [1440,390])test('full and sample tabs stay usable at '+width,async t=>{
+ const {page}=await open(t,{width});
+ await page.locator('[data-sample]').click();
+ await page.waitForFunction(()=>document.querySelector('[data-sample]').getAttribute('aria-current')==='page');
+ assert(await page.locator('[data-round="3"]:not([data-sample])').isVisible());
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ if(process.env.R3_UI_CAPTURE_DIR)await page.screenshot({path:path.join(process.env.R3_UI_CAPTURE_DIR,'r3-sample-tabs-'+width+'.png')});
+});
+test('sample date is explicit, read-only, and never changes the full-list request',async t=>{
+ const {page,calls}=await open(t);
+ assert.equal(await page.locator('#rp-sample-day').isVisible(),false);
+ await page.locator('[data-sample]').click();await page.locator('#rp-sample-date').waitFor();
+ const today=await page.locator('#rp-sample-date').inputValue();
+ await page.waitForFunction(()=>!document.getElementById('rp-sample-date').disabled);
+ assert(calls.some(c=>c.action==='repair_list'&&c.sample===true&&c.sample_date===today));
+ await page.locator('#rp-sample-date').fill('2026-11-29');await page.locator('#rp-sample-date').dispatchEvent('change');
+ await page.waitForFunction(()=>!document.getElementById('rp-sample-date').disabled);
+ assert.equal(calls.at(-1).sample_date,'2026-11-29');
+ assert(calls.every(c=>c.action==='repair_list'));
+ await page.locator('[data-round="3"]:not([data-sample])').click();
+ await page.waitForFunction(()=>document.querySelectorAll('#rp-list button').length===2);
+ assert.equal(calls.at(-1).sample,undefined);assert.equal(calls.at(-1).sample_date,undefined);
+});
+
+test('sample tab refuses a stale API response that returns the full inventory',async t=>{
+ const data=fixture();const {page}=await open(t,{data,repairList:async(route,body)=>route.fulfill({json:{review_round:3,versions:data.rows,total:2,offset:body.offset,limit:body.limit,holds:[]}})});
+ await page.locator('[data-sample]').click();
+ await page.waitForFunction(()=>document.getElementById('rp-list-status').textContent.includes('확인하지 못했습니다'));
+ assert.equal(await page.locator('#rp-list button').count(),0);
 });

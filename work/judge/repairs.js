@@ -5,17 +5,25 @@ const local=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 const api=local?'/functions/v1/item-judge':'https://cvlrphtupjmaefahodgz.supabase.co/functions/v1/item-judge';
 const requestedRound=new URLSearchParams(location.search).get('round');
 const reviewRound=requestedRound==='1'?1:requestedRound==='2'?2:3;
+const sampleMode=reviewRound===3&&new URLSearchParams(location.search).get('sample')==='1';
+const sampleToday=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const requestedSampleDate=new URLSearchParams(location.search).get('date');
+let sampleDate=/^\d{4}-\d{2}-\d{2}$/.test(requestedSampleDate||'')?requestedSampleDate:sampleToday;
 const roundClosed=reviewRound<3;
-const roundTitle=reviewRound+(roundClosed?'차 판정 기록 · 마감':'차 수정 검토');
+const roundTitle=sampleMode?'3차 샘플 판정':reviewRound+(roundClosed?'차 판정 기록 · 마감':'차 수정 검토');
 document.getElementById('rp-title').textContent=roundTitle;document.title=roundTitle+' · 델타스킬 관리자';
-document.querySelectorAll('[data-round]').forEach(a=>{if(Number(a.dataset.round)===reviewRound)a.setAttribute('aria-current','page');});
+if(reviewRound===3)document.querySelector('.rp-heading > div > p').textContent=sampleMode?'추가 수신마다 단원별로 고르게 50~100문항을 무작위 선정합니다. 한국시간 하루 최대 200문항이며, 전체 목록과 같은 판정 기록을 공유합니다.':'전체 3차 수정본 목록입니다. 옆의 샘플 판정에서 단원별 무작위 표본을 하루 최대 200문항까지 검토할 수 있습니다.';
+document.querySelectorAll('[data-round]').forEach(a=>{if(Number(a.dataset.round)===reviewRound&&a.hasAttribute('data-sample')===sampleMode)a.setAttribute('aria-current','page');});
 const choices={usable:'통과',revise:'수정'};
 const labels={...choices,problem:'수정'};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const list=document.getElementById('rp-list'), detail=document.getElementById('rp-detail');
 const status=document.getElementById('rp-status'), listStatus=document.getElementById('rp-list-status');
 const refresh=document.getElementById('rp-refresh'),filter=document.getElementById('rp-filter');
+const sampleDateInput=document.getElementById('rp-sample-date');
+if(sampleMode){document.getElementById('rp-sample-day').hidden=false;sampleDateInput.value=sampleDate;sampleDateInput.max=sampleToday;}
 filter.value=roundClosed?'all':'pending';
+if(sampleMode)filter.querySelector('[value="all"]').textContent='전체 표본';
 const drafts=new Map();let versions=[],current=null,loading=0,saving=false,listLoading=false;
 const binding=v=>JSON.stringify([v.version_id,v.version_sha,v.original_sha]);
 const bound=(a,b)=>a.version_id===b.version_id&&a.version_sha===b.version_sha&&a.original_sha===b.original_sha;
@@ -65,21 +73,22 @@ function renderList(){
  list.innerHTML=visibleVersions().map(v=>{const i=versions.indexOf(v);return '<li><button type="button" data-index="'+i+'"'+(current&&bound(v,current)?' aria-current="true"':'')+(saving?' disabled':'')+'><strong>'+esc(v.title||'수정 완료 문항')+'</strong><small>'+esc(v.version_label||'수정본')+' · '+esc(date(v.completed_at))+'</small>'+badge(v.verdict)+(v.review_notes||[]).map(note=>'<small class="rp-review-note">'+esc(note)+'</small>').join('')+'</button></li>';}).join('');
  list.querySelectorAll('button').forEach(button=>button.onclick=()=>select(versions[Number(button.dataset.index)]));
 }
-function setSaving(value){saving=value;refresh.disabled=value||listLoading;filter.disabled=value;const blocked=detail.querySelector('form')?.dataset.answerReady!=='true';detail.querySelector('fieldset')?.toggleAttribute('disabled',value||blocked);const submit=detail.querySelector('[type=submit]');if(submit){submit.disabled=value||blocked;submit.textContent=value?'저장 중…':'수정 저장';}list.querySelectorAll('button').forEach(b=>b.disabled=value);}
+function setSaving(value){saving=value;if(sampleMode)sampleDateInput.disabled=value||listLoading;refresh.disabled=value||listLoading;filter.disabled=value;const blocked=detail.querySelector('form')?.dataset.answerReady!=='true';detail.querySelector('fieldset')?.toggleAttribute('disabled',value||blocked);const submit=detail.querySelector('[type=submit]');if(submit){submit.disabled=value||blocked;submit.textContent=value?'저장 중…':'수정 저장';}list.querySelectorAll('button').forEach(b=>b.disabled=value);}
 function updateQueueStatus(){
  const shown=visibleVersions();
  listStatus.textContent=filter.value==='pending'?'현재 수신분 미판정 '+shown.length.toLocaleString('ko-KR')+'개'+(!shown.length?' · 추가 수신 대기':''):shown.length?'수정 완료 판본 '+shown.length.toLocaleString('ko-KR')+'개':'아직 완료된 수정본이 없습니다.';
- if(reviewRound===3&&!versions.length){loading++;current=null;listStatus.textContent='3차 수정본 수신 대기';detail.innerHTML='<div class="rp-empty" data-round-waiting="3"><h2>3차 판정이 열렸습니다.</h2><p>오늘 수정사항을 반영한 3차용 확정 목록을 기다리고 있습니다. 이전 1,800문항은 재수정 중으로 표시하지 않습니다.</p></div>';return;}
+ if(reviewRound===3&&!versions.length){loading++;current=null;listStatus.textContent='3차 수정본 수신 대기';detail.innerHTML=sampleMode?'<div class="rp-empty" data-round-waiting="3"><h2>3차 표본 준비 중입니다.</h2><p>선택한 날짜에 배정된 표본이 없습니다. 하루 최대 200문항을 배정하며 전체 목록과 이전 판정은 보존됩니다.</p></div>':'<div class="rp-empty" data-round-waiting="3"><h2>3차 수정본 수신 대기</h2><p>정확한 수정판을 수신하면 이 목록에 표시합니다.</p></div>';return;}
  if(!shown.length){loading++;current=null;detail.innerHTML='<div class="rp-empty" data-queue-empty><h2>'+(filter.value==='pending'?'현재 수신분에 미판정 항목이 없습니다.':'이 목록에 표시할 수정본이 없습니다.')+'</h2><p>이후 도착한 수정본은 새로고침해 확인할 수 있습니다. 전체 공급 자료의 수신 완료를 뜻하지 않습니다.</p></div>';}
  else if(detail.querySelector('[data-queue-empty],[data-round-waiting]'))detail.innerHTML='<p class="rp-empty">왼쪽 목록에서 비교할 수정본을 선택하세요.</p>';
 }
 async function loadList(){
- if(saving||listLoading)return;listLoading=true;refresh.disabled=true;listStatus.textContent='목록을 불러오고 있습니다.';
+ if(saving||listLoading)return;listLoading=true;if(sampleMode)sampleDateInput.disabled=true;refresh.disabled=true;listStatus.textContent='목록을 불러오고 있습니다.';
  try{
   const limit=200,maxTotal=100000,rows=[],seen=new Set();
   let offset=0,total=null,complete=false,holds=null;
   for(let page=0;page<Math.ceil(maxTotal/limit);page++){
-   const data=await call('repair_list',{offset,limit,review_round:reviewRound});
+   const data=await call('repair_list',{offset,limit,review_round:reviewRound,...(sampleMode?{sample:true,sample_date:sampleDate}:{})});
+   if(sampleMode&&(data?.sample!==true||data.sample_date!==sampleDate||data.total>200))throw Error('invalid_sample_list');
    if(page===0&&Object.hasOwn(data??{},'holds')){
     if(!Array.isArray(data.holds)||!data.holds.every(row=>row&&typeof row.title==='string'&&Object.hasOwn(holdReasons,row.reason_code)))throw Error('invalid_holds');
     holds=data.holds;
@@ -102,7 +111,7 @@ async function loadList(){
   // A new version never inherits an earlier version's draft or verdict.
   if(current&&!versions.some(v=>bound(v,current))){loading++;current=null;detail.innerHTML='<p class="rp-empty">목록이 바뀌었습니다. 비교할 수정본을 다시 선택하세요.</p>';}
  }catch(e){listStatus.textContent=e.status===401?'관리자 첫 화면에서 다시 로그인해 주세요.':e.message==='list_changed'?'조회 중 목록이 바뀌었거나 중복·누락이 발견되어 전체를 확인하지 못했습니다. 목록 새로고침으로 다시 확인하세요.':'전체 목록을 확인하지 못했습니다. 목록 새로고침으로 다시 확인하세요.';}
- finally{listLoading=false;refresh.disabled=saving;}
+ finally{listLoading=false;refresh.disabled=saving;if(sampleMode)sampleDateInput.disabled=saving;}
 }
 function paper(title,subtitle,kind){return '<section class="rp-paper'+(kind==='revised'?' is-revised':'')+'" data-paper="'+kind+'"><header class="rp-paper-header"><h3>'+esc(title)+'</h3><p>'+esc(subtitle)+'</p></header><div class="rp-paper-body"><h4>문제</h4><div class="rp-question" data-question></div><p class="rp-answer">정답 <b data-answer></b></p><h4>해설</h4><div class="rp-solution" data-solution></div></div></section>';}
 function fill(paper,body){
@@ -189,6 +198,7 @@ async function select(row){
 }
 filter.onchange=()=>{if(saving)return;loading++;current=null;renderList();updateQueueStatus();};
 refresh.onclick=loadList;
+if(sampleMode)sampleDateInput.onchange=()=>{if(saving||listLoading||!sampleDateInput.value||!sampleDateInput.checkValidity())return;sampleDate=sampleDateInput.value;const url=new URL(location.href);url.searchParams.set('date',sampleDate);history.replaceState(null,'',url);loading++;current=null;detail.innerHTML='<p class="rp-empty">선택한 날짜의 표본을 불러오고 있습니다.</p>';void loadList();};
 addEventListener('focus',()=>{if(reviewRound===3&&filter.value==='pending'&&!saving&&!listLoading&&!visibleVersions().length)void loadList();});
 loadList();
 })();
