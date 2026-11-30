@@ -318,7 +318,7 @@ test('round navigation preserves the first 198 judgments and separates 34 second
  assert.equal(await page.locator('.rp-list button').count(),198);
  assert.equal(await page.locator('.rp-list .is-usable').count(),197);assert.equal(await page.locator('.rp-list .is-revise').count(),1);
  assert.equal(calls[0].review_round,1);assert.equal(await page.locator('[data-round="1"]').getAttribute('aria-current'),'page');
- await page.locator('[data-round="3"]:not([data-sample])').click();
+ await page.locator('[data-round="3"]:not([data-sample]):not([data-sample-set])').click();
  await page.waitForFunction(()=>document.getElementById('rp-list-status')?.textContent?.includes('34개'));
  assert.equal(await page.getByRole('heading',{level:1}).textContent(),'3차 수정 검토');
  assert.equal(await page.locator('.rp-list button').count(),34);assert.equal(await page.locator('.rp-list .is-usable,.rp-list .is-revise').count(),0);
@@ -393,7 +393,7 @@ test('neq presentation marks exactly six original/revised problem-solution-answe
 });
 test('round three is open and empty supply never loads old candidates',async t=>{
  const {page,calls}=await open(t,{data:{rows:[],items:new Map(),holds:[]},round:3,queue:true});
- assert(await page.locator('[data-round="3"]:not([data-sample])').isVisible());assert.match(await page.locator('#rp-list-status').textContent(),/3차 수정본 수신 대기/);assert.equal(await page.locator('#rp-form,.rp-list button').count(),0);assert.equal(calls.length,1);assert.equal(calls[0].review_round,3);
+ assert(await page.locator('[data-round="3"]:not([data-sample]):not([data-sample-set])').isVisible());assert.match(await page.locator('#rp-list-status').textContent(),/3차 수정본 수신 대기/);assert.equal(await page.locator('#rp-form,.rp-list button').count(),0);assert.equal(calls.length,1);assert.equal(calls[0].review_round,3);
 });
 for(const round of [1,2])test('closed round '+round+' preserves history without judgment controls',async t=>{
  const data=fixture();for(const row of data.rows)row.review_round=round;for(const item of data.items.values())item.review_round=round;
@@ -447,7 +447,7 @@ test('sample tab filters 200 without replacing full list and shares exact verdic
  await page.locator('#rp-list button').first().click();await page.locator('#rp-form').waitFor();
  await page.getByLabel('통과',{exact:true}).dblclick();
  await page.waitForFunction(()=>document.querySelectorAll('#rp-list button').length===199);
- await page.locator('[data-round="3"]:not([data-sample])').click();
+ await page.locator('[data-round="3"]:not([data-sample]):not([data-sample-set])').click();
  await page.waitForFunction(()=>document.querySelectorAll('#rp-list button').length===204);
  await page.locator('#rp-filter').selectOption('all');
  assert.equal(await page.locator('#rp-list button').count(),205);
@@ -459,7 +459,7 @@ for(const width of [1440,390])test('full and sample tabs stay usable at '+width,
  const {page}=await open(t,{width});
  await page.locator('[data-sample]').click();
  await page.waitForFunction(()=>document.querySelector('[data-sample]').getAttribute('aria-current')==='page');
- assert(await page.locator('[data-round="3"]:not([data-sample])').isVisible());
+ assert(await page.locator('[data-round="3"]:not([data-sample]):not([data-sample-set])').isVisible());
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  if(process.env.R3_UI_CAPTURE_DIR)await page.screenshot({path:path.join(process.env.R3_UI_CAPTURE_DIR,'r3-sample-tabs-'+width+'.png')});
 });
@@ -474,7 +474,7 @@ test('sample date is explicit, read-only, and never changes the full-list reques
  await page.waitForFunction(()=>!document.getElementById('rp-sample-date').disabled);
  assert.equal(calls.at(-1).sample_date,'2026-11-29');
  assert(calls.every(c=>c.action==='repair_list'));
- await page.locator('[data-round="3"]:not([data-sample])').click();
+ await page.locator('[data-round="3"]:not([data-sample]):not([data-sample-set])').click();
  await page.waitForFunction(()=>document.querySelectorAll('#rp-list button').length===2);
  assert.equal(calls.at(-1).sample,undefined);assert.equal(calls.at(-1).sample_date,undefined);
 });
@@ -499,4 +499,44 @@ for(const width of [1440,390])test('piecewise mixed rows preserve source and bin
  assert.equal(await page.locator('.rp-papers .katex-error').count(),0);
  assert(await page.locator('.rp-papers .mfrac').count()>=3);
  if(process.env.R3_UI_CAPTURE_DIR)await page.screenshot({path:path.join(process.env.R3_UI_CAPTURE_DIR,'admin-piecewise-'+width+'.png'),fullPage:true});
+});
+
+for(const width of [1440,390])test('one-off sample2 shows only fixed 50 exact versions and shares saved verdicts at '+width,async t=>{
+ const base=fixture(),proto=base.items.values().next().value;
+ const rows=Array.from({length:55},(_,i)=>({...base.rows[0],version_id:'named-test-'+i,title:'표본2 시험 '+i}));
+ rows[0].verdict={decision:'usable',reason:'',created_at:'2026-11-30T08:00:00Z'};
+ const data={rows,items:new Map(rows.map(r=>[r.version_id,{...proto,...r}]))};
+ const {page,calls}=await open(t,{data,width,repairList:async(route,b)=>{
+  const selected=b.sample_set?rows.slice(0,50):rows;
+  await route.fulfill({json:{review_round:3,...(b.sample_set?{sample_set:b.sample_set,sample_set_status:'ready'}:{}),versions:selected.slice(b.offset,b.offset+b.limit),total:selected.length,offset:b.offset,limit:b.limit,holds:[]}});
+ },save:async(route,b)=>{const verdict={decision:b.decision,reason:b.reason,created_at:'2026-11-30T09:00:00Z'};rows.find(r=>r.version_id===b.version_id).verdict=verdict;data.items.get(b.version_id).verdict=verdict;await route.fulfill({json:{saved:true,duplicate:false,verdict}});}});
+ await page.locator('[data-sample-set]').click();await page.waitForFunction(()=>document.querySelectorAll('#rp-list button').length===49);
+ assert.equal(await page.locator('h1').textContent(),'3차 샘플2');assert.equal(await page.locator('[aria-current="page"]').count(),1);assert.equal(await page.locator('#rp-sample-day').isVisible(),false);
+ assert(calls.filter(c=>c.sample_set).every(c=>c.sample_set==='round3-sample2-20261130'&&c.limit===50&&!Object.hasOwn(c,'sample')&&!Object.hasOwn(c,'sample_date')));
+ await page.locator('#rp-filter').selectOption('all');assert.equal(await page.locator('#rp-list button').count(),50);
+ assert.match(await page.locator('#rp-list button').first().textContent(),/通過|통과/);
+ await page.locator('#rp-list button').nth(1).click();await page.locator('#rp-form').waitFor();
+ if(process.env.R3_UI_CAPTURE_DIR)await page.screenshot({path:path.join(process.env.R3_UI_CAPTURE_DIR,'sample2-'+width+'.png'),fullPage:true});
+ await page.getByLabel('통과',{exact:true}).dblclick();await page.waitForFunction(()=>document.getElementById('rp-status').textContent.includes('저장'));
+ assert.equal(calls.filter(c=>c.action==='repair_verdict').length,1);
+ assert.equal(calls.find(c=>c.action==='repair_verdict').version_id,'named-test-1');
+ await page.locator('[data-round="3"]:not([data-sample]):not([data-sample-set])').click();await page.waitForFunction(()=>document.querySelectorAll('#rp-list button').length===53);
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+});
+for(const mode of ['pending','wrong-set','wrong-total','legacy'])test('sample2 fails closed or shows pending without fetching full inventory: '+mode,async t=>{
+ const data=fixture();const {page,calls}=await open(t,{data,repairList:async(route,b)=>{
+ const named=b.sample_set;await route.fulfill({json:{review_round:3,...(named&&mode!=='legacy'?{sample_set:mode==='wrong-set'?'other':b.sample_set,sample_set_status:mode==='pending'?'pending':'ready'}:{}),versions:named&&mode==='pending'?[]:data.rows,total:named&&mode==='pending'?0:2,offset:b.offset,limit:b.limit,holds:[]}});
+ }});
+ await page.locator('[data-sample-set]').click();await page.waitForFunction(()=>/준비 중|확인하지 못했습니다/.test(document.getElementById('rp-list-status').textContent));
+ assert.equal(await page.locator('#rp-list button').count(),0);assert.equal(await page.locator('#rp-form').count(),0);
+ assert.equal(calls.filter(c=>c.action==='repair_verdict').length,0);
+ if(mode==='pending')assert.equal(await page.locator('[data-sample-set-pending]').count(),1);
+});
+
+test('invalid or mixed sample2 URL never falls back to daily or full list',async t=>{
+ const {page,calls}=await open(t);const baseUrl=new URL(page.url());
+ for(const query of ['round=3&sample_set=other','round=3&sample_set=round3-sample2-20261130&sample=1','round=2&sample_set=round3-sample2-20261130']){
+  const before=calls.length;await page.goto(baseUrl.origin+baseUrl.pathname+'?'+query);await page.waitForFunction(()=>document.getElementById('rp-list-status').textContent.includes('주소를 확인하지 못했습니다'));
+  assert.equal(calls.length,before);assert.equal(await page.locator('#rp-list button').count(),0);
+ }
 });
