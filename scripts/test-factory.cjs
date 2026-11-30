@@ -207,3 +207,32 @@ test('C2 separately shows latest explicit production report without summing hist
   const worker=draw(b,'w='+encodeURIComponent('승열GPT'));
   assert(!worker.includes('19문항'));
 });
+
+test('worker equal-time evidence prefers an explicit quantity, including zero, within each source',()=>{
+  const b=withFirst();
+  b.표.at(-1).줄=[
+    [at,'승열GPT','동시각 경과',null,null,'C3','경과'],
+    [at,'승열GPT','동시각 제출 대기',20,0,'C3','수량 보고'],
+  ];
+  b.표[1].줄=[
+    [at,'승열GPT','C2','동시각 반환 경과',null,null,null,'경과'],
+    [at,'승열GPT','C2','동시각 반환 수량',0,0,0,'명시 0'],
+  ];
+  const row=workerRow(draw(b),'승열GPT');
+  assert(row.includes('동시각 제출 대기'));
+  assert(row.includes('작업 문항 20'));
+  assert(row.includes('동시각 반환 수량'));
+  assert(row.includes('작업 문항 0 · 정상 0 · 보완 0'));
+  assert(!row.includes('동시각 경과')&&!row.includes('동시각 반환 경과'));
+});
+test('worker newer progress remains latest even when an older report has quantities',()=>{
+  const b=withFirst();
+  b.표.at(-1).줄=[
+    [at,'승열GPT','오래된 수량 보고',20,0,'C3','수량'],
+    [new Date(Date.parse(at)+1000).toISOString(),'승열GPT','더 최근 경과',null,null,'C3','경과'],
+  ];
+  const row=workerRow(draw(b),'승열GPT');
+  assert(row.includes('더 최근 경과'));
+  assert(row.includes('작업 문항 미기록'));
+  assert(!row.includes('오래된 수량 보고')&&!row.includes('작업 문항 20'));
+});

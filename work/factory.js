@@ -104,7 +104,14 @@
         ...directRows.filter(r=>r[1]===name).map(r=>({at:r[0],source:'직접 반환',kind:r[3],work:r[4],normal:r[5],revise:r[6]})),
       ];
       // One latest observation per source; observations can overlap and are never summed.
-      return ['인수·제작','직접 반환'].map(source=>records.filter(r=>r.source===source).sort((a,b)=>(Number.isFinite(Date.parse(b.at))?Date.parse(b.at):-Infinity)-(Number.isFinite(Date.parse(a.at))?Date.parse(a.at):-Infinity))[0]).filter(Boolean).map(r=>'<div><small>'+escape(r.source)+' · '+escape(when(r.at))+'</small><br>'+escape(r.kind??'구분 미기록')+'<br>작업 문항 '+fmt(r.work)+' · 정상 '+fmt(r.normal)+' · '+(r.hold?'보류':'보완')+' '+fmt(r.revise)+'</div>').join('')||'<span class="fx-muted">최근 실적 미기록</span>';
+      return ['인수·제작','직접 반환'].map(source=>records.filter(r=>r.source===source).sort((a,b)=>{
+        const ta=Date.parse(a.at), tb=Date.parse(b.at);
+        if(Number.isFinite(ta)&&ta===tb){
+          const hasQuantity=r=>[r.work,r.normal,r.revise].some(numeric);
+          return Number(hasQuantity(b))-Number(hasQuantity(a));
+        }
+        return (Number.isFinite(tb)?tb:-Infinity)-(Number.isFinite(ta)?ta:-Infinity);
+      })[0]).filter(Boolean).map(r=>'<div><small>'+escape(r.source)+' · '+escape(when(r.at))+'</small><br>'+escape(r.kind??'구분 미기록')+'<br>작업 문항 '+fmt(r.work)+' · 정상 '+fmt(r.normal)+' · '+(r.hold?'보류':'보완')+' '+fmt(r.revise)+'</div>').join('')||'<span class="fx-muted">최근 실적 미기록</span>';
     }
     function workerPanel(names=workerNames){
       if(!names.length)return '<p class="fx-empty">현재 담당자가 연결되지 않았습니다. 상세 장부에서 담당 기록을 확인하세요.</p>';
