@@ -154,3 +154,21 @@ test('long central, first and bundle histories preserve collapsed disclosure',()
   assert(draw(fixture(),'s=C3').includes('<details class="fx-record-details"><summary><span>연결 장부 상세</span>'));
   assert(draw(fixture(),'s=C3').includes('<details class="fx-record-details" open><summary><span>중앙원장 처리 기록</span>'));
 });
+
+test('auto handoff table appears in overview, C4 and worker routes without affecting counters',()=>{
+  const b=fixture(),before=JSON.stringify(b),baseCard=card(draw(b),'C3');
+  assert(!draw(b).includes('C3→C4 자동 인계'));
+  b.표.push({제목:'C3→C4 자동 인계',머리:['운영행','자동 인계 담당','작업종류','인계 상태','부족자료'],줄:[['C4 인계 1','dot1','정식 C4 검수','과거 반환 연결','정식 PDF · 쪽 대응표'],['C4 인계 2','dot2','C4 준비','자동 배정','추가 부족자료 기록 없음']]});
+  const snapshot=JSON.stringify(b);
+  for(const query of ['','s=C4','view=workers','w=dot1']){
+    const html=draw(b,query);
+    assert(html.includes('C3→C4 자동 인계')&&html.includes('<th scope="col">부족자료</th>'));
+    assert(html.includes('공식 C4 승인이 아닙니다.'));
+    assert(html.includes('과거 반환 연결'));
+  }
+  assert(!draw(b,'w=dot1').includes('C4 인계 2'));
+  assert(!draw(b,'s=C3').includes('C3→C4 자동 인계'));
+  assert.equal(card(draw(b),'C3'),baseCard);
+  assert.equal(JSON.stringify(b),snapshot);
+  b.표.pop();assert.equal(JSON.stringify(b),before);
+});

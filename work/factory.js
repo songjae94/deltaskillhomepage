@@ -84,6 +84,9 @@
     const firstRows=(first?.줄||[]).filter(r=>(!worker||r[1]===worker)&&(!stage||stage==='C1'||stage==='C2'));
     const bundles=(b.묶음||[]).filter(r=>(!stage||r.공정===stage)&&(!worker||r.담당===worker));
     const workers=(b.작업자||[]).filter(r=>(!worker||r.작업자===worker)&&(!stage||bundles.some(row=>row.담당===r.작업자)));
+    const handoff=tables.get('C3→C4 자동 인계');
+    const handoffRows=(handoff?.줄||[]).filter(r=>(!stage||stage==='C4')&&(!worker||r[1]===worker));
+    const handoffPanel=()=>handoffRows.length?'<section class="fx-recent"><div class="fx-section-head"><h2>C3→C4 자동 인계</h2></div><p class="fx-note">자동 인계 운영 기록입니다. 인수 확인·반환 보고·과거 반환 연결은 공식 C4 승인이 아닙니다. 현재 담당과 실제 착수 집계는 별도입니다.</p>'+grid(handoff.머리,handoffRows)+'</section>':'';
     const stageRows=new Map((source.줄||[]).map(r=>[r[0],r]));
     // Sparse records preserve every meaningful observation without manufacturing empty cells.
     function records(title,headers,rows,note='',limit=Infinity){
@@ -141,9 +144,9 @@
     if(stage||worker){
       body='<div class="fx-section-head"><h2>'+escape(stage?stage+' '+(stages.get(stage)||'공정'):worker)+' 상세</h2>'+link('','','공정 현황으로')+'</div>';
       const card=stages.has(stage)?stageCard(stage):'';
-      const content=(card?'<div class="fx-stage-focus">'+card+'</div>':'')+workerPanel()+firstDetails()+directDetails()+centralDetails()+bundleDetails();
+      const content=(card?'<div class="fx-stage-focus">'+card+'</div>':'')+workerPanel()+firstDetails()+directDetails()+centralDetails()+bundleDetails()+handoffPanel();
       body+=content||'<p class="fx-note">현재 표시할 수량 기록이 없습니다.</p>';
-    }else if(view==='workers')body=workerPanel()+firstDetails()+directDetails()+centralDetails();
+    }else if(view==='workers')body=workerPanel()+handoffPanel()+firstDetails()+directDetails()+centralDetails();
     else if(view==='hour')body=firstDetails()+directDetails()+centralDetails();
     else if(view==='stock'){
       body=board;
@@ -151,7 +154,7 @@
         const t=tables.get(title);
         if(t)body+=records(title==='집계 범위와 미확인'?'집계 범위':title,t.머리,t.줄);
       }
-    }else body=board+workerPanel()+records('최근 인수·제작',firstHeaders,firstRows,recordNote,6)+records('최근 실제 반환',directHeaders,directRows,recordNote,compact?3:6)+centralDetails();
+    }else body=board+handoffPanel()+workerPanel()+records('최근 인수·제작',firstHeaders,firstRows,recordNote,6)+records('최근 실제 반환',directHeaders,directRows,recordNote,compact?3:6)+centralDetails();
     return '<section class="fx-dashboard fx-verified'+(compact?' is-compact':'')+'">'+header+tabs+body+'</section>';
   }
   function render(b, array, params, stamp, compact=false) {
