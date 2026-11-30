@@ -4,8 +4,10 @@
 const local=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 const api=local?'/functions/v1/item-judge':'https://cvlrphtupjmaefahodgz.supabase.co/functions/v1/item-judge';
 const requestedRound=new URLSearchParams(location.search).get('round');
-const reviewRound=requestedRound==='3'?3:requestedRound==='2'?2:1;
-if(reviewRound>1){document.getElementById('rp-title').textContent=reviewRound+'차 수정 검토';document.title=reviewRound+'차 수정 검토 · 델타스킬 관리자';}
+const reviewRound=requestedRound==='1'?1:requestedRound==='2'?2:3;
+const roundClosed=reviewRound<3;
+const roundTitle=reviewRound+(roundClosed?'차 판정 기록 · 마감':'차 수정 검토');
+document.getElementById('rp-title').textContent=roundTitle;document.title=roundTitle+' · 델타스킬 관리자';
 document.querySelectorAll('[data-round]').forEach(a=>{if(Number(a.dataset.round)===reviewRound)a.setAttribute('aria-current','page');});
 const choices={usable:'통과',revise:'수정'};
 const labels={...choices,problem:'수정'};
@@ -13,7 +15,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const list=document.getElementById('rp-list'), detail=document.getElementById('rp-detail');
 const status=document.getElementById('rp-status'), listStatus=document.getElementById('rp-list-status');
 const refresh=document.getElementById('rp-refresh'),filter=document.getElementById('rp-filter');
-filter.value=reviewRound===2?'pending':'all';
+filter.value=roundClosed?'all':'pending';
 const drafts=new Map();let versions=[],current=null,loading=0,saving=false,listLoading=false;
 const binding=v=>JSON.stringify([v.version_id,v.version_sha,v.original_sha]);
 const bound=(a,b)=>a.version_id===b.version_id&&a.version_sha===b.version_sha&&a.original_sha===b.original_sha;
@@ -64,15 +66,11 @@ function setSaving(value){saving=value;refresh.disabled=value||listLoading;filte
 function updateQueueStatus(){
  const shown=visibleVersions();
  listStatus.textContent=filter.value==='pending'?'현재 수신분 미판정 '+shown.length.toLocaleString('ko-KR')+'개'+(!shown.length?' · 추가 수신 대기':''):shown.length?'수정 완료 판본 '+shown.length.toLocaleString('ko-KR')+'개':'아직 완료된 수정본이 없습니다.';
+ if(reviewRound===3&&!versions.length){loading++;current=null;listStatus.textContent='3차 수정본 수신 대기';detail.innerHTML='<div class="rp-empty" data-round-waiting="3"><h2>3차 판정이 열렸습니다.</h2><p>오늘 수정사항을 반영한 3차용 확정 목록을 기다리고 있습니다. 이전 1,800문항은 재수정 중으로 표시하지 않습니다.</p></div>';return;}
  if(!shown.length){loading++;current=null;detail.innerHTML='<div class="rp-empty" data-queue-empty><h2>'+(filter.value==='pending'?'현재 수신분에 미판정 항목이 없습니다.':'이 목록에 표시할 수정본이 없습니다.')+'</h2><p>이후 도착한 수정본은 새로고침해 확인할 수 있습니다. 전체 공급 자료의 수신 완료를 뜻하지 않습니다.</p></div>';}
  else if(detail.querySelector('[data-queue-empty],[data-round-waiting]'))detail.innerHTML='<p class="rp-empty">왼쪽 목록에서 비교할 수정본을 선택하세요.</p>';
 }
 async function loadList(){
- if(reviewRound===3){
-  versions=[];current=null;loading++;renderList();refresh.disabled=true;filter.disabled=true;
-  document.getElementById('rp-holds').hidden=true;listStatus.textContent='3차 수정 검토 공개 대기';
-  detail.innerHTML='<div class="rp-empty" data-round-waiting="3"><h2>3차 수정 검토 공개 대기</h2><p>아직 열리지 않은 검토 차수입니다. 전체 2차 자료의 수신과 미판정 검토를 확인한 뒤 연결합니다.</p></div>';return;
- }
  if(saving||listLoading)return;listLoading=true;refresh.disabled=true;listStatus.textContent='목록을 불러오고 있습니다.';
  try{
   const limit=200,maxTotal=100000,rows=[],seen=new Set();
@@ -128,10 +126,11 @@ function publicationMarkup(item){
 function savedMarkup(verdict){return '<section class="rp-saved"><h3>이 수정본의 저장된 판정 '+badge(verdict)+'</h3><p>'+esc(verdict ? (verdict.reason||'사유 입력 없음') : '아직 저장된 판정이 없습니다.')+'</p>'+(verdict?.created_at?'<small>'+esc(date(verdict.created_at))+'</small>':'')+'</section>';}
 function showItem(item){
  const key=binding(item),draft=drafts.get(key)||{decision:'',reason:'',client_id:null,fingerprint:null};drafts.set(key,draft);
- detail.innerHTML='<div class="rp-item-head"><div><h2>'+esc(item.title||'수정 완료 문항')+'</h2><p>'+esc(item.version_label||'수정본')+' · 판정 대상: 수정판</p></div>'+badge(item.verdict)+'</div>'+notesMarkup(item.review_notes)+publicationMarkup(item)+'<div class="rp-papers">'+paper('원문','수정 전 판본','original')+paper('수정본',(item.version_label||'현재 수정 판본')+' · 판정 대상','revised')+'</div><div id="rp-saved">'+savedMarkup(item.verdict)+'</div>'+deliveryMarkup(item.delivery)+'<form class="rp-form" id="rp-form"><h3>이 수정본 판정</h3><p class="rp-target-note">선택한 판본에 대한 판정입니다. 새 후보의 수정 요청은 다른 승인판을 철회하지 않습니다.</p><fieldset><legend>판정 선택</legend><div class="rp-options">'+Object.entries(choices).map(([value,label])=>'<label><input type="radio" name="decision" value="'+value+'"'+(draft.decision===value?' checked':'')+' required>'+esc(label)+'</label>').join('')+'</div><label class="rp-reason-label" for="rp-reason">수정 내용 <small>수정할 내용을 적어 주세요</small></label><textarea id="rp-reason" name="reason" rows="4" maxlength="4000" required>'+esc(draft.reason)+'</textarea></fieldset><div class="rp-form-foot"><p>통과를 선택하면 저장 후 다음 문항으로 이동합니다. 수정은 내용을 적고 저장하세요.</p><button type="submit" class="rp-submit">수정 저장</button></div><p class="rp-form-message" id="rp-form-message" role="status" aria-live="polite"></p></form>';
+ detail.innerHTML='<div class="rp-item-head"><div><h2>'+esc(item.title||'수정 완료 문항')+'</h2><p>'+esc(item.version_label||'수정본')+' · 판정 대상: 수정판</p></div>'+badge(item.verdict)+'</div><div class="rp-papers">'+paper('원문','수정 전 판본','original')+paper('수정본',(item.version_label||'현재 수정 판본')+' · 판정 대상','revised')+'</div><form class="rp-form" id="rp-form"><h3>이 수정본 판정</h3><fieldset><legend>판정 선택</legend><div class="rp-options">'+Object.entries(choices).map(([value,label])=>'<label><input type="radio" name="decision" value="'+value+'"'+(draft.decision===value?' checked':'')+' required>'+esc(label)+'</label>').join('')+'</div><label class="rp-reason-label" for="rp-reason">수정 내용 <small>수정할 내용을 적어 주세요</small></label><textarea id="rp-reason" name="reason" rows="4" maxlength="4000" required>'+esc(draft.reason)+'</textarea></fieldset><div class="rp-form-foot"><p>통과를 선택하면 저장 후 다음 문항으로 이동합니다. 수정은 내용을 적고 저장하세요.</p><button type="submit" class="rp-submit">수정 저장</button></div><p class="rp-form-message" id="rp-form-message" role="status" aria-live="polite"></p></form><details class="rp-review-meta"><summary>판정 기록·판본·서비스 연결 정보</summary><div id="rp-saved">'+savedMarkup(item.verdict)+'</div>'+notesMarkup(item.review_notes)+publicationMarkup(item)+deliveryMarkup(item.delivery)+'</details>';
  const originalAnswerReady=fill(detail.querySelector('[data-paper=original]'),item.original),revisedAnswerReady=fill(detail.querySelector('[data-paper=revised]'),item.revised);
  const answerReady=originalAnswerReady&&revisedAnswerReady;
  const form=document.getElementById('rp-form');
+ if(roundClosed){form.replaceWith(Object.assign(document.createElement('p'),{className:'rp-empty',textContent:reviewRound+'차 판정은 마감되었습니다. 기존 기록만 열람할 수 있습니다.'}));return;}
  form.dataset.answerReady=String(answerReady);
  if(!answerReady){form.querySelector('fieldset').disabled=true;form.querySelector('[type=submit]').disabled=true;document.getElementById('rp-form-message').textContent='정답 표시 형식을 확인해야 판정을 제출할 수 있습니다.';}
  const capture=()=>{
@@ -145,7 +144,7 @@ function showItem(item){
  form.addEventListener('change',capture);
  form.addEventListener('click',event=>{if(event.target.matches('[name=decision][value=usable]')&&!saving){capture();form.requestSubmit();}});
  form.onsubmit=async event=>{
-  event.preventDefault();if(saving)return;capture();const msg=document.getElementById('rp-form-message');
+  event.preventDefault();if(saving||roundClosed)return;capture();const msg=document.getElementById('rp-form-message');
   if(!answerReady){msg.textContent='정답 표시 형식을 확인해야 판정을 제출할 수 있습니다.';return;}
   if(listLoading){msg.textContent='목록을 확인하고 있습니다. 확인이 끝난 뒤 저장해 주세요.';return;}
   if(!Object.hasOwn(choices,draft.decision)){msg.textContent='판정을 하나 선택해 주세요.';return;}
@@ -187,6 +186,6 @@ async function select(row){
 }
 filter.onchange=()=>{if(saving)return;loading++;current=null;renderList();updateQueueStatus();};
 refresh.onclick=loadList;
-addEventListener('focus',()=>{if(reviewRound===2&&filter.value==='pending'&&!saving&&!listLoading&&!visibleVersions().length)void loadList();});
+addEventListener('focus',()=>{if(reviewRound===3&&filter.value==='pending'&&!saving&&!listLoading&&!visibleVersions().length)void loadList();});
 loadList();
 })();
