@@ -1801,7 +1801,7 @@
     }
   });
   for (const eventName of ['click', 'change']) document.addEventListener(eventName, e => {
-    const el = e.target.closest?.('[data-ps-source],[data-ps-types],[data-ps-unit],[data-ps-type],[data-ps-all]');
+    const el = e.target.closest?.('[data-ps-source],[data-ps-types],[data-ps-unit],[data-ps-type],[data-ps-all],[data-ps-format]');
     if (!el || pending || (eventName === 'click') !== (el.tagName === 'BUTTON')) return;
     if (window.DSPrintScope?.change(el)) { clearTrial(); note = {kind:'',text:''}; rerender(); }
   });
