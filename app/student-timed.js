@@ -418,6 +418,17 @@ async function openReceived(row,delivery){
  active=null;remote=null;quote=null;req=null;selection=[];remoteStatus='';notice='';seq++;
  tab.click();
 }
+// A server-selected guest set has no predownloaded catalog. Validate its bounded,
+// exact-version references and requested scope before storing the signed ticket.
+function validGuestTimedQuestion(q,requested){
+ if(!q||typeof q!=='object'||typeof q.id!=='string'||!q.id||q.id.length>220||typeof q.version!=='string'||!q.version||q.version.length>160||q.answerType!=='choice'||typeof q.questionHTML!=='string'||!q.questionHTML.trim()||q.subject!==requested.subject)return false;
+ if(['answer','solution','solutionHTML','solutionFrame','gradedResponses','correctAnswer','answerIndex','answerKey','explanation','correct'].some(k=>k in q))return false;
+ if(requested.bookId&&q.bookId!==requested.bookId&&!q.bookIds?.includes(requested.bookId))return false;
+ if(requested.unitIds?.length&&!requested.unitIds.includes(q.unitId)&&!requested.unitIds.includes(q.subunitId)&&!q.unitIds?.some(v=>requested.unitIds.includes(v)))return false;
+ if(requested.typeIds?.length&&!requested.typeIds.includes(q.typeId)&&!q.typeIds?.some(v=>requested.typeIds.includes(v)))return false;
+ if(requested.stage&&String(q.stage??q.level??q.difficulty)!==requested.stage)return false;
+ return true;
+}
 function cleanRemote(r){
  return (r.questions||[]).filter(q=>typeof q.id==='string'&&!byId.has(q.id)&&typeof q.version==='string'&&q.id.length<220).map(q=>({...q,level:q.stage??q.level??(Number.isInteger(q.difficulty)?q.difficulty:null)}));
 }
@@ -426,15 +437,15 @@ async function loadCatalog(){
  try{
  const requested=member?criteria():guestCriteria();
  if(!member&&!guestWorkbook()?.catalog)throw Error('unavailable');
- const compact=member&&!receivedSource&&typeof service().timedCatalog==='function';
- const r=await (compact?service().timedCatalog(requested):member?service().catalog(requested):guestWorkbook().catalog(requested));if(own!==seq||signed()!==member)return;
+ const compact=member&&!receivedSource&&typeof service().timedCatalog==='function',guestCompact=!member&&Boolean(guestWorkbook());
+ const r=await (compact?service().timedCatalog(requested):member?service().catalog(requested):guestWorkbook().catalog({...requested,summaryOnly:true}));if(own!==seq||signed()!==member)return;
  let rows=member?cleanRemote(r).filter(q=>q.sourceKind===requested.sourceKind&&q.subject===requested.subject&&(!requested.bookId||(q.bookId===requested.bookId||q.bookIds?.includes(requested.bookId)))&&(!requested.unitIds.length||requested.unitIds.includes(q.unitId)||requested.unitIds.includes(q.subunitId)||q.unitIds?.some(v=>requested.unitIds.includes(v)))&&(!requested.typeIds.length||requested.typeIds.includes(q.typeId)||q.typeIds?.some(v=>requested.typeIds.includes(v)))):
  (r.questions||[]).map(q=>({...q,level:q.stage??q.level??q.difficulty}));
  const source=receivedSource;
- if(compact){const counts=new Map(r.inventory.map(v=>[JSON.stringify([v.bookId,v.unitId]),v.count]));subjectInventory.set(requested.subject,{counts,at:Date.now()});}
+ if(compact||guestCompact){const counts=new Map(r.inventory.map(v=>[JSON.stringify([v.bookId,v.unitId]),v.count]));subjectInventory.set(requested.subject,{counts,at:Date.now()});}
  else if(!source&&!requested.bookId&&!requested.unitIds.length&&!requested.typeIds.length)rememberInventory(requested.subject,rows);
  if(source){const pins=await Promise.all(rows.map(q=>questionPin(q.id,q.version)));if(own!==seq||!signed()||source!==receivedSource)return;rows=rows.filter((q,i)=>source.pins.has(pins[i]));}
- remote={rows,catalogVersion:r.catalogVersion,...(compact?{compact:true,totalCount:r.totalCount,levelCounts:r.levelCounts}: {})};for(const q of rows)catalogById.set(q.id,q);remoteStatus='';
+ remote={rows,catalogVersion:r.catalogVersion,...(compact||guestCompact?{compact:true,totalCount:r.totalCount,levelCounts:r.levelCounts}: {})};for(const q of rows)catalogById.set(q.id,q);remoteStatus='';
  }catch(e){if(own===seq)remoteStatus=(e.code==='rate_limited'?'문항 목록 요청이 많아요. 잠시 뒤 다시 확인해 주세요.':'문항 자료를 불러오지 못했어요. 다시 확인해 주세요.');}
  finally{if(own===seq)paint();}
 }
@@ -737,11 +748,11 @@ async function action(command){if(busy)return;const sessionEpoch=epoch;notice=''
    const finishWait=window.DSWaitStatus?.begin('문항을 만들고 있습니다');
    busy=true;paint();const slow=setTimeout(()=>{if(epoch===sessionEpoch&&busy){notice='문항을 만들고 있습니다';paint();}},1000);
    try{
-    const ids=candidates().map(q=>q.id);for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
-    const result=await guestWorkbook().draw({...guestCriteria(),count,questionIds:ids.slice(0,count)});
-    if(epoch!==sessionEpoch)return;
+    const requested={...guestCriteria(),...(level?{stage:String(level)}:{})},selectionSeq=seq;
+    const result=await guestWorkbook().draw({...requested,count});
+    if(epoch!==sessionEpoch||selectionSeq!==seq||signed())return;
     const qs=result.questions;
-    if(typeof result.ticket!=='string'||!Array.isArray(qs)||qs.length!==count||new Set(qs.map(q=>q.id)).size!==count||qs.some(q=>!ids.includes(q.id)||!catalogById.has(q.id)||catalogById.get(q.id).version!==q.version||['answer','solution','solutionHTML','solutionFrame','gradedResponses','correctAnswer','answerIndex','answerKey','explanation','correct'].some(k=>k in q)||typeof q.questionHTML!=='string'||!q.questionHTML.trim()||!['choice','integer'].includes(q.answerType)))throw Error('invalid_questions');
+    if(typeof result.ticket!=='string'||!result.ticket||!Array.isArray(qs)||qs.length!==count||new Set(qs.map(q=>q?.id)).size!==count||qs.some(q=>!validGuestTimedQuestion(q,requested)))throw Error('invalid_questions');
     const publicQuestions=qs.map(q=>({...q,format:'sandbox-html'}));
     const set={kind:'fixed',grade,guestWorkbook:true,publicTicket:result.ticket,publicQuestions,questionIds:qs.map(q=>q.id),startedAt:Date.now(),durationSeconds:minutes*60,status:'running',responses:{},trialVersion:3,trialId:nextRequest(),selection:{subject:currentSubject,book,unit,count},logoutMarker:logoutMarker()};
     sessionStorage.setItem(fixedKey(grade),JSON.stringify(set));for(const g of [1,2,3,4])if(g!==grade)sessionStorage.removeItem(fixedKey(g));
