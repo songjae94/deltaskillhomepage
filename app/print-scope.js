@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const state = { mode:'random', book:'', units:[], typeMode:'mixed', types:[], subject:'',accessMode:'point' };
+  const state = { mode:'random', book:'', units:[], typeMode:'mixed', types:[], subject:'',accessMode:'point',formats:['choice'] };
   let availability = null, checking = false, checkKey = '', guard = null;
   let deferAccess = false;
   let publicContext = false;
@@ -111,13 +111,14 @@
   const publicCriteria = context => {
     const scope = request();
     return {purpose:'print',subject:context.subject, ...(scope.book_id?{bookId:scope.book_id}:{}),
-      unitIds:scope.subunit_ids, typeIds:scope.type_ids,
+      unitIds:scope.subunit_ids, typeIds:scope.type_ids, formats:[...state.formats],
       ...(context.stage?{stage:context.stage}:{}),...(context.difficulty?{difficulty:context.difficulty}:{})};
   };
   function invalidate() { availability = null; checkKey = ''; guard?.abort(); guard = null; checking = false; }
   async function check(host, context) {
+    if (publicContext && !state.formats.length) return;
     if (!active() || (state.mode === 'book' && !book()) || (state.typeMode === 'specific' && !state.types.length)) return;
-    const criteria = {...request(),...context}, key = JSON.stringify(criteria);
+    const criteria = {...request(),...context,...(publicContext?{formats:state.formats}:{})}, key = JSON.stringify(criteria);
     const publicAPI = publicContext ? window.DSGuestWorkbook : null;
     if (key === checkKey || (!publicAPI && (!host?.scope?.menu || !host.signedIn()))) return;
     guard?.abort(); guard = new AbortController(); const own = guard, timer = setTimeout(() => own.abort(),12000); checkKey = key; checking = true; availability = null;
@@ -135,6 +136,7 @@
   }
   function status(host) {
     if (!active()) return {ready:true,count:null,reason:''};
+    if (publicContext && !state.formats.length) return {ready:false,count:0,reason:'문항 형식을 하나 이상 골라 주세요.'};
     if (state.mode === 'book' && !book()) return {ready:false,count:0,reason:'연계할 교재를 골라 주세요.'};
     if (state.typeMode === 'specific' && !state.types.length) return {ready:false,count:0,reason:'구성할 유형을 골라 주세요.'};
     if (!publicContext && awaitingSupply(state.subject)) return {ready:false,count:0,reason:'이 과목의 프린트 문항을 준비하고 있습니다.'};
@@ -167,6 +169,7 @@
       `<option value="${esc(id(b))}"${state.mode === 'book' && id(b) === state.book ? ' selected' : ''}>${esc(name(b))}</option>`
     ).join('');
     let html = `<section class="ps-scope" aria-label="프린트 범위"><label>연계 교재 (선택)<select data-ps-source${disabled}><option value=""${state.mode === 'random' ? ' selected' : ''}>교재 없이 구성</option>${choices}${basic}</select></label>`;
+    if (publicContext) html+=`<fieldset><legend>문항 형식 <small>여러 개 선택 가능</small></legend><div class="ps-picks">${[['choice','객관식'],['short','단답형'],['written','서술형']].map(([value,label])=>`<label><input type="checkbox" data-ps-format="${value}"${state.formats.includes(value)?' checked':''}${disabled}><span>${label}</span></label>`).join('')}</div></fieldset>`;
     if (state.mode !== 'basic') {
       html+=`<fieldset><legend>세부단원 <small>여러 개 선택 가능</small></legend><label class="ps-all"><input type="checkbox" data-ps-all${!state.units.length?' checked':''}${disabled}>전체 범위</label><div class="ps-picks">${units().map(u=>`<label><input type="checkbox" data-ps-unit="${esc(id(u))}"${state.units.includes(id(u))?' checked':''}${disabled}><span>${esc(name(u))}</span></label>`).join('')}</div></fieldset>`;
       html+=`<fieldset><legend>유형 구성</legend><div class="ps-mode">${(types().length ? ['mixed','specific'] : ['mixed']).map(m=>`<button type="button" data-ps-types="${m}" aria-pressed="${state.typeMode===m}"${disabled}>${m==='mixed'?'유형 섞기':'특정 유형'}</button>`).join('')}</div>${state.typeMode==='specific'?`<div class="ps-picks">${types().map(t=>`<label><input type="checkbox" data-ps-type="${esc(id(t))}"${state.types.includes(id(t))?' checked':''}${disabled}><span>${esc(name(t))}</span></label>`).join('')}</div>`:''}</fieldset>`;
@@ -198,6 +201,7 @@
       state.types = [];
       state.typeMode = 'mixed';
     }
+    else if(target.hasAttribute('data-ps-format')) {const key=target.dataset.psFormat;if(!['choice','short','written'].includes(key))return false;state.formats=target.checked?[...new Set([...state.formats,key])]:state.formats.filter(x=>x!==key);}
     else if(target.hasAttribute('data-ps-all')) {state.units=[];state.types=[];}
     else if(target.hasAttribute('data-ps-unit')) {const key=target.dataset.psUnit;if(target.checked&&!units().some(u=>id(u)===key))return false;state.units=target.checked?[...new Set([...state.units,key])]:state.units.filter(x=>x!==key);state.types=state.types.filter(x=>types().some(t=>id(t)===x));}
     else if(target.hasAttribute('data-ps-types')) state.typeMode=target.dataset.psTypes;
@@ -208,6 +212,7 @@
   function restore(saved) {
     if (!saved || !['random','basic','book'].includes(saved.mode) || typeof saved.subject !== 'string') return;
     deferAccess = true;
+    state.formats = Array.isArray(saved.formats) ? ['choice','short','written'].filter(x=>saved.formats.includes(x)) : ['choice'];
     state.subject = saved.subject;
     state.mode = saved.mode;
     state.book = state.mode === 'book' && catalogBooks().some(b=>id(b)===saved.book) ? saved.book : '';

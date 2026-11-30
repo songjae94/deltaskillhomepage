@@ -1122,7 +1122,7 @@
       try {
         const data=await workbook().draw({...criteria,count:wanted,includeSolutions});
         if(!alive())return null;
-        if(data.questions?.length!==wanted || data.questions.some(q=>q.subject!==criteria.subject || criteria.bookId&&q.bookId!==criteria.bookId || criteria.unitIds.length&&!criteria.unitIds.some(id=>(q.unitIds||[q.unitId]).includes(id))))throw Error('source_changed');
+        if(data.questions?.length!==wanted || data.questions.some(q=>!criteria.formats.includes(q.answerFormat||(q.answerType==='choice'?'choice':q.answerType==='integer'?'short':q.answerType))||q.subject!==criteria.subject || criteria.bookId&&q.bookId!==criteria.bookId || criteria.unitIds.length&&!criteria.unitIds.some(id=>(q.unitIds||[q.unitId]).includes(id))))throw Error('source_changed');
         const result=publicResult(data.questions,data.ticket,labels);result.previewStarted=started;result.title=draftTitle||`${labels.unit} ${studentSurface()?'모의시험지':'수업 프린트'}`;
         if(includeSolutions&&data.questions.every(q=>typeof q.solutionHTML==='string'))setPublicSolutions(result,data.questions);
         return result;
@@ -1200,7 +1200,12 @@
       if(!Number.isInteger(row.answer)||row.answer<0||row.answer>4)throw Error('answer_format');
       return String(row.answer+1);
     }
-    if(!Number.isSafeInteger(row.answer))throw Error('answer_format');
+    if(['short','written'].includes(row.answerType)){
+      if(typeof row.answer==='string'&&row.answer.trim()&&row.answer.length<=4000)return row.answer;
+      if(typeof row.answer==='number'&&Number.isFinite(row.answer))return String(row.answer);
+      throw Error('answer_format');
+    }
+    if(row.answerType!=='integer'||!Number.isSafeInteger(row.answer))throw Error('answer_format');
     return String(row.answer);
   }
   function setPublicSolutions(target,rows) {

@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const src=fs.readFileSync(path.join(__dirname,'../../app/draw-teacher-v59.js'),'utf8');
+const start=src.indexOf('  function publicAnswer('),end=src.indexOf('  function setPublicSolutions(',start);
+const c={};vm.createContext(c);vm.runInContext(src.slice(start,end),c);
+assert.equal(c.publicAnswer({answerType:'choice',answer:0}),'1');
+assert.equal(c.publicAnswer({answerType:'integer',answer:42}),'42');
+assert.equal(c.publicAnswer({answerType:'short',answer:'$\\frac{1}{2}$'}),'$\\frac{1}{2}$');
+assert.equal(c.publicAnswer({answerType:'written',answer:'해설 참조'}),'해설 참조');
+for(const row of [{answerType:'choice',answer:5},{answerType:'unknown',answer:1},{answerType:'short',answer:{}},{answerType:'written',answer:''},{answerType:'short',answer:Infinity},{answerType:'written',answer:'x'.repeat(4001)}])assert.throws(()=>c.publicAnswer(row),/answer_format/);
+console.log('print answer format boundary PASS');
