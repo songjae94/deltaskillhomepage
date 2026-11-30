@@ -286,7 +286,10 @@ async function prod(background = false) {
   const overview = tables.find(t => t['제목']==='자동 집계 요약');
   const coverage = new Map((tables.find(t => t['제목']==='공정별 문항 처리 집계')?.['줄'] || []).map(r => [r[0],r]));
   const nextStamp = JSON.stringify([p.sha || p.at, d.assign?.sha || d.assign?.at, location.hash, Date.now()-Date.parse(b['기준시각'])>1200000]);
-  sync.textContent = '장부 조회 ' + stamp(Date.now()) + ' · 1분마다 자동 갱신';
+  const health = d.automation || {};
+  const states = {watching:'변경 감시 중',processing:'새 기록 집계 중',source_changing:'원자료 변경 중 · 자동 재시도',rate_limited:'자료 조회 제한 · 자동 재시도',retrying:'집계 지연 · 자동 재시도',unknown:'자동화 상태 확인 불가'};
+  sync.textContent = (states[health.status] || states.unknown) + ' · 화면 조회 ' + stamp(Date.now()) +
+    (health.lastChecked ? ' · 자동 확인 ' + stamp(health.lastChecked) : '') + ' · 1분마다 자동 갱신';
   if (background && prodStamp === nextStamp) return;
   const scrollAt = window.scrollY;
   const opened = background ? [...main.querySelectorAll('details[open]')].map(e => e.querySelector('summary')?.textContent) : [];

@@ -35,7 +35,7 @@ test('six-stage line precedes a separate C9 branch without overall completion ra
 test('unknown stays unknown, confirmed zero stays zero, owner rows stay rows', () => {
   const html=draw();
   assert(html.includes('<dd>미기록</dd>'));
-  assert(html.includes('<dd>0<small> 문항</small></dd>'));
+  assert(html.includes('<strong>0</strong><small>문항 · 기록된 수량만</small>'));
   assert(html.includes('<span>현재 담당 연결</span><b>3행</b>'));
   assert(!html.includes('3명'));
   assert(html.includes('수량 미기록'));
@@ -136,4 +136,74 @@ test('new table absent preserves existing overview, and first-worker values are 
   const html=draw(b);
   assert(!html.includes('<img'));
   assert(html.includes('&lt;img'));
+});
+
+const workerRow=(html,name)=>[...html.matchAll(/<tr>(.*?)<\/tr>/gs)].find(m=>m[1].includes('>'+name+'</a>'))?.[1];
+test('worker evidence remains visible without owner totals and never adds overlapping records',()=>{
+  const b=withFirst();
+  b.표.at(-1).줄.push([at,'작업자 나','제작확인',10,2,'C3','별도 제작 기록']);
+  b.표[1].줄.push([at,'작업자 나','C4','실제 반환',10,8,2,'직접 반환 기록']);
+  const row=workerRow(draw(b),'작업자 나');
+  for(const text of ['상태 미기록','현재 공정 미기록','인수·제작','직접 반환','제작확인','실제 반환','작업 문항 10','정상 8','보완 2','보류 2'])assert(row.includes(text));
+  assert.equal((row.match(/작업 문항 10/g)||[]).length,2);
+  assert(!row.includes('작업 문항 20'));
+  assert(row.includes('<td>미기록</td>'));
+});
+test('worker latest evidence selects each source independently and retains explicit zeros',()=>{
+  const b=withFirst();
+  b.표[1].줄.push(['2025-01-01T00:00:00Z','승열GPT','C2','과거 반환',999,999,999,'과거']);
+  b.표[1].줄.push([at,'승열GPT','C2','최신 반환',0,0,null,'최신']);
+  const row=workerRow(draw(b),'승열GPT');
+  assert(row.includes('시각 미기록'));
+  assert(row.includes('최신 반환'));
+  assert(!row.includes('과거 반환'));
+  assert(row.includes('작업 문항 0 · 정상 0 · 보완 미기록'));
+  assert(row.includes('작업 문항 0 · 정상 미기록 · 보류 미기록'));
+});
+test('stage cards distinguish registered rows, question subtotal and collection gaps',()=>{
+  const b=fixture();
+  b.표[0].줄.find(r=>r[0]==='C3')[3]=25;
+  b.표[0].줄=b.표[0].줄.filter(r=>r[0]!=='C2');
+  b.표[0].줄.find(r=>r[0]==='C9')[8]='미수집';
+  const html=draw(b);
+  const card=id=>html.match(new RegExp('aria-label="'+id+' [^"]+ 상세">(.*?)</a>','s'))?.[1];
+  assert(card('C3').includes('<span>확인 문항 소계</span><strong>25</strong>'));
+  assert(card('C3').includes('<dt>등록 관리행</dt><dd>12<small> 원장 행</small>'));
+  assert(card('C3').includes('원장 수량 미기록'));
+  assert(card('C2').includes('미수집 · 공정 원자료'));
+  assert(card('C9').includes('미수집 · 공정 원자료'));
+  assert(!card('C2').includes('<strong>0</strong>'));
+});
+test('stage worker rows include direct-only workers and scoped evidence stays filtered',()=>{
+  const b=withFirst();
+  b.표[1].줄.push([at,'직접 담당','C4','C4 반환',0,null,0,'근거']);
+  assert(workerRow(draw(b,'s=C4'),'직접 담당').includes('C4 반환'));
+  const filtered=workerRow(draw(b,'s=C3'),'작업자 가');
+  assert(filtered.includes('직접검토'));
+  assert(!draw(b,'s=C3').includes('C4 반환'));
+  assert(!workerRow(draw(b,'s=C4'),'직접 담당').includes('C2 착수'));
+});
+test('latest worker text and time use escaped display values',()=>{
+  const b=withFirst();b.표.at(-1).줄[0][2]='<script>unsafe</script>';
+  const html=draw(b);
+  assert(!html.includes('<script>'));
+  assert(workerRow(html,'승열dot').includes('&lt;script&gt;unsafe&lt;/script&gt;'));
+});
+
+test('C2 separately shows latest explicit production report without summing history or replacing missing ledger totals',()=>{
+  const b=withFirst();
+  b.표[0].줄.find(r=>r[0]==='C2')[8]='미수집';
+  b.표.at(-1).줄.push(['2025-01-01T00:00:00Z','승열dot','제작 보고',20,0,'C3','과거 보고']);
+  b.표.at(-1).줄.push([at,'승열dot','제작 보고',19,1,'C3','최신 보고']);
+  const html=draw(b);
+  const card=html.match(/aria-label="C2 [^"]+ 상세">(.*?)<\/a>/s)[1];
+  assert(card.includes('최근 제작 보고 19문항 / 보류 1문항'));
+  assert(card.includes(at));
+  assert(card.includes('최신 1회 보고 · 누적합 아님'));
+  assert(card.includes('미수집 · 공정 원자료'));
+  assert(card.includes('<span>확인 문항 소계</span><strong>미기록</strong>'));
+  assert(!card.includes('39문항'));
+  assert(!draw(b,'s=C3').includes('최근 제작 보고'));
+  const worker=draw(b,'w='+encodeURIComponent('승열GPT'));
+  assert(!worker.includes('19문항'));
 });

@@ -87,20 +87,33 @@
     const stageRows=new Map((source.줄||[]).map(r=>[r[0],r]));
     const line=['C1','C2','C3','C4','등재','C5'];
     const stageCard=id=>{
-      const r=stageRows.get(id)||[id,'등록단위 미기록',null,null,null,null,'처리단위 미기록',null];
-      return '<a class="fx-station'+(id==='C5'?' is-final':id==='C9'?' is-return':'')+'" href="'+escape(url('s',id))+'" aria-label="'+escape(id+' '+stages.get(id)+' 상세')+'"><div class="fx-station-title"><span>'+escape(id)+'</span><h3>'+escape(stages.get(id)||id)+'</h3></div><div class="fx-station-quantity"><span>등록</span><strong>'+fmt(r[2])+'</strong><small>'+escape(r[1])+'</small></div><dl class="fx-station-values"><div><dt>확인 문항 소계</dt><dd>'+fmt(r[3])+(numeric(r[3])?'<small> 문항</small>':'')+'</dd></div><div class="fx-confirmed"><dt>확인 처리</dt><dd>'+fmt(r[5])+'</dd></div><div class="fx-missing"><dt>수량 미기록</dt><dd>'+fmt(r[4])+(numeric(r[4])?'<small> 행</small>':'')+'</dd></div></dl><p class="fx-station-basis">'+escape(r[6])+'</p><footer><span>현재 담당 연결</span><b>'+fmt(r[7])+(numeric(r[7])?'행':'')+'</b></footer></a>';
+      const recorded=stageRows.get(id);
+      const r=recorded||[id,'등록단위 미기록',null,null,null,null,'처리단위 미기록',null];
+      const uncollected=!recorded||[r[1],r[3],r[6],r[8]].some(v=>typeof v==='string'&&v.includes('미수집'));
+      const latestProduction=id==='C2'?sorted(firstRows.filter(row=>numeric(row[3])))[0]:null;
+      const productionReport=latestProduction?'<p class="fx-station-basis">최근 제작 보고 '+fmt(latestProduction[3])+'문항 / 보류 '+fmt(latestProduction[4])+'문항<br>'+escape(when(latestProduction[0]))+' · '+escape(latestProduction[1]||'작업자 미기록')+'<br>최신 1회 보고 · 누적합 아님</p>':'';
+      const missingReason=uncollected?'미수집 · 공정 원자료 수집 여부 확인 필요':!numeric(r[3])||!numeric(r[4])||r[4]>0?'원장 수량 미기록 · 문항 소계에 포함되지 않은 범위 있음':'원장 수량 기록 확인';
+      return '<a class="fx-station'+(id==='C5'?' is-final':id==='C9'?' is-return':'')+'" href="'+escape(url('s',id))+'" aria-label="'+escape(id+' '+stages.get(id)+' 상세')+'"><div class="fx-station-title"><span>'+escape(id)+'</span><h3>'+escape(stages.get(id)||id)+'</h3></div><div class="fx-station-quantity"><span>확인 문항 소계</span><strong>'+fmt(r[3])+'</strong><small>문항 · 기록된 수량만</small></div><dl class="fx-station-values"><div><dt>등록 관리행</dt><dd>'+fmt(r[2])+'<small> '+escape(r[1])+'</small></dd></div><div class="fx-confirmed"><dt>확인 처리</dt><dd>'+fmt(r[5])+'</dd></div><div class="fx-missing"><dt>수량 미기록</dt><dd>'+fmt(r[4])+(numeric(r[4])?'<small> 행</small>':'')+'</dd></div></dl><p class="fx-station-basis">'+escape(r[6])+'<br>'+escape(missingReason)+'</p>'+productionReport+'<footer><span>현재 담당 연결</span><b>'+fmt(r[7])+(numeric(r[7])?'행':'')+'</b></footer></a>';
     };
-    const board='<section class="fx-production-board" aria-labelledby="fx-flow-title"><div class="fx-section-head"><h2 id="fx-flow-title">공정별 현황</h2><span class="fx-caption">공정 칸에서 상세 확인</span></div><div class="fx-line" aria-label="C1부터 C5까지 생산 공정">'+line.map(stageCard).join('')+'</div><div class="fx-return-branch"><div><h3>반송 · 보완</h3><p>반송 기록은 이 분기에서 확인합니다.</p></div>'+stageCard('C9')+'</div><p class="fx-note">등록 단위와 처리 기준은 공정마다 다릅니다. 수량 미기록은 확인한 문항 소계의 누락 범위이며, 현재 담당 연결은 사람 수가 아닌 장부 행 수입니다.</p></section>';
+    const board='<section class="fx-production-board" aria-labelledby="fx-flow-title"><div class="fx-section-head"><h2 id="fx-flow-title">공정별 현황</h2><span class="fx-caption">공정 칸에서 상세 확인</span></div><div class="fx-line" aria-label="C1부터 C5까지 생산 공정">'+line.map(stageCard).join('')+'</div><div class="fx-return-branch"><div><h3>반송 · 보완</h3><p>반송 기록은 이 분기에서 확인합니다.</p></div>'+stageCard('C9')+'</div><p class="fx-note">등록 관리행은 문항수가 아닙니다. 확인 문항 소계는 수량이 기록된 범위만 포함합니다. 수량 미기록 행과 미수집 범위를 구분하며, 현재 담당 연결도 사람 수가 아닌 장부 행 수입니다.</p></section>';
     const selectedBundles=bundles.filter(r=>(!stage||r.공정===stage)&&(!worker||r.담당===worker));
     const workerNames=[...new Set([...workers.map(w=>w.작업자),...bundles.map(r=>r.담당),...(direct?.줄||[]).map(r=>r[1]),...(central?.줄||[]).map(r=>r[1]),...(first?.줄||[]).map(r=>r[1])])].filter(w=>w&&w!=='미기록').sort((a,b)=>a.localeCompare(b,'ko'));
+    function latestWorkerEvidence(name){
+      const records=[
+        ...firstRows.filter(r=>r[1]===name).map(r=>({at:r[0],source:'인수·제작',kind:r[2],work:r[3],normal:null,revise:r[4],hold:true})),
+        ...directRows.filter(r=>r[1]===name).map(r=>({at:r[0],source:'직접 반환',kind:r[3],work:r[4],normal:r[5],revise:r[6]})),
+      ];
+      // One latest observation per source; observations can overlap and are never summed.
+      return ['인수·제작','직접 반환'].map(source=>records.filter(r=>r.source===source).sort((a,b)=>(Number.isFinite(Date.parse(b.at))?Date.parse(b.at):-Infinity)-(Number.isFinite(Date.parse(a.at))?Date.parse(a.at):-Infinity))[0]).filter(Boolean).map(r=>'<div><small>'+escape(r.source)+' · '+escape(when(r.at))+'</small><br>'+escape(r.kind??'구분 미기록')+'<br>작업 문항 '+fmt(r.work)+' · 정상 '+fmt(r.normal)+' · '+(r.hold?'보류':'보완')+' '+fmt(r.revise)+'</div>').join('')||'<span class="fx-muted">최근 실적 미기록</span>';
+    }
     function workerPanel(names=workerNames){
       if(!names.length)return '<p class="fx-empty">현재 담당자가 연결되지 않았습니다. 상세 장부에서 담당 기록을 확인하세요.</p>';
-      return '<div class="fx-scroll fx-worker-scroll"><table class="fx-table fx-worker-table"><thead><tr><th scope="col">작업자</th><th scope="col">현재 기록 상태</th><th scope="col">연결 공정</th><th scope="col">담당 관리행</th><th scope="col">등록 문항</th><th scope="col">확인 처리 문항</th></tr></thead><tbody>'+names.map(name=>{
+      return '<div class="fx-scroll fx-worker-scroll"><table class="fx-table fx-worker-table"><thead><tr><th scope="col">작업자</th><th scope="col">현재 기록 상태</th><th scope="col">연결 공정</th><th scope="col">담당 관리행</th><th scope="col">담당 장부 문항</th><th scope="col">담당 장부 처리 문항</th><th scope="col">최근 실제 기록 · 합산 안 함</th></tr></thead><tbody>'+names.map(name=>{
         const w=workers.find(r=>r.작업자===name), owned=bundles.filter(r=>r.담당===name);
         const assigned=[...new Set(owned.map(r=>r.공정))].filter(id=>stages.has(id));
         const state=w?.상태||'상태 미기록';
         const firstEvidence=(first?.줄||[]).some(r=>r[1]===name);
-        return '<tr><th scope="row">'+link('w',name,name)+(firstEvidence?'<br><small class="fx-muted">인수·제작 기록 연결</small>':'')+'</th><td><span class="fx-state'+(state==='진행'?' is-running':state==='막힘'||state==='반송'?' is-blocked':'')+'">'+escape(state)+'</span></td><td>'+(assigned.length?assigned.map(id=>link('s',id,id)).join(' '):'<span class="fx-muted">현재 공정 미기록</span>')+'</td><td>'+fmt(w?.꾸러미??(owned.length?owned.length:null))+'</td><td>'+fmt(w?.문항)+'</td><td>'+fmt(w?.끝_문항)+'</td></tr>';
+        return '<tr><th scope="row">'+link('w',name,name)+(firstEvidence?'<br><small class="fx-muted">인수·제작 기록 연결</small>':'')+'</th><td><span class="fx-state'+(state==='진행'?' is-running':state==='막힘'||state==='반송'?' is-blocked':'')+'">'+escape(state)+'</span></td><td>'+(assigned.length?assigned.map(id=>link('s',id,id)).join(' '):'<span class="fx-muted">현재 공정 미기록</span>')+'</td><td>'+fmt(w?.꾸러미??(owned.length?owned.length:null))+'</td><td>'+fmt(w?.문항)+'</td><td>'+fmt(w?.끝_문항)+'</td><td>'+latestWorkerEvidence(name)+'</td></tr>';
       }).join('')+'</tbody></table></div>';
     }
     function recent(rows,title,description){
@@ -123,10 +136,10 @@
     if(stage||worker){
       body='<div class="fx-section-head"><h2>'+escape(stage?stage+' '+(stages.get(stage)||'공정'):worker)+' 상세</h2>'+link('','','공정 현황으로')+'</div>';
       if(stage&&stages.has(stage)){body+='<div class="fx-stage-focus">'+stageCard(stage)+'</div>';const row=stageRows.get(stage);if(row?.[8])body+='<p class="fx-note">'+escape(row[8])+'</p>';}
-      body+=workerPanel(worker?[worker]:workerNames.filter(name=>selectedBundles.some(r=>r.담당===name)||firstRows.some(r=>r[1]===name)));
+      body+=workerPanel(worker?[worker]:workerNames.filter(name=>selectedBundles.some(r=>r.담당===name)||firstRows.some(r=>r[1]===name)||directRows.some(r=>r[1]===name)));
       body+=firstDetails()+'<h2>직접 반환 기록</h2>'+grid(direct?.머리||[],display(directRows),'이 범위의 직접 반환 기록은 아직 연결되지 않았습니다.')+centralDetails(centralRows,true)+bundleDetail();
     } else if(view==='workers'){
-      body='<h2>작업자 현황</h2><p class="fx-note">현재 담당 장부 기준입니다. 작업자 이름에서 연결 공정과 반환 기록을 확인하세요.</p>'+workerPanel()+firstDetails()+centralDetails(centralRows);
+      body='<h2>작업자 현황</h2><p class="fx-note">담당 장부 집계와 최근 실제 기록을 별도로 표시합니다. 인수·제작과 직접 반환은 서로 겹칠 수 있어 합산하지 않습니다.</p>'+workerPanel()+firstDetails()+centralDetails(centralRows);
     } else if(view==='hour'){
       body=firstDetails()+'<h2>실제 반환 기록</h2><p class="fx-note">기록된 실제 시각의 내림차순입니다. 시각이 없는 기록은 마지막에 표시합니다.</p>'+grid(direct?.머리||[],display(directRows),'직접 반환 기록이 아직 연결되지 않았습니다.')+centralDetails(centralRows,true);
     } else if(view==='stock'){
