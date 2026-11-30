@@ -80,7 +80,7 @@
     });
     const filtered=t=>(t?.줄||[]).filter(r=>(!worker||r[1]===worker)&&(!stage||r[2]===stage));
     const direct=tables.get('실제 생산담당자 직접 반환 기록'),central=tables.get('실제 생산담당자 처리 기록'),first=tables.get('첫 작업자 인수·제작 기록');
-    const directRows=filtered(direct),centralRows=filtered(central);
+    const directRows=filtered(direct),centralRows=filtered(central),handoffEvents=filtered(tables.get('자동 인계 작업자 최신 기록'));
     const firstRows=(first?.줄||[]).filter(r=>(!worker||r[1]===worker)&&(!stage||stage==='C1'||stage==='C2'));
     const bundles=(b.묶음||[]).filter(r=>(!stage||r.공정===stage)&&(!worker||r.담당===worker));
     const workers=(b.작업자||[]).filter(r=>(!worker||r.작업자===worker)&&(!stage||bundles.some(row=>row.담당===r.작업자)));
@@ -106,6 +106,12 @@
     const board=line||returned?'<section class="fx-production-board"><div class="fx-section-head"><h2>공정별 현황</h2></div>'+(line?'<div class="fx-line">'+line+'</div>':'')+(returned?'<div class="fx-return-branch"><div><h3>반송 · 보완</h3></div>'+returned+'</div>':'')+'<p class="fx-note">등록 관리행은 문항수가 아닙니다. 서로 겹칠 수 있는 공정 수량과 보고는 합산하지 않습니다.</p></section>':'';
     function latestEvidence(name){
       const snippets=[];
+      const latest=sorted(handoffEvents.filter(r=>r[1]===name))[0];
+      if(latest){
+        const returned=handoffEvents.filter(r=>r[1]===name&&r[3]==='반환 보고'&&numeric(r[5]));
+        const info=fields([['기록시각',when(latest[0])],['작업 상태',latest[3]],['작업종류',latest[4]],['구분',latest[6]]])+quantity('이번 준비 문항',latest[5])+(returned.length?quantity('준비 반환 묶음',returned.length)+quantity('준비 반환 문항',returned.reduce((sum,r)=>sum+r[5],0)):'');
+        snippets.push('<div><h3>자동 인계 최신 작업</h3><dl>'+info+'</dl></div>');
+      }
       for(const [label,rows,isFirst] of [['인수·제작',firstRows,true],['직접 반환',directRows,false]]){
         const r=sorted(rows.filter(r=>r[1]===name))[0];
         if(!r)continue;
@@ -115,16 +121,16 @@
       return snippets.join('');
     }
     function workerPanel(){
-      const names=[...new Set([...workers.map(w=>w.작업자),...bundles.map(r=>r.담당),...firstRows.map(r=>r[1]),...directRows.map(r=>r[1]),...centralRows.map(r=>r[1])])].filter(valid).sort((a,b)=>a.localeCompare(b,'ko'));
+      const names=[...new Set([...workers.map(w=>w.작업자),...bundles.map(r=>r.담당),...firstRows.map(r=>r[1]),...directRows.map(r=>r[1]),...centralRows.map(r=>r[1]),...handoffEvents.map(r=>r[1])])].filter(valid).sort((a,b)=>a.localeCompare(b,'ko'));
       const cards=names.map(name=>{
         const w=workers.find(r=>r.작업자===name),owned=bundles.filter(r=>r.담당===name);
         const assigned=[...new Set(owned.map(r=>r.공정))].filter(id=>stages.has(id));
-        const info=fields([['담당 장부 상태',w?.상태]])+quantity('담당 관리행',w?.꾸러미??(owned.length?owned.length:null))+quantity('담당 장부 문항',w?.문항)+quantity('담당 장부 처리 문항',w?.끝_문항);
+        const info=fields([['담당 장부 상태',w?.상태==='진행'?'착수 기록 있음 · 현재 활동 별도 확인':w?.상태]])+quantity('담당 관리행',w?.꾸러미??(owned.length?owned.length:null))+quantity('담당 장부 문항',w?.문항)+quantity('담당 장부 처리 문항',w?.끝_문항);
         const evidence=latestEvidence(name);
         if(!info&&!assigned.length&&!evidence)return '';
         return '<li><div class="fx-return-meta">'+link('w',name,name)+'</div>'+(assigned.length?'<p>'+assigned.map(id=>link('s',id,id)).join(' ')+'</p>':'')+(info?'<dl>'+info+'</dl>':'')+evidence+'</li>';
       }).filter(Boolean);
-      return cards.length?'<section class="fx-workers"><div class="fx-section-head"><h2>작업자 현황</h2></div><p class="fx-note">담당 장부와 최근 실제 기록은 별도 근거이며 합산하지 않습니다.</p><ol class="fx-return-list">'+cards.join('')+'</ol></section>':'';
+      return cards.length?'<section class="fx-workers"><div class="fx-section-head"><h2>작업자 현황</h2></div><p class="fx-note">담당 장부의 착수 기록은 현재 활동을 뜻하지 않습니다. 준비 반환은 공식 C4 실적과 구분합니다.</p><ol class="fx-return-list">'+cards.join('')+'</ol></section>':'';
     }
     const firstHeaders=['기록시각','작업자','구분','제작 문항','보류 문항','다음 공정','근거'];
     const directHeaders=['기록시각','작업자','공정','처리축','작업 문항','정상 문항','보완 문항','근거'];

@@ -172,3 +172,9 @@ test('auto handoff table appears in overview, C4 and worker routes without affec
   assert.equal(JSON.stringify(b),snapshot);
   b.표.pop();assert.equal(JSON.stringify(b),before);
 });
+
+test('worker cards prioritize automatic return evidence and separate preparation counts',()=>{
+ const b=fixture();b.표.push({제목:'자동 인계 작업자 최신 기록',머리:['기록시각','작업자','공정','작업 상태','작업종류','준비 문항','구분'],줄:[17,15,15,15].map(n=>[at,'dot4','C4','반환 보고','정상부분 지면준비',n,'준비 작업 · 공식 C4 승인 아님'])});
+ const html=draw(b,'w=dot4');assert(html.includes('자동 인계 최신 작업'));assert(html.includes('<dt>준비 반환 문항</dt><dd>62</dd>'));assert(html.includes('공식 C4 승인 아님'));assert(!draw(b,'s=C3').includes('준비 반환 문항'));
+ const c=fixture();c.작업자[0].상태='진행';assert(draw(c).includes('착수 기록 있음 · 현재 활동 별도 확인'));assert(!draw(c).includes('<dd>진행</dd>'));
+});
