@@ -1,0 +1,28 @@
+/* 본부 쪽 /work/hq/ · /work/ 의 색을 이어 씀 · 바깥 자원 0 */
+:root{color-scheme:light;--ink:#172B43;--muted:#5B6678;--line:#dfe3ed;--soft:#EEF3FF;--paper:#f7f8fc;--v1:#1f7a4d;--v2:#8a5a0b;--v4:#9f1239;--sp:#2563eb}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+a{color:inherit}
+.hq-bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:10px 22px;background:#fff;border-bottom:1px solid var(--line)}
+.hq-brand{font-weight:800;letter-spacing:.02em;text-decoration:none;white-space:nowrap}.hq-brand i{font-style:normal;color:var(--muted)}.hq-brand em{font-style:normal;font-weight:600;margin-left:8px;padding-left:10px;border-left:1px solid var(--line)}
+.hq-sync{margin:0 0 0 auto;font-size:.83rem;color:var(--muted)}
+main{padding:20px 22px 48px;max-width:1500px;margin:0 auto;display:grid;gap:14px}
+h1{font-size:1.35rem;margin:0}h2{font-size:1.08rem;margin:0 0 8px}h3{font-size:.95rem;margin:14px 0 4px}h2 small{font-size:.83rem;font-weight:500;color:var(--muted);margin-left:6px}
+.note{margin:0;font-size:.85rem;color:var(--muted)}.note.bad{color:var(--v4);font-weight:650}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;min-width:0}
+.top{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.top .card{padding:14px 18px}.top p{margin:0}.k,.t{font-size:.83rem;color:var(--muted)}.big{font-size:1.75rem;font-weight:750;letter-spacing:-.02em;line-height:1.25}.big small{font-size:1rem;font-weight:500;color:var(--muted)}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.87rem}th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}th{color:var(--muted);font-weight:650;background:var(--paper);white-space:nowrap}tr:last-child td{border-bottom:0}
+.d{white-space:nowrap;font-variant-numeric:tabular-nums}.mut{color:var(--muted)}.src{color:var(--muted);font-size:.78rem}
+.b{display:inline-block;border-radius:999px;padding:1px 9px;font-size:.78rem;font-weight:650;border:1px solid var(--line);background:#fff;white-space:nowrap}
+.b.run{background:var(--soft);border-color:#c9d6f5}.b.done{background:#e9f5ee;border-color:#bfe0cc;color:var(--v1)}.b.stop{background:#fbeaee;border-color:#f0c2cd;color:var(--v4)}.b.late{background:#fdf3e1;border-color:#ecd5a6;color:var(--v2)}.b.unk{color:var(--muted)}
+tr.hot td:first-child{box-shadow:inset 3px 0 0 #c96f83}tr.warm td:first-child{box-shadow:inset 3px 0 0 #d9ab55}
+.why{color:var(--v4)}
+details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:.88rem;min-height:32px;padding:4px 0}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.meter{display:block;width:96px;height:6px;background:#e6eaf3;border-radius:3px;overflow:hidden;margin-top:3px}.meter i{display:block;height:100%;background:var(--sp);border-radius:3px}.meter i.est{background:repeating-linear-gradient(45deg,#2563eb 0 4px,#93b1f3 4px 8px)}
+.st-head{display:flex;align-items:baseline;gap:6px 14px;flex-wrap:wrap;margin-bottom:8px}.st-head h2{margin:0}.st-head .note{flex:1 1 320px}.st-head label{font-size:.88rem;color:var(--muted)}select{font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:8px;padding:5px 8px;min-height:36px}
+th.r,td.r{text-align:right}.est{color:#8791a1}.est i{font-style:normal;font-size:.72rem}
+@media(max-width:1000px){.top{grid-template-columns:repeat(3,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:820px){.scroll table{min-width:620px}.hq-sync{margin-left:0}}
+@media(max-width:520px){main{padding:14px}.top{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{display:grid;gap:10px}.stat .st-head{margin-bottom:0}.stat .top .k .mut{font-size:.75rem}
+#goals h2{margin-bottom:8px}#goals .scroll table{min-width:900px}#goals td small{color:var(--muted);font-size:.78rem}#goals .meter{display:block;margin:0 0 3px;width:84px}
