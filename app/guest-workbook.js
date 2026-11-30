@@ -22,7 +22,8 @@
     const hit = catalogs.get(key);
     if (hit && Date.now() < hit.expires) return hit.result;
     const result = request('catalog',args,false,options);
-    catalogs.set(key, {result, expires:Date.now()+180000});
+    catalogs.set(key, {result, expires:Date.now()+(args?.summaryOnly?12000:180000)});
+    if (args?.summaryOnly) result.then(() => { if (catalogs.get(key)?.result === result) catalogs.delete(key); }, () => {});
     result.catch(() => { if (catalogs.get(key)?.result === result) catalogs.delete(key); });
     if (catalogs.size > 48) catalogs.delete(catalogs.keys().next().value);
     return result;

@@ -124,9 +124,9 @@
     guard?.abort(); guard = new AbortController(); const own = guard, timer = setTimeout(() => own.abort(),12000); checkKey = key; checking = true; availability = null;
     const abort = new Promise((_, reject) => own.signal.addEventListener('abort', () => reject(Error('scope_timeout')), {once:true}));
     try {
-      const task = publicAPI ? publicAPI.catalog(publicCriteria(context)).then(d => {
-        if (!Array.isArray(d?.questions) || d.questions.some(q=>typeof q.id!=='string'||typeof q.version!=='string'||q.subject!==context.subject)) throw Error('catalog');
-        return {extraction_ready:true,available_count:d.questions.length,requested:context.count,public:true,questions:d.questions};
+      const task = publicAPI ? publicAPI.catalog({...publicCriteria(context),summaryOnly:true}).then(d => {
+        if (!Number.isSafeInteger(d?.available_count) || d.available_count<0) throw Error('catalog');
+        return {extraction_ready:true,available_count:d.available_count,requested:context.count,public:true};
       }) : host.scope.menu(criteria,own.signal);
       const d = await Promise.race([task, abort]);
       if (guard === own) availability=d;

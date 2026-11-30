@@ -16,7 +16,7 @@
     const leave = () => {
       const page = location.hash.replace(/^#/, '').split(/[/?]/)[0];
       if (!page || page === 'home' || page === 'content') return;
-      try { window.top.location.assign(location.pathname.replace(/index\.html$/, '') + location.hash); } catch { /* another site is framing this page */ }
+      try { window.top.location.assign('/app/' + location.hash); } catch { /* another site is framing this page */ }
     };
     addEventListener('hashchange', leave); leave();
   }
@@ -38,20 +38,7 @@
     dots[(now + (dx < 0 ? 1 : -1) + dots.length) % dots.length].click();
   }, { passive: true });
 
-  // The second scene shows a print preview that asks for about 4 MB only when the scene comes up, so it stayed
-  // blank for a few seconds on a phone. Those files are fetched one after another while the first scene is on
-  // screen; the fetching stops when the first screen is left, and is skipped when the phone saves data.
-  const AHEAD = ["assets/editorial/paper-flatlay-v15.webp", "hero-print-embed-v44.css?v=52.1", "assets/canonical-exam-v36/SNG-2021-M11/%EB%AC%B8%ED%95%AD/%EA%B3%B5%ED%86%B5_1/question.html", "assets/canonical-exam-v36/SNG-2021-M11/%EB%AC%B8%ED%95%AD/%EA%B3%B5%ED%86%B5_2/question.html", "print-paper-v48.css?v=48.1", "assets/canonical-exam-v36/SNG-2022-M11/%EB%AC%B8%ED%95%AD/%EA%B3%B5%ED%86%B5_1/question.html", "assets/canonical-exam-v36/SNG-2021-M11/%EB%AC%B8%ED%95%AD/%EA%B3%B5%ED%86%B5_1/solution.html", "assets/canonical-exam-v36/SNG-2022-M11/%EB%AC%B8%ED%95%AD/%EA%B3%B5%ED%86%B5_1/solution.html", "assets/canonical-exam-v36/SNG-2023-M11/%EB%AC%B8%ED%95%AD/%EA%B3%B5%ED%86%B5_1/solution.html", "assets/canonical-exam-v36/SNG-2024-M11/%EB%AC%B8%ED%95%AD/%EA%B3%B5%ED%86%B5_1/solution.html", "assets/canonical-exam-v36/SNG-2021-M11/%EB%A0%8C%EB%8D%94/assets/katex-embed.css", "assets/canonical-exam-v36/SNG-2022-M11/%EB%A0%8C%EB%8D%94/assets/katex-embed.css", "assets/canonical-exam-v36/SNG-2023-M11/%EB%A0%8C%EB%8D%94/assets/katex-embed.css", "assets/canonical-exam-v36/SNG-2024-M11/%EB%A0%8C%EB%8D%94/assets/katex-embed.css"];
-  let warmed = false;
-  const warm = async () => {
-    if (warmed || !home() || navigator.connection?.saveData) return;
-    warmed = true;
-    for (const url of AHEAD) {
-      if (!home()) return;
-      try { await fetch(url, { priority: 'low' }); } catch { return; }
-    }
-  };
-  if (document.readyState === 'complete') setTimeout(warm, 2500); else addEventListener('load', () => setTimeout(warm, 2500));
+  // Load each demonstration when its scene is entered; no background question/solution crawl.
 
   // Notes at the bottom edge of the hero, small and faint: the person is AI-made; a scene that shows something
   // that works on the site today says so.

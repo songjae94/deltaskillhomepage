@@ -426,16 +426,19 @@ async function loadCatalog(){
  try{
  const requested=member?criteria():guestCriteria();
  if(!member&&!guestWorkbook()?.catalog)throw Error('unavailable');
- const r=await (member?service().catalog(requested):guestWorkbook().catalog(requested));if(own!==seq||signed()!==member)return;
+ const compact=member&&!receivedSource&&typeof service().timedCatalog==='function';
+ const r=await (compact?service().timedCatalog(requested):member?service().catalog(requested):guestWorkbook().catalog(requested));if(own!==seq||signed()!==member)return;
  let rows=member?cleanRemote(r).filter(q=>q.sourceKind===requested.sourceKind&&q.subject===requested.subject&&(!requested.bookId||(q.bookId===requested.bookId||q.bookIds?.includes(requested.bookId)))&&(!requested.unitIds.length||requested.unitIds.includes(q.unitId)||requested.unitIds.includes(q.subunitId)||q.unitIds?.some(v=>requested.unitIds.includes(v)))&&(!requested.typeIds.length||requested.typeIds.includes(q.typeId)||q.typeIds?.some(v=>requested.typeIds.includes(v)))):
  (r.questions||[]).map(q=>({...q,level:q.stage??q.level??q.difficulty}));
  const source=receivedSource;
- if(!source&&!requested.bookId&&!requested.unitIds.length&&!requested.typeIds.length)rememberInventory(requested.subject,rows);
+ if(compact){const counts=new Map(r.inventory.map(v=>[JSON.stringify([v.bookId,v.unitId]),v.count]));subjectInventory.set(requested.subject,{counts,at:Date.now()});}
+ else if(!source&&!requested.bookId&&!requested.unitIds.length&&!requested.typeIds.length)rememberInventory(requested.subject,rows);
  if(source){const pins=await Promise.all(rows.map(q=>questionPin(q.id,q.version)));if(own!==seq||!signed()||source!==receivedSource)return;rows=rows.filter((q,i)=>source.pins.has(pins[i]));}
- remote={rows,catalogVersion:r.catalogVersion};for(const q of rows)catalogById.set(q.id,q);remoteStatus='';
+ remote={rows,catalogVersion:r.catalogVersion,...(compact?{compact:true,totalCount:r.totalCount,levelCounts:r.levelCounts}: {})};for(const q of rows)catalogById.set(q.id,q);remoteStatus='';
  }catch(e){if(own===seq)remoteStatus=(e.code==='rate_limited'?'문항 목록 요청이 많아요. 잠시 뒤 다시 확인해 주세요.':'문항 자료를 불러오지 못했어요. 다시 확인해 주세요.');}
  finally{if(own===seq)paint();}
 }
+function availableCount(){return remote?.compact?(level?(remote.levelCounts[level]||0):remote.totalCount):candidates().length;}
 function candidates(){return (remote?.rows||[]).filter(q=>!level||String(q.level)===level);}
 function field(key,name,values,value){
  return `<label>${name}<select data-time-field="${key}">${options(values,value)}</select></label>`;
@@ -470,7 +473,7 @@ function customSetup(){
  ].join('');
  const extra=receivedSource?'':'<details class="dst-extra"'+(type||level?' open':'')+'><summary>유형·변형 단계 설정</summary><div class="dst-fields">'+field('type','유형',[['','전체 유형'],...types.map(t=>[t.id,t.label])],type)+field('level','변형 단계',[['','여러 단계 섞기'],...[1,2].map(n=>[n,n+'단계'])],level)+'</div></details>';
  const preset=field('preset','시험 구성',presets.map(n=>[n,n+'문항 · '+(n*2)+'분']),count);
- const available=remote?candidates().length:null;
+ const available=remote?availableCount():null;
  const enough=available!==null && available>=count;
  const message=available===null?(remoteStatus||'문항 수를 확인하고 있어요.'):
   '선택 범위 '+available+'문항'+(enough?'':available<presets[0]?' · 시험에 '+presets[0]+'문항 이상 필요해요. 다른 과목이나 범위를 골라 주세요.':' · 문항 수를 줄이거나 범위를 넓혀 주세요.');
@@ -730,7 +733,7 @@ async function action(command){if(busy)return;const sessionEpoch=epoch;notice=''
   if(!csat&&previous?.status==='running'){active=previous;grade=previous.grade;exam.reset();paint();showExamStart();return;}
   if(!csat&&guestWorkbook()){
    if(previous&&!confirmedReplacement){dialogMode='guest-replace';paint();return;}
-   if(!remote||candidates().length<count){notice='선택 범위의 문항이 부족해요. 범위를 다시 확인해 주세요.';paint();return;}
+   if(!remote||availableCount()<count){notice='선택 범위의 문항이 부족해요. 범위를 다시 확인해 주세요.';paint();return;}
    const finishWait=window.DSWaitStatus?.begin('문항을 만들고 있습니다');
    busy=true;paint();const slow=setTimeout(()=>{if(epoch===sessionEpoch&&busy){notice='문항을 만들고 있습니다';paint();}},1000);
    try{
@@ -789,7 +792,8 @@ async function action(command){if(busy)return;const sessionEpoch=epoch;notice=''
   }
   if(!remote)await loadCatalog();
   if(sessionEpoch!==epoch)return;
-  if(!remote||candidates().length<count){notice=remote?'':remoteStatus;dialogMode=remote?'short':'error';return;}
+  if(!remote||availableCount()<count){notice=remote?'':remoteStatus;dialogMode=remote?'short':'error';return;}
+  if(remote.compact){const selectionSeq=seq;const chosen=await service().timedCatalog({...criteria(),selectionLimit:count,...(level?{level}: {})});if(sessionEpoch!==epoch||selectionSeq!==seq)return;remote={...remote,rows:cleanRemote(chosen)};for(const q of remote.rows)catalogById.set(q.id,q);}
   selection=candidates().map(q=>q.id);for(let i=selection.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[selection[i],selection[j]]=[selection[j],selection[i]];}selection=[...selection.filter(id=>catalogById.get(id)?.sourceKind==='existing_print'),...selection.filter(id=>catalogById.get(id)?.sourceKind!=='existing_print')].slice(0,count);if(selection.length!==count)throw Error('조건에 맞는 문항이 없어요.');const r=await service().quote({questionIds:selection,durationSeconds:minutes*60});if(sessionEpoch!==epoch)return;if(!Number.isSafeInteger(r.chargePoints)||r.chargePoints<0)throw Error('문항별 포인트를 확인할 수 없어요.');if(!Array.isArray(r.questions)||r.questions.length!==selection.length||r.questions.some((q,i)=>q.id!==selection[i]||q.version!==catalogById.get(q.id)?.version)){
    remote=null;quote=null;notice='';remoteStatus='문항 목록이 바뀌었어요. 선택한 교재와 단원을 다시 확인해 주세요.';return;
   }
