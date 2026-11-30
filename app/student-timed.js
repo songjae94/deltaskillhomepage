@@ -422,8 +422,7 @@ function cleanRemote(r){
  return (r.questions||[]).filter(q=>typeof q.id==='string'&&!byId.has(q.id)&&typeof q.version==='string'&&q.id.length<220).map(q=>({...q,level:q.stage??q.level??(Number.isInteger(q.difficulty)?q.difficulty:null)}));
 }
 async function loadCatalog(){
- const own=++seq,member=signed();quote=null;remote=null;remoteStatus='확인 중';paint();
- const waiting=setTimeout(()=>{if(own===seq&&!remote){remoteStatus='문항 목록을 불러오고 있어요. 잠시만 기다려 주세요.';paint();}},1000);
+ const own=++seq,member=signed();quote=null;remote=null;remoteStatus='문항을 만들고 있습니다';paint();
  try{
  const requested=member?criteria():guestCriteria();
  if(!member&&!guestWorkbook()?.catalog)throw Error('unavailable');
@@ -435,7 +434,7 @@ async function loadCatalog(){
  if(source){const pins=await Promise.all(rows.map(q=>questionPin(q.id,q.version)));if(own!==seq||!signed()||source!==receivedSource)return;rows=rows.filter((q,i)=>source.pins.has(pins[i]));}
  remote={rows,catalogVersion:r.catalogVersion};for(const q of rows)catalogById.set(q.id,q);remoteStatus='';
  }catch(e){if(own===seq)remoteStatus=(e.code==='rate_limited'?'문항 목록 요청이 많아요. 잠시 뒤 다시 확인해 주세요.':'문항 자료를 불러오지 못했어요. 다시 확인해 주세요.');}
- finally{clearTimeout(waiting);if(own===seq)paint();}
+ finally{if(own===seq)paint();}
 }
 function candidates(){return (remote?.rows||[]).filter(q=>!level||String(q.level)===level);}
 function field(key,name,values,value){
@@ -732,8 +731,8 @@ async function action(command){if(busy)return;const sessionEpoch=epoch;notice=''
   if(!csat&&guestWorkbook()){
    if(previous&&!confirmedReplacement){dialogMode='guest-replace';paint();return;}
    if(!remote||candidates().length<count){notice='선택 범위의 문항이 부족해요. 범위를 다시 확인해 주세요.';paint();return;}
-   const finishWait=window.DSWaitStatus?.begin('시험 문항을 불러오고 있어요.');
-   busy=true;paint();const slow=setTimeout(()=>{if(epoch===sessionEpoch&&busy){notice='시험 문항을 불러오고 있어요. 잠시만 기다려 주세요.';paint();}},1000);
+   const finishWait=window.DSWaitStatus?.begin('문항을 만들고 있습니다');
+   busy=true;paint();const slow=setTimeout(()=>{if(epoch===sessionEpoch&&busy){notice='문항을 만들고 있습니다';paint();}},1000);
    try{
     const ids=candidates().map(q=>q.id);for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
     const result=await guestWorkbook().draw({...guestCriteria(),count,questionIds:ids.slice(0,count)});
@@ -772,7 +771,7 @@ async function action(command){if(busy)return;const sessionEpoch=epoch;notice=''
  if(command==='print'){printPaper(active.questionIds,title(),['finished','expired'].includes(active.status));return;}
  if(command==='finish'&&active?.kind==='fixed'){if(!signed()){submitSchoolTrial(active);return;}active.timedOut=remaining()===0;active.status=active.timedOut?'expired':'finished';saveFixed();paint();return;}
  if(!signed()){dialogMode='';quote=null;if(!csat&&window.DSGuestFirstUse?.prompt){paint();window.DSGuestFirstUse.prompt('timed',{need:true});return;}if(csat){dialogMode='member-login';paint();return;}notice='로그인하고 이어서 이용해 주세요.';paint();return;}if(!service()){notice='로그인과 계정 연결을 확인해 주세요.';paint();return;}
- const waitLabel={quote:'시험 조건을 확인하고 있어요.',start:'시험 문항을 불러오고 있어요.',resume:'시험을 이어 여는 중이에요.',finish:'답안을 채점하고 있어요.'}[command];
+ const waitLabel={quote:'시험 조건을 확인하고 있어요.',start:'문항을 만들고 있습니다',resume:'시험을 이어 여는 중이에요.',finish:'답안을 채점하고 있어요.'}[command];
  const finishWait=waitLabel?window.DSWaitStatus?.begin(waitLabel):null;
  busy=true;try{
  if(command==='quote'){

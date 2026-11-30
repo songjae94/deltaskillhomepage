@@ -142,9 +142,9 @@
     if (!publicContext && awaitingSupply(state.subject)) return {ready:false,count:0,reason:'이 과목의 프린트 문항을 준비하고 있습니다.'};
     const count = Number.isInteger(availability?.available_count) ? availability.available_count : 0;
     if (publicContext) return {ready:Boolean(availability?.public && count>=availability.requested),count,
-      verified:Boolean(availability?.public),reason:checking?'구성 가능한 문항을 확인하고 있습니다.':availability?.failed?'선택한 범위의 공개 문항을 확인하지 못했습니다.':!count?'이 교재·단원에서 공개 허용된 실제 문항이 없습니다. 다른 범위를 직접 선택해 주세요.':count<availability.requested?`선택 범위에는 ${count}문항이 있습니다. 문항 수나 범위를 바꿔 주세요.`:''};
+      verified:Boolean(availability?.public),reason:checking?'문항을 만들고 있습니다':availability?.failed?'선택한 범위의 공개 문항을 확인하지 못했습니다.':!count?'이 교재·단원에서 공개 허용된 실제 문항이 없습니다. 다른 범위를 직접 선택해 주세요.':count<availability.requested?`선택 범위에는 ${count}문항이 있습니다. 문항 수나 범위를 바꿔 주세요.`:''};
     const ready = availability?.extraction_ready === true && host?.scope?.version === 1 && count > 0;
-    return {ready,count,verified:Boolean(availability && !availability.failed),reason:ready ? '' : checking ? '구성 가능한 문항을 확인하고 있습니다.' : !host?.signedIn() ? '로그인하면 선택한 범위의 문항을 확인할 수 있습니다.' : availability?.failed ? '선택한 범위의 문항 수를 확인하지 못했습니다.' : count > 0 ? '범위를 더 좁혀 구성해 주세요.' : '이 범위에서 지금 구성할 수 있는 문항이 없습니다. 다른 범위를 선택해 주세요.'};
+    return {ready,count,verified:Boolean(availability && !availability.failed),reason:ready ? '' : checking ? '문항을 만들고 있습니다' : !host?.signedIn() ? '로그인하면 선택한 범위의 문항을 확인할 수 있습니다.' : availability?.failed ? '선택한 범위의 문항 수를 확인하지 못했습니다.' : count > 0 ? '범위를 더 좁혀 구성해 주세요.' : '이 범위에서 지금 구성할 수 있는 문항이 없습니다. 다른 범위를 선택해 주세요.'};
   }
   function render({subject,stage,difficulty,count,host,pending,guest,publicAccess=false,menu=[],deferAccess:defer=Boolean(window.DSStudentDownloads?.isPrintActive()),hasLegacySets=false}) {
     deferAccess = defer;

@@ -937,12 +937,9 @@
     let toPrint = null;
     const op = { controller: new AbortController(), guest:Boolean(job.guest), showLoading:sharedPrint() };
     pending = op;
-    op.noticeTimer=setTimeout(()=>{
-      if(pending===op){note={kind:'loading',text:'문항을 생성하고 있습니다.'};rerender();}
-    },1000);
     const origin = location.hash;
     const alive = () => pending === op && location.hash === origin && sharedPrint();
-    if (!job.quiet) say('loading');
+    note={kind:'loading',text:'문항을 만들고 있습니다'};
     rerender();
     op.markProgress = () => {
       clearTimeout(op.timer);
@@ -992,7 +989,7 @@
   }
   function loadingCards() {
     if(publicPrint())return `<section class="dq59-stage dq61-cardstage" aria-label="문항 준비 중"><div class="ds48-preview-toolbar"><strong>프린트 구성 중</strong></div>${noteHTML()}</section>`;
-    return '<section class="dq59-stage dq61-cardstage" aria-label="문항 준비 중" data-dq-live-first>'+cardTypeStyle()+'<div class="ds48-preview-toolbar"><strong>문항 미리보기</strong><span data-dq-body-progress role="status">선택한 문항을 불러오고 있어요.</span></div>'+noteHTML()+'<div class="dq59-cards" data-dq-live-cards></div></section>';
+    return '<section class="dq59-stage dq61-cardstage" aria-label="문항 준비 중" data-dq-live-first>'+cardTypeStyle()+'<div class="ds48-preview-toolbar"><strong>문항 미리보기</strong><span data-dq-body-progress role="status">문항을 만들고 있습니다</span></div>'+noteHTML()+'<div class="dq59-cards" data-dq-live-cards></div></section>';
   }
   function savedTrialPreview() {
     const set = approvedTrial;
@@ -1144,7 +1141,7 @@
   function publicFinish() {
     drawn.previewReady=false;
     const specs=publicPageList(),pages=specs.length,papers=specs.map(publicScene).join('');
-    return `<div class="tb36-workspace dq59-work"><aside class="tb36-finish-panel dq59-panel"><div class="tb36-section-title"><h2 data-public-print-heading>프린트 미리보기 준비</h2></div><p>${safe(label(drawn.labels))} · ${drawn.items.length}문항</p><label>제목<input data-dq-title maxlength="60" value="${safe(title)}"></label>${paperControls()}<label class="dq59-check"><input type="checkbox" data-dq-sol ${withSol?'checked':''}><span>정답·해설 포함</span></label>${drawn.publicSolFailed?'<button type="button" class="tb36-quiet" data-public-sol-retry>정답·해설 미리보기 다시 불러오기</button>':''}<p>최종 인쇄 시 로그인과 문항 이용 권한을 확인합니다.</p><button type="button" class="tb36-primary" data-dq-print disabled>${waitPrint?'인쇄 권한 확인 중':'인쇄 / PDF 저장'} ↗</button><button type="button" class="tb36-quiet" data-dq-back>조건 변경</button>${noteHTML()}<p role="status" aria-live="polite" data-public-print-progress>미리보기 지면을 준비하고 있습니다.</p><button type="button" class="tb36-quiet" data-public-preview-retry hidden style="display:none!important">지면 다시 배치</button></aside><div class="creator-canvas td34-canvas tb36-canvas ds48-canvas dq59-canvas"><div class="creator-canvas-toolbar"><strong>전체 인쇄 미리보기 · <span data-dq-preview-design>${safe(window.DSDocumentDesign.selected().name)}</span> · ${drawn.items.length}문항 · <span data-dq-preview-pages>${pages}</span>쪽</strong></div><div class="creator-paper-stage" style="display:flex;flex-direction:column;gap:24px">${papers}</div><div class="creator-canvas-footer">A4 · 210 × 297 mm</div></div></div>`;
+    return `<div class="tb36-workspace dq59-work"><aside class="tb36-finish-panel dq59-panel"><div class="tb36-section-title"><h2 data-public-print-heading>프린트 미리보기 준비</h2></div><p>${safe(label(drawn.labels))} · ${drawn.items.length}문항</p><label>제목<input data-dq-title maxlength="60" value="${safe(title)}"></label>${paperControls()}<label class="dq59-check"><input type="checkbox" data-dq-sol ${withSol?'checked':''}><span>정답·해설 포함</span></label>${drawn.publicSolFailed?'<button type="button" class="tb36-quiet" data-public-sol-retry>정답·해설 미리보기 다시 불러오기</button>':''}<p>최종 인쇄 시 로그인과 문항 이용 권한을 확인합니다.</p><button type="button" class="tb36-primary" data-dq-print disabled>${waitPrint?'인쇄 권한 확인 중':'인쇄 / PDF 저장'} ↗</button><button type="button" class="tb36-quiet" data-dq-back>조건 변경</button>${noteHTML()}<p role="status" aria-live="polite" data-public-print-progress>문항을 만들고 있습니다</p><button type="button" class="tb36-quiet" data-public-preview-retry hidden style="display:none!important">지면 다시 배치</button></aside><div class="creator-canvas td34-canvas tb36-canvas ds48-canvas dq59-canvas"><div class="creator-canvas-toolbar"><strong>전체 인쇄 미리보기 · <span data-dq-preview-design>${safe(window.DSDocumentDesign.selected().name)}</span> · ${drawn.items.length}문항 · <span data-dq-preview-pages>${pages}</span>쪽</strong></div><div class="creator-paper-stage" style="display:flex;flex-direction:column;gap:24px">${papers}</div><div class="creator-canvas-footer">A4 · 210 × 297 mm</div></div></div>`;
   }
   // Keep loaded problem sheets on the desk while the chosen design adds or removes
   // its writing pages. Changing the cover lines or labels never draws new questions.
@@ -1239,7 +1236,7 @@
       const failed=frames.flatMap((f,i)=>f.contentDocument?.body?.dataset.ready==='true'&&(f.contentDocument.body.dataset.renderError||f.contentDocument.body.dataset.overflow)?[i+1]:[]);
       const settled=frames.length>0&&frames.every(f=>f.contentDocument?.body?.dataset.ready==='true')&&solutionsReady;
       const status=document.querySelector('[data-public-print-progress]');
-      if(status)status.textContent=target.previewReady?`${target.items.length}문항 · ${good}쪽 미리보기 준비 완료.`:target.publicSolFailed?'정답·해설을 다시 불러오거나 포함 선택을 해제해 주세요.':Date.now()-target.previewStarted>=1000?`문항을 생성하고 있습니다. 미리보기 ${good}/${frames.length}쪽 준비${solutionsReady?'':' · 정답·해설 준비 중'}`:'미리보기 지면을 준비하고 있습니다.';
+      if(status)status.textContent=target.previewReady?`${target.items.length}문항 · ${good}쪽 미리보기 준비 완료.`:target.publicSolFailed?'정답·해설을 다시 불러오거나 포함 선택을 해제해 주세요.':Date.now()-target.previewStarted>=1000?`문항을 만들고 있습니다 미리보기 ${good}/${frames.length}쪽 준비${solutionsReady?'':' · 정답·해설 준비 중'}`:'문항을 만들고 있습니다';
       const heading=document.querySelector('[data-public-print-heading]');
       if(heading)heading.textContent=target.previewReady?'프린트 구성 완료':'프린트 미리보기 준비';
       if(settled&&failed.length){

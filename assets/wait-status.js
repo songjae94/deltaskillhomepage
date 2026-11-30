@@ -31,9 +31,10 @@
 
   function begin(label, explicit = true) {
     const id = ++nextId;
-    const task = {label, explicit, ready:false};
+    const task = {label, explicit, ready:label === '문항을 만들고 있습니다'};
     pending.set(id, task);
-    const timer = setTimeout(() => { task.ready = true; paint(); }, 1000);
+    const timer = task.ready ? null : setTimeout(() => { task.ready = true; paint(); }, 1000);
+    if (task.ready) paint();
     return () => { clearTimeout(timer); pending.delete(id); paint(); };
   }
   window.DSWaitStatus = {begin};
@@ -68,10 +69,10 @@
 
 
   const labels = {
-    draw:'필요한 문항을 만들고 있습니다.', trial_draw:'필요한 문항을 만들고 있습니다.',
-    scope_draw:'필요한 문항을 만들고 있습니다.', received_scope_draw:'필요한 문항을 만들고 있습니다.',
-    trial_open_many:'필요한 문항을 불러오고 있습니다.', timeattack_start:'시험지를 준비하고 있습니다.',
-    open:'문항을 불러오고 있습니다.', trial_open:'문항을 불러오고 있습니다.',
+    draw:'문항을 만들고 있습니다', trial_draw:'문항을 만들고 있습니다',
+    scope_draw:'문항을 만들고 있습니다', received_scope_draw:'문항을 만들고 있습니다',
+    trial_open_many:'문항을 만들고 있습니다', timeattack_start:'문항을 만들고 있습니다',
+    open:'문항을 만들고 있습니다', trial_open:'문항을 만들고 있습니다',
     previewSolutions:'해설을 준비하고 있습니다.', solution:'해설을 불러오고 있습니다.',
     grade:'답안을 채점하고 있습니다.', timeattack_finish:'답안을 채점하고 있습니다.',
     free_submit:'답안을 확인하고 있습니다.', timeattack_save:'답안을 저장하고 있습니다.',
