@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+let deny=false,calls=0;
+const service={ready:Promise.resolve(),session:()=>({id:'synthetic'}),async request(url,p){calls++;if(deny)throw Object.assign(Error('not_permitted'),{code:'not_permitted',status:403});return {ok:true,question:{id:p.questionId,version:p.version,questionHTML:'<p>synthetic</p>'}};}};
+const c={window:{DSService:service},DSService:service,TextEncoder,addEventListener(){}};
+vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../../app/student-services.js'),'utf8'),c);
+(async()=>{const api=c.window.DSStudentServices,old={questionId:'legacy-test',version:'a'.repeat(64)},r3={questionId:'r3_00000000-0000-4000-8000-000000000001',version:'b'.repeat(64)};
+await api.open(old);await api.open(old);assert.equal(calls,1,'legacy cache retained');
+await api.open(r3);assert.equal(calls,2);assert.equal(api.ready(r3),false);assert.equal(api.prefetch(r3),false);
+deny=true;await assert.rejects(api.open(r3),e=>e.code==='not_permitted');assert.equal(calls,3,'r3 opening rechecks latest hold');
+await api.open(old);assert.equal(calls,3,'existing cache untouched');console.log('r3 cached-open revalidation PASS');})().catch(e=>{console.error(e.message);process.exitCode=1});
