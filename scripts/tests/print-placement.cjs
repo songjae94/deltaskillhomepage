@@ -1,0 +1,40 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const window={DSPrintScopeData:{books:[]},dispatchEvent(){}};
+const document={addEventListener(){}};
+vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../../app/print-scope.js'),'utf8'),{window,document,structuredClone,AbortController,setTimeout,clearTimeout,Event});
+const scope=window.DSPrintScope;
+const criteria=(context={})=>JSON.parse(JSON.stringify(scope.publicCriteria({subject:'공통수학2',...context})));
+assert.equal(criteria().placementGroup,undefined);
+assert.equal(scope.selectPlacement('all','공통수학2'),false);
+assert.equal(scope.selectPlacement('basic','공통수학2'),true);
+assert.deepEqual(criteria({difficulty:'어려움'}),{purpose:'print',subject:'공통수학2',unitIds:[],typeIds:[],formats:['choice','short','written'],placementGroup:'basic',difficulty:'쉬움'});
+const saved=scope.snapshot();
+assert.equal(scope.selectPlacement('written','공통수학2'),true);
+assert.deepEqual(criteria().formats,['written']);
+assert.equal(scope.change({hasAttribute:k=>k==='data-ps-format',dataset:{psFormat:'choice'},checked:true}),false);
+scope.restore({...scope.snapshot(),formats:['choice']});
+assert.deepEqual(criteria().formats,['written']);
+scope.restore(saved);
+assert.equal(criteria().placementGroup,'basic');
+assert.equal(criteria().difficulty,'쉬움');
+scope.change({hasAttribute:k=>k==='data-ps-mode',dataset:{psMode:'random'}});
+assert.equal(criteria().placementGroup,undefined);
+assert.deepEqual(criteria().formats,['choice']);
+scope.restore({mode:'random',subject:'공통수학2',placementGroup:'unsupported',formats:['choice']});
+assert.equal(criteria().placementGroup,undefined);
+console.log('PASS print placement: explicit group, easy basic, written lock, restore, session reset, invalid group');
+
+// A study-to-print entry must not be overwritten by the first-visit default book.
+const teacher=fs.readFileSync(require('node:path').join(__dirname,'../../app/draw-teacher-v59.js'),'utf8');
+const body=teacher.slice(teacher.indexOf('  function openPlacement('),teacher.indexOf('  window.DSDrawTeacherV59 ='));
+const calls=[];const context=vm.createContext({window,publicSubjects:()=>['공통수학2','미적분Ⅰ'],initialScopeApplied:false,stop(){},clearTrial(){},closeOutput(){},dropSolutions(){},sel:{subject:'공통수학2'},B:{switchMode:m=>calls.push(m)},location:{hash:'#student',href:'https://example.test/app/?teacherMode=book#student'},URL,history:{state:null,replaceState:(state,title,url)=>calls.push(url.searchParams.get('teacherMode'))},here:()=>false,rerender(){}});
+vm.runInContext(body,context);
+assert.equal(context.openPlacement({placementGroup:'basic',subject:'미적분Ⅰ'}),true);
+assert.equal(context.initialScopeApplied,true);
+assert.equal(context.sel.subject,'미적분Ⅰ');
+assert.equal(context.location.hash,'#teacher');
+assert.equal(scope.snapshot().placementGroup,'basic');
+assert.equal(context.openPlacement({placementGroup:'bad',subject:'미적분Ⅰ'}),false);
+console.log('PASS study-to-print first entry preserves explicit group and subject');
+
+assert.equal(calls[0],'print');console.log('PASS study-to-print replaces stale teacherMode URL');

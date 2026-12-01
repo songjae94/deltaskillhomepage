@@ -20,7 +20,7 @@
   function catalog(args, options) {
     const key = JSON.stringify(args);
     const hit = catalogs.get(key);
-    if (hit && Date.now() < hit.expires) return hit.result;
+    if (!options?.force && hit && Date.now() < hit.expires) return hit.result;
     const result = request('catalog',args,false,options);
     catalogs.set(key, {result, expires:Date.now()+(args?.summaryOnly?12000:180000)});
     if (args?.summaryOnly) result.then(() => { if (catalogs.get(key)?.result === result) catalogs.delete(key); }, () => {});

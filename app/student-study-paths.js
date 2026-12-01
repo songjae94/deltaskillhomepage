@@ -838,6 +838,7 @@ function deskShell(){
   <div class="ssil-main">
    <div class="ssil-today ssil-live-paper ssp-body" hidden></div>
    <aside class="ssil-review ssp-desk-controls" aria-label="학습 설정">
+    <div class="ssp-actions" aria-label="종이에 풀고 해설 확인"><button data-ssp-placement="basic">기초 모음</button><button data-ssp-placement="written">서술형 모음</button></div>
     <div data-study-plan aria-label="나의 학습 계획"></div>
     <p class="ssp-plan-status" aria-live="polite" hidden></p>
     <div class="ssp-desk-filters"></div>
@@ -1031,7 +1032,7 @@ function bind(container,options={}){
   (paper?.querySelector('.ssp-feedback h3')||paper?.querySelector('h2'))?.focus({preventScroll:true});
  }
  const trialBooks=BOOKS.map(book=>({id:'original:'+book.id,label:'델타스킬 · '+book.title,subject:'공통수학2',original:book.id}));
- let guestWorkbook;
+ let guestWorkbook,placementReading;
  const workbookGuest=()=>guestTrial&&guestWorkbook&&window.DSGuestWorkbook;
  const bookMenu=()=>guestTrial?[...(workbookGuest()?guestWorkbook.availableBooks():[]),...trialBooks]:offeredBooks();
  let deskUnit='',deskType='',deskFilterHTML=null;
@@ -1924,8 +1925,14 @@ function bind(container,options={}){
  }
  function draw(focus=true){if(closed)return;const root=container.querySelector('.ssp');if(!root)return;root.querySelectorAll('[data-ssp-course]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.sspCourse===state.course));});const live=root.querySelector('.ssp-live');if(live.textContent!==notice)live.textContent=notice;const body=root.querySelector('.ssp-body');
  if(desk){
+  if(placementReading?.active()){
+   root.toggleAttribute('data-guest-sample',false);root.dataset.planPhase='active';root.dataset.sspView='placement-reading';
+   root.querySelector('[data-study-plan]').hidden=true;
+   root.querySelector('.ssp-plan-status').hidden=true;root.querySelector('.ssp-desk-filters').hidden=true;
+   body.hidden=false;body.style.display='block';paintBody(body,placementReading.html());return;
+  }
   const previousPlanPhase=root.dataset.planPhase;
-  const planPane=root.querySelector('[data-study-plan]');
+  const planPane=root.querySelector('[data-study-plan]');planPane.hidden=false;
   const units=planPhase==='survey'?planUnits(planDraft.subject,planDraft.need).filter(row=>planDraft.need!=='supplement'||row.book===planDraft.book):planUnits(planProfile?.subject,planProfile?.need);
   let markup=planPhase==='loading'?'<p role="status">학습 계획을 불러오고 있어요.</p>':planPhase==='load-error'?'<button type="button" data-plan-reload>다시 불러오기</button>':studyPlan.render({profile:planProfile,draft:planDraft,step:planStep,phase:planPhase,course:planCourse,subjects:planPhase==='survey'&&planStep===2&&planDraft.need!=='supplement'?planSubjects(planDraft.need):subjects,books:planDraft.need==='supplement'?bookMenu():[],supplyPhase,units});
   if(workbookGuest()&&planPhase==='survey'&&planStep===2&&planDraft.subject){
@@ -2034,6 +2041,8 @@ function bind(container,options={}){
   e.preventDefault();if(view!=='history')trialReturnView=view;view='history';draw();container.querySelector('.ssp-body')?.scrollIntoView?.({block:'start'});return;
  }
  const b=e.target.closest('button');if(!b||!container.contains(b)||b.disabled)return;notice='';
+ if(b.hasAttribute('data-ssp-placement')){guestWorkbook?.cancel();guestRequest++;guestBusy=false;unshownGuest=null;void placementReading?.start(b.dataset.sspPlacement,planProfile?.subject||planDraft.subject);return;}
+ if(placementReading?.click(b))return;
  if(guestWorkbook?.click(b))return;
  if(b.hasAttribute('data-workbook-count-retry')){
   const range=planUnits(planDraft.subject,planDraft.need).find(unit=>unit.id===planDraft.unit);
@@ -2119,6 +2128,7 @@ function bind(container,options={}){
  }
  if(b.hasAttribute('data-ssp-source-resume')){const p=state.sourcePending[state.course];if(p&&!p.cleared)openRemote(p.questionId,p);return;}if(b.hasAttribute('data-ssp-history-sync')){loadFreeHistory();return;}if(b.hasAttribute('data-ssp-history-more')){loadFreeHistory(true);return;}if(b.hasAttribute('data-ssp-retry-open')){if(lastOpen)openRemote(lastOpen.id,lastOpen.draft,lastOpen.revisit);return;}if(b.hasAttribute('data-ssp-query')){querySource();return;}if(b.hasAttribute('data-ssp-remote')){openRemote(b.dataset.sspRemote);return;}if(b.hasAttribute('data-ssp-remote-submit')){submitRemote();return;}if(b.hasAttribute('data-ssp-remote-hint')){remoteHelp=true;draw(false);return;}if(b.hasAttribute('data-ssp-remote-unknown')){remoteChoice=null;remoteUnknown=true;submitRemote();return;}if(b.hasAttribute('data-ssp-series')){selectedSeries=b.dataset.sspSeries;widen='type';invalidateSource();draw();querySource();return;}if(b.hasAttribute('data-ssp-widen')){widen=b.dataset.sspWiden;invalidateSource();draw();querySource();return;}if(b.hasAttribute('data-ssp-course')){state.course=b.dataset.sspCourse;view='home';current=null;invalidateSource();queueMicrotask(querySource);}else if(b.hasAttribute('data-ssp-book')){state.book=b.dataset.sspBook;}else if(b.hasAttribute('data-ssp-resume'))resume(state.course);else if(b.hasAttribute('data-ssp-start'))begin();else if(b.hasAttribute('data-ssp-type'))begin(BANK.filter(q=>q.course==='types'&&q.type===b.dataset.sspType).map(q=>q.id));else if(b.hasAttribute('data-ssp-check'))return check(false);else if(b.hasAttribute('data-ssp-skip'))return check(true);else if(b.hasAttribute('data-ssp-hint')){hint=!hint;help=true;}else if(b.hasAttribute('data-ssp-solution')){solution=!solution;if(solution&&feedback){feedback.solutionSeen=true;save(feedback);}}else if(b.hasAttribute('data-ssp-retry'))resetQuestion(current);else if(b.hasAttribute('data-ssp-next')){if(!feedback)return;if(++cursor<pool.length)resetQuestion(byId.get(pool[cursor]));else {state.pending[state.course]={cleared:true,updatedAt:Date.now()};current=null;view='result';}}else if(b.hasAttribute('data-ssp-review'))review(b.dataset.sspReview);else if(b.hasAttribute('data-ssp-history'))view='history';else if(b.hasAttribute('data-ssp-open'))return openOriginal(b.dataset.sspOpen);else if(b.hasAttribute('data-ssp-home'))view='home';else if(b.hasAttribute('data-ssp-sync')){save();return;}else return;save();draw();}
  function change(e){
+ if(placementReading?.change(e.target))return;
  if(guestWorkbook?.change(e.target))return;
  if(workbookGuest()&&e.target.matches('[data-workbook-type]')){planDraft.workbookType=e.target.value;draw(false);container.querySelector('[data-workbook-type]')?.focus({preventScroll:true});return;}
  if(e.target.name==='ssp-sample-answer'&&guestTrial&&sampleVisible()&&!sampleChecked){
@@ -2172,13 +2182,14 @@ function bind(container,options={}){
   }
  }
  if(e.target.matches('[data-ssp-target]')){desiredCount=Number(e.target.value);draw(false);return;}if(e.target.name==='ssp-remote-choice'){remoteChoice=Number(e.target.value);remoteUnknown=false;save();return;}if(e.target.matches('[data-ssp-remote-integer]')){remoteUnknown=false;remoteChoice=readIntegerAnswer(e.target);save();return;}if(e.target.matches('[data-ssp-free-unit]')){if(Object.hasOwn(FREE_CONCEPTS,e.target.value))freeUnit=e.target.value;draw();return;}if(e.target.matches('[data-ssp-scope-book]')){selectedScopeBook=e.target.value;widen='type';invalidateSource();draw();querySource();return;}if(e.target.matches('[data-ssp-scope-unit]')){selectedScopeUnit=e.target.value;widen='type';invalidateSource();draw();querySource();return;}if(e.target.matches('[data-ssp-scope-type]')){selectedScopeType=e.target.value;widen='type';invalidateSource();draw();querySource();return;}if(e.target.name==='ssp-answer'){choice=Number(e.target.value);const button=container.querySelector('[data-ssp-check]');if(button)button.disabled=false;save();}else if(e.target.name==='ssp-confidence'){confidence=e.target.value;save();}else if(e.target.matches('[data-ssp-grade]')){state.grade=Number(e.target.value);save();draw();}else if(e.target.matches('[data-ssp-reason]')&&feedback){feedback.reason=e.target.value;save(feedback);}}
- function sessionChange(){guestWorkbook?.cancel();variantSlots.clear();variantLoadFailed=false;unshownGuest=null;clearTimeout(remoteTimer);remoteTimer=0;remoteDirty=false;lastOpen=null;guestRequest++;guestBusy=false;guestRange=null;guestQuestion='';localDrafts.clear();remoteDrafts.clear();epoch++;invalidateSource();remoteQuestion=null;remoteFeedback=null;remoteOperations.clear();remoteHistory={phase:'idle',records:[],hasMore:false,nextBefore:null};activeOwner=owner();current=null;pool=[];feedback=null;view='home';read();if(desk){void loadSupply();void loadPlan();}notice='로그인 상태가 바뀌어 현재 계정의 기록을 다시 확인했어요.';draw();}
+ function sessionChange(){placementReading?.cancel();guestWorkbook?.cancel();variantSlots.clear();variantLoadFailed=false;unshownGuest=null;clearTimeout(remoteTimer);remoteTimer=0;remoteDirty=false;lastOpen=null;guestRequest++;guestBusy=false;guestRange=null;guestQuestion='';localDrafts.clear();remoteDrafts.clear();epoch++;invalidateSource();remoteQuestion=null;remoteFeedback=null;remoteOperations.clear();remoteHistory={phase:'idle',records:[],hasMore:false,nextBefore:null};activeOwner=owner();current=null;pool=[];feedback=null;view='home';read();if(desk){void loadSupply();void loadPlan();}notice='로그인 상태가 바뀌어 현재 계정의 기록을 다시 확인했어요.';draw();}
+ if(desk)placementReading=window.DSPlacementReading?.create({subjects:()=>subjects,renderFrame:fragmentContent,mathStyle:guestMathStyle,redraw:()=>draw(false),owner,live:()=>!closed,onClose:()=>draw(false),onPrint:scope=>{if(window.DSDrawTeacherV59?.openPlacement?.({placementGroup:scope.placementGroup,subject:scope.subject})!==true){notice='프린트 연결을 확인하지 못했어요. 다시 시도해 주세요.';draw(false);}}});
  if(desk)guestWorkbook=window.DSGuestWorkbookStudy?.create({books:metadataWorkbookChoices,
   renderFrame:fragmentContent,mathStyle:guestMathStyle,wait:waitForStudy,redraw:()=>draw(false),signed,owner,live:()=>!closed,
   catalogChanged:()=>{unitMenus.clear();subjectMenuCache.clear();draw(false);}});
  read();if(desk){void loadSupply();void loadPlan();}container.addEventListener('click',click);container.addEventListener('change',change);container.addEventListener('keydown',integerKeydown);window.addEventListener('ds-session-change',sessionChange);const leave=()=>{if(document.visibilityState==='hidden')flushRemote(true);},pageLeave=()=>flushRemote(true);document.addEventListener('visibilitychange',leave);window.addEventListener('pagehide',pageLeave);if(options.resume&&typeof options.onReady!=='function')resume();draw(false);
  if(signed()&&activeOwner&&typeof options.loadProgress==='function'){const generation=epoch;Promise.resolve().then(()=>options.loadProgress({namespace:'student-paths-v1',ownerKey:activeOwner})).then(raw=>{if(closed||generation!==epoch)return;const remote=clean(raw);let cached=false;try{cached=Boolean(key()&&localStorage.getItem(key()));}catch{}const local=cached?state:remote;state=mergeProgress(remote,local);const comparable=x=>JSON.stringify({...x,records:[...x.records].sort((a,b)=>a.id.localeCompare(b.id))});if(comparable(state)!==comparable(remote)&&(!desk||cached))save();else{try{if(key())localStorage.setItem(key(),JSON.stringify(state));}catch{}emit();}draw(false);notifyReady();}).catch(()=>{if(closed||generation!==epoch)return;storageMessage='계정 기록을 불러오지 못했어요. 현재 기기의 기록을 보여드려요.';draw(false);notifyReady();});}else notifyReady();
- const controller={snapshot:()=>JSON.parse(JSON.stringify({...state,summary:summary(state),tier:tier(state),storage:storageMessage})),showHistory:()=>{view='history';draw();},resume:()=>{const ok=resume();if(ok)draw();return ok;},destroy:()=>{flushRemote();document.removeEventListener('visibilitychange',leave);window.removeEventListener('pagehide',pageLeave);closed=true;epoch++;if(typeof releaseChoiceLayout==='function')releaseChoiceLayout();container.removeEventListener('click',click);container.removeEventListener('change',change);container.removeEventListener('keydown',integerKeydown);window.removeEventListener('ds-session-change',sessionChange);controllers.delete(container);if(lastController===controller)lastController=null;}};controllers.set(container,controller);lastController=controller;return controller.destroy;
+ const controller={snapshot:()=>JSON.parse(JSON.stringify({...state,summary:summary(state),tier:tier(state),storage:storageMessage})),showHistory:()=>{view='history';draw();},resume:()=>{const ok=resume();if(ok)draw();return ok;},destroy:()=>{placementReading?.cancel();guestWorkbook?.cancel();flushRemote();document.removeEventListener('visibilitychange',leave);window.removeEventListener('pagehide',pageLeave);closed=true;epoch++;if(typeof releaseChoiceLayout==='function')releaseChoiceLayout();container.removeEventListener('click',click);container.removeEventListener('change',change);container.removeEventListener('keydown',integerKeydown);window.removeEventListener('ds-session-change',sessionChange);controllers.delete(container);if(lastController===controller)lastController=null;}};controllers.set(container,controller);lastController=controller;return controller.destroy;
 }
 // These first-visit examples are already public and separate from timed exam sets.
 const publicSamples=BANK.filter(q=>q.sourceKind==='original'&&q.rights==='deltaskill-original'&&

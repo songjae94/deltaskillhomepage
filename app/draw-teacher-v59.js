@@ -479,6 +479,7 @@
   }
   function scopeLevelSelect(k,name) {
     const levels = scopedLevels();
+    if(publicPrint()&&window.DSPrintScope?.snapshot().placementGroup==='basic'&&k==='difficulty')return '<label>난도<select aria-label="난도" disabled><option>쉬움</option></select></label>';
     const values = window.DSPrintScope?.levelOptions(k) ?? [...new Set(rows({subject:sel.subject}).flatMap(row => row[k].split(/\s*·\s*/)).filter(Boolean))];
     const order = k === 'stage' ? ['1','2','3','4','5'] : ['쉬움','보통','어려움','미정'];
     values.sort((a,b) => order.indexOf(a)-order.indexOf(b));
@@ -1114,12 +1115,13 @@
     if(!scope?.status(host()).ready){note={kind:'empty',text:scope?.status(host()).reason||TEXT.empty};rerender();return;}
     const criteria=scope.publicCriteria({subject:sel.subject,...scopedLevels()});
     const wanted=count,started=Date.now(),includeSolutions=withSol;
-    const labels={subject:sel.subject,unit:chosenPrintUnits().join(' · ')||'전체 범위',stage:scopedLevels().stage||'전체',difficulty:scopedLevels().difficulty||'전체'};
+    const labels={subject:sel.subject,unit:chosenPrintUnits().join(' · ')||'전체 범위',stage:criteria.stage||'전체',difficulty:criteria.difficulty||'전체'};
     const job=async(h,signal,alive)=>{
       try {
         const data=await workbook().draw({...criteria,count:wanted,includeSolutions});
         if(!alive())return null;
         if(data.questions?.length!==wanted || data.questions.some(q=>!criteria.formats.includes(q.answerFormat||(q.answerType==='choice'?'choice':q.answerType==='integer'?'short':q.answerType))||q.subject!==criteria.subject || criteria.bookId&&q.bookId!==criteria.bookId || criteria.unitIds.length&&!criteria.unitIds.some(id=>(q.unitIds||[q.unitId]).includes(id))))throw Error('source_changed');
+        if(criteria.placementGroup&&data.questions.some(q=>criteria.placementGroup==='basic'?(q.metadata?.placement?.basic!==true||q.metadata?.placement?.difficulty!=='쉬움'):q.answerFormat!=='written'))throw Error('source_changed');
         const result=publicResult(data.questions,data.ticket,labels);result.previewStarted=started;result.title=draftTitle||`${labels.unit} ${studentSurface()?'모의시험지':'수업 프린트'}`;
         if(includeSolutions&&data.questions.every(q=>typeof q.solutionHTML==='string'))setPublicSolutions(result,data.questions);
         return result;
@@ -1801,9 +1803,9 @@
     }
   });
   for (const eventName of ['click', 'change']) document.addEventListener(eventName, e => {
-    const el = e.target.closest?.('[data-ps-source],[data-ps-types],[data-ps-unit],[data-ps-type],[data-ps-all],[data-ps-format]');
+    const el = e.target.closest?.('[data-ps-source],[data-ps-types],[data-ps-unit],[data-ps-type],[data-ps-all],[data-ps-format],[data-ps-placement]');
     if (!el || pending || (eventName === 'click') !== (el.tagName === 'BUTTON')) return;
-    if (window.DSPrintScope?.change(el)) { clearTrial(); note = {kind:'',text:''}; rerender(); }
+    if (window.DSPrintScope?.change(el)) { if(el.hasAttribute('data-ps-placement'))scopeLevels={subject:sel.subject,stage:'',difficulty:el.value==='basic'?'쉬움':''}; clearTrial(); note = {kind:'',text:''}; rerender(); }
   });
   document.addEventListener('change', e => { if (e.target.hasAttribute?.('data-ps-subject') && !pending) { clearTrial(); sel.subject = e.target.value; rerender(); } });
   function updateSampleText() {
@@ -1855,6 +1857,14 @@
     rerender(focus);
   } });
   window.addEventListener('pagehide', () => { clearTrial(); stop(); dropSolutions(); });
-  window.DSDrawTeacherV59 = { suspendStudent(){clearTrial();closeOutput();stop();waitPrint=false;document.getElementById('dq61-gate')?.close();},renderStudent:()=>B.withPrintSurface?B.withPrintSurface(mine):mine(),mount, snapshot: () => ({ phase, pending: Boolean(pending), note: { ...note }, count: drawn?.items.length ?? 0, layout, guest: Boolean(drawn?.guest), trial: trialOn, seen: seenToday, sol: drawn?.solOp ? { done: drawn.solOp.done, total: drawn.solOp.total, ready: Boolean(drawn.solutions), failed: drawn.solOp.failed } : null }) };
+  function openPlacement({placementGroup,subject}={}) {
+    if(!['basic','written'].includes(placementGroup)||!publicSubjects().includes(subject)||!window.DSPrintScope?.selectPlacement(placementGroup,subject))return false;
+    initialScopeApplied=true;
+    stop();clearTrial();closeOutput();dropSolutions();drawn=null;phase='setup';sel.subject=subject;count=1;
+    scopeLevels={subject,stage:'',difficulty:placementGroup==='basic'?'쉬움':''};note={kind:'',text:''};
+    const destination=new URL(location.href);destination.searchParams.set('teacherMode','print');history.replaceState(history.state,'',destination);
+    B.switchMode('print');location.hash='#teacher';if(here())rerender();return true;
+  }
+  window.DSDrawTeacherV59 = { openPlacement, suspendStudent(){clearTrial();closeOutput();stop();waitPrint=false;document.getElementById('dq61-gate')?.close();},renderStudent:()=>B.withPrintSurface?B.withPrintSurface(mine):mine(),mount, snapshot: () => ({ phase, pending: Boolean(pending), note: { ...note }, count: drawn?.items.length ?? 0, layout, guest: Boolean(drawn?.guest), trial: trialOn, seen: seenToday, sol: drawn?.solOp ? { done: drawn.solOp.done, total: drawn.solOp.total, ready: Boolean(drawn.solutions), failed: drawn.solOp.failed } : null }) };
   if (here() && host()) rerender();                 // the page was first drawn before this file loaded
 })();

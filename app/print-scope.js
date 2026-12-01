@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const state = { mode:'random', book:'', units:[], typeMode:'mixed', types:[], subject:'',accessMode:'point',formats:['choice'] };
+  const state = { mode:'random', book:'', units:[], typeMode:'mixed', types:[], subject:'',accessMode:'point',formats:['choice'],placementGroup:'' };
   let availability = null, checking = false, checkKey = '', guard = null;
   let deferAccess = false;
   let publicContext = false;
@@ -111,14 +111,14 @@
   const publicCriteria = context => {
     const scope = request();
     return {purpose:'print',subject:context.subject, ...(scope.book_id?{bookId:scope.book_id}:{}),
-      unitIds:scope.subunit_ids, typeIds:scope.type_ids, formats:[...state.formats],
-      ...(context.stage?{stage:context.stage}:{}),...(context.difficulty?{difficulty:context.difficulty}:{})};
+      unitIds:scope.subunit_ids, typeIds:scope.type_ids, formats:[...state.formats],...(state.placementGroup?{placementGroup:state.placementGroup}:{}),
+      ...(context.stage?{stage:context.stage}:{}),...(state.placementGroup==='basic'?{difficulty:'쉬움'}:context.difficulty?{difficulty:context.difficulty}:{})};
   };
   function invalidate() { availability = null; checkKey = ''; guard?.abort(); guard = null; checking = false; }
   async function check(host, context) {
     if (publicContext && !state.formats.length) return;
     if (!active() || (state.mode === 'book' && !book()) || (state.typeMode === 'specific' && !state.types.length)) return;
-    const criteria = {...request(),...context,...(publicContext?{formats:state.formats}:{})}, key = JSON.stringify(criteria);
+    const criteria = {...request(),...context,...(publicContext?{formats:state.formats,placementGroup:state.placementGroup}:{})}, key = JSON.stringify(criteria);
     const publicAPI = publicContext ? window.DSGuestWorkbook : null;
     if (key === checkKey || (!publicAPI && (!host?.scope?.menu || !host.signedIn()))) return;
     guard?.abort(); guard = new AbortController(); const own = guard, timer = setTimeout(() => own.abort(),12000); checkKey = key; checking = true; availability = null;
@@ -169,7 +169,8 @@
       `<option value="${esc(id(b))}"${state.mode === 'book' && id(b) === state.book ? ' selected' : ''}>${esc(name(b))}</option>`
     ).join('');
     let html = `<section class="ps-scope" aria-label="프린트 범위"><label>연계 교재 (선택)<select data-ps-source${disabled}><option value=""${state.mode === 'random' ? ' selected' : ''}>교재 없이 구성</option>${choices}${basic}</select></label>`;
-    if (publicContext) html+=`<fieldset><legend>문항 형식 <small>여러 개 선택 가능</small></legend><div class="ps-picks">${[['choice','객관식'],['short','단답형'],['written','서술형']].map(([value,label])=>`<label><input type="checkbox" data-ps-format="${value}"${state.formats.includes(value)?' checked':''}${disabled}><span>${label}</span></label>`).join('')}</div></fieldset>`;
+    if (publicContext) html+=`<label>문항 모음<select data-ps-placement${disabled}>${[['','전체 문항'],['basic','기초 모음 · 쉬움'],['written','서술형 모음']].map(([value,label])=>`<option value="${value}"${state.placementGroup===value?' selected':''}>${label}</option>`).join('')}</select></label>`;
+    if (publicContext) html+=`<fieldset><legend>문항 형식 <small>여러 개 선택 가능</small></legend><div class="ps-picks">${[['choice','객관식'],['short','단답형'],['written','서술형']].map(([value,label])=>`<label><input type="checkbox" data-ps-format="${value}"${state.formats.includes(value)?' checked':''}${state.placementGroup==='written'?' disabled':disabled}><span>${label}</span></label>`).join('')}</div></fieldset>`;
     if (state.mode !== 'basic') {
       html+=`<fieldset><legend>세부단원 <small>여러 개 선택 가능</small></legend><label class="ps-all"><input type="checkbox" data-ps-all${!state.units.length?' checked':''}${disabled}>전체 범위</label><div class="ps-picks">${units().map(u=>`<label><input type="checkbox" data-ps-unit="${esc(id(u))}"${state.units.includes(id(u))?' checked':''}${disabled}><span>${esc(name(u))}</span></label>`).join('')}</div></fieldset>`;
       html+=`<fieldset><legend>유형 구성</legend><div class="ps-mode">${(types().length ? ['mixed','specific'] : ['mixed']).map(m=>`<button type="button" data-ps-types="${m}" aria-pressed="${state.typeMode===m}"${disabled}>${m==='mixed'?'유형 섞기':'특정 유형'}</button>`).join('')}</div>${state.typeMode==='specific'?`<div class="ps-picks">${types().map(t=>`<label><input type="checkbox" data-ps-type="${esc(id(t))}"${state.types.includes(id(t))?' checked':''}${disabled}><span>${esc(name(t))}</span></label>`).join('')}</div>`:''}</fieldset>`;
@@ -184,7 +185,14 @@
     invalidate();
     window.dispatchEvent(new Event('ds-print-scope-ready'));
   });
+  function selectPlacement(group,subject=state.subject) {
+    if(!['','basic','written'].includes(group)||typeof subject!=='string'||subject.length>70)return false;
+    state.placementGroup=group;state.subject=subject;state.mode='random';state.book='';state.units=[];state.types=[];state.typeMode='mixed';
+    state.formats=group==='basic'?['choice','short','written']:group==='written'?['written']:['choice'];
+    invalidate();return true;
+  }
   function change(target) {
+    if(target.hasAttribute('data-ps-placement'))return selectPlacement(target.value);
     if (target.hasAttribute('data-ps-source')) {
       const value = target.value;
       if (value && value !== 'basic' && !books().some(b => id(b) === value)) return false;
@@ -196,12 +204,13 @@
     } else if (target.hasAttribute('data-ps-mode')) {
       // Programmatic reset on account change, or explicit access to the guest trial.
       state.mode = target.dataset.psMode;
+      state.placementGroup='';state.formats=['choice'];
       state.book = '';
       state.units = [];
       state.types = [];
       state.typeMode = 'mixed';
     }
-    else if(target.hasAttribute('data-ps-format')) {const key=target.dataset.psFormat;if(!['choice','short','written'].includes(key))return false;state.formats=target.checked?[...new Set([...state.formats,key])]:state.formats.filter(x=>x!==key);}
+    else if(target.hasAttribute('data-ps-format')) {if(state.placementGroup==='written')return false;const key=target.dataset.psFormat;if(!['choice','short','written'].includes(key))return false;state.formats=target.checked?[...new Set([...state.formats,key])]:state.formats.filter(x=>x!==key);}
     else if(target.hasAttribute('data-ps-all')) {state.units=[];state.types=[];}
     else if(target.hasAttribute('data-ps-unit')) {const key=target.dataset.psUnit;if(target.checked&&!units().some(u=>id(u)===key))return false;state.units=target.checked?[...new Set([...state.units,key])]:state.units.filter(x=>x!==key);state.types=state.types.filter(x=>types().some(t=>id(t)===x));}
     else if(target.hasAttribute('data-ps-types')) state.typeMode=target.dataset.psTypes;
@@ -213,6 +222,8 @@
     if (!saved || !['random','basic','book'].includes(saved.mode) || typeof saved.subject !== 'string') return;
     deferAccess = true;
     state.formats = Array.isArray(saved.formats) ? ['choice','short','written'].filter(x=>saved.formats.includes(x)) : ['choice'];
+    state.placementGroup=['basic','written'].includes(saved.placementGroup)?saved.placementGroup:'';
+    if(state.placementGroup==='written')state.formats=['written'];
     state.subject = saved.subject;
     state.mode = saved.mode;
     state.book = state.mode === 'book' && catalogBooks().some(b=>id(b)===saved.book) ? saved.book : '';
@@ -225,5 +236,5 @@
   }
   // 묶은 단원은 그 안의 원래 id 가 다 들어 있을 때만 이름을 낸다(고른 단원 · 빠진 단원 둘 다 같은 셈).
   const unitLabels = ids => units().filter(u => Array.isArray(u.ids) ? u.ids.every(x => ids.includes(x)) : ids.includes(id(u))).map(name);
-  window.DSPrintScope={levelOptions,capacity,awaitingSupply,unitLabels,render,change,status,request,publicCriteria,check,active,invalidate,restore,snapshot:()=>structuredClone(state)};
+  window.DSPrintScope={selectPlacement,levelOptions,capacity,awaitingSupply,unitLabels,render,change,status,request,publicCriteria,check,active,invalidate,restore,snapshot:()=>structuredClone(state)};
 })();
