@@ -192,7 +192,7 @@
         else if (math && a.name === 'xmlns' && a.value === MATH_NS) continue;
         else if (tag === 'img' && a.name === 'src' && /^data:image\/(?:png|jpeg|webp|gif|svg\+xml);base64,[A-Za-z0-9+/]+=*$/i.test(a.value)) dest.setAttribute('src', a.value);
         else if (tag === 'img' && a.name === 'alt') dest.setAttribute('alt', a.value);
-        else if (tag === 'img' && a.name === 'width' && /^(?:[1-9]\d{0,3}|(?:[1-9]\d?|100)%)$/.test(a.value)) dest.setAttribute('width', a.value);   // canonical figure width (with max-width:100%)
+        else if (tag === 'img' && a.name === 'width' && (/^[1-9]\d{0,3}$/.test(a.value)||/^(?:0|[1-9]\d{0,2})(?:\.\d{1,8})?%$/.test(a.value)&&Number(a.value.slice(0,-1))>0&&Number(a.value.slice(0,-1))<=100)) dest.setAttribute('width', a.value);   // canonical figure width (with max-width:100%)
         else if (['td', 'th'].includes(tag) && ['rowspan', 'colspan'].includes(a.name) && /^[1-9]\d?$/.test(a.value)) dest.setAttribute(a.name, a.value);
         else if (a.name === 'class') continue;
         else throw Error('render');
@@ -1105,7 +1105,9 @@
     if (!Array.isArray(rows) || rows.length<1 || rows.length>20 || new Set(rows.map(q=>q.id)).size!==rows.length || typeof ticket!=='string' || ticket.length>32000) throw Error('invalid_preview');
     const items=rows.map(q=>{
       if(typeof q.id!=='string'||!UUID.test(q.id)||typeof q.version!=='string'||!q.version||q.version.length>200)throw Error('invalid_preview');
-      return {id:q.id,body:questionBody(q.id,{item_id:q.id,question_html:q.questionHTML})};
+      const body=questionBody(q.id,{item_id:q.id,question_html:q.questionHTML});
+      if(q.metadata?.figureLayout!==undefined){if(!window.DSFigureLayout)throw Error('figure_layout_unavailable');window.DSFigureLayout.applyPrint(body,q,'question');}
+      return {id:q.id,body};
     });
     return {guest:true,publicWorkbook:true,ticket,publicRows:rows,labels,items,count:items.length,page:0,status:'ok',phase:'finish'};
   }
@@ -1209,7 +1211,9 @@
   }
   function setPublicSolutions(target,rows) {
     if(!Array.isArray(rows)||rows.length!==target.publicRows.length||rows.some((q,i)=>q.id!==target.publicRows[i].id||q.version!==target.publicRows[i].version||q.answerType!==target.publicRows[i].answerType||typeof q.solutionHTML!=='string'))throw Error('source_changed');
-    const solutions=rows.map(q=>({id:q.id,answer:publicAnswer(q),body:cleanBody(q.solutionHTML,true)}));
+    const solutions=rows.map(q=>{const body=cleanBody(q.solutionHTML,true);
+      if(q.metadata?.figureLayout!==undefined){if(!window.DSFigureLayout)throw Error('figure_layout_unavailable');window.DSFigureLayout.applyPrint(body,q,'solution');}
+      return {id:q.id,answer:publicAnswer(q),body};});
     target.solutions=solutions;target.publicSolutionRows=rows;
   }
   async function loadPublicSolutions(target) {
