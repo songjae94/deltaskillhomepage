@@ -9,8 +9,10 @@ document.querySelector('main').append(root);
 const jump=document.createElement('p');jump.innerHTML='<a href="#replacement-figures">교체그림 · 최신 수신 묶음 보기</a>';document.querySelector('.rp-rounds').after(jump);
 const scope=root.querySelector('[data-scope]');
 const rejectedBatch='round3-figures-20261201-cc952662b6f9';
+const approvedBatch='round3-figures-20261201a-13cf4d69b516',approvedReceipt='2c60fc3040126dbb76a5a4415486c3f71f3237156db3801973a2d944270af588';
+const approved=()=>select.value===approvedBatch&&batches.find(b=>b.batch_id===approvedBatch)?.receipt_sha===approvedReceipt;
 const rejected=()=>select.value===rejectedBatch;
-const disposition=()=>rejected()?'새그림 미채택 · 이전버전 사용':'그림교체확인대기';
+const disposition=()=>rejected()?'새그림 미채택 · 이전버전 사용':approved()?'승인 수신 · 그림 확인':'그림교체확인대기';
 const notice=document.createElement('p');notice.className='rp-review-notes';notice.hidden=true;root.querySelector('h2').after(notice);
 const select=root.querySelector('select'),list=root.querySelector('[data-list]'),detail=root.querySelector('[data-detail]'),status=root.querySelector('[data-status]'),latest=root.querySelector('[data-latest]');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -36,7 +38,7 @@ async function loadBatch(id){
    for(const v of r.versions){if(!validRow(v)||v.ordinal!==items.length+1||seen.has(v.figure_version_id))throw Error('binding');seen.add(v.figure_version_id);items.push(v);}
    if(items.length>batch.total)throw Error('count');
   }
-  const samples=items.filter(r=>r.sample_ordinal!==null);if(samples.length!==Math.min(50,batch.total)||new Set(samples.map(r=>r.sample_ordinal)).size!==samples.length)throw Error('sample');rows=items;notice.hidden=!rejected();notice.textContent=rejected()?'새그림 미채택 · 이전버전 사용 — 사용자 지시에 따라 이번 279개 새그림을 사용하지 않습니다. 이전 그림을 기본으로 확인하며 새그림은 미채택 비교용으로만 열람합니다.':'';drawList();detail.innerHTML='<p class="rp-empty">명단에서 교체그림을 선택하세요. 원래 샘플2 판정은 위에서 계속 확인할 수 있습니다.</p>';status.textContent=(batch.label||'수신 묶음')+' · '+rows.length+'문항 · '+disposition();
+  const samples=items.filter(r=>r.sample_ordinal!==null);if(samples.length!==Math.min(50,batch.total)||new Set(samples.map(r=>r.sample_ordinal)).size!==samples.length)throw Error('sample');rows=items;scope.querySelector('option[value=sample]').textContent='대표 표본 '+samples.length;notice.hidden=!rejected()&&!approved();notice.textContent=rejected()?'새그림 미채택 · 이전버전 사용 — 사용자 지시에 따라 이번 279개 새그림을 사용하지 않습니다. 이전 그림을 기본으로 확인하며 새그림은 미채택 비교용으로만 열람합니다.':approved()?'1201a 승인 수신 · 32문항 그림 확인 — 이번 새 묶음만 확인합니다. 기존 279개 미채택과 문항별 보류·폐기 상태는 유지됩니다.':'';drawList();detail.innerHTML='<p class="rp-empty">명단에서 교체그림을 선택하세요. 원래 샘플2 판정은 위에서 계속 확인할 수 있습니다.</p>';status.textContent=(batch.label||'수신 묶음')+' · '+rows.length+'문항 · '+disposition();
  }catch(e){if(seq===sequence){rows=[];visible=[];list.replaceChildren();status.textContent=error(e);detail.innerHTML='<p class="rp-error">'+esc(error(e))+'</p>';}}finally{if(seq===sequence)lock(false);}
 }
 async function loadBatches(){if(busy)return;++sequence;rows=[];visible=[];batches=[];list.replaceChildren();select.replaceChildren();detail.innerHTML='<p class="rp-empty">최신 수신 묶음을 확인하고 있습니다.</p>';lock(true);try{const r=await call('repair_figure_batches',{sample_set:set});if(!Array.isArray(r.batches)||r.batches.some(b=>typeof b.batch_id!=='string'||!b.batch_id||!sha(b.receipt_sha)||!Number.isSafeInteger(b.total)||b.total<0||b.total>10000)||new Set(r.batches.map(b=>b.batch_id)).size!==r.batches.length)throw Error('batch');batches=r.batches;select.innerHTML=batches.map(b=>'<option value="'+esc(b.batch_id)+'">'+esc(b.label||'수신 묶음')+' · '+b.total+'문항</option>').join('');if(!batches.length){status.textContent='등록이 완료된 교체그림 묶음을 기다리고 있습니다.';detail.innerHTML='<p class="rp-empty">등록된 수신 묶음이 아직 없습니다.</p>';return;}if(!batches.some(b=>b.batch_id===r.latest_batch_id))throw Error('latest');select.value=r.latest_batch_id;await loadBatch(select.value);}catch(e){status.textContent=error(e);detail.innerHTML='<p class="rp-error">'+esc(error(e))+'</p>';}finally{lock(false);}}
