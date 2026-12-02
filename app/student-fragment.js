@@ -220,7 +220,7 @@
     document.body.append(host);
     try { R.typeset(host); return host.innerHTML; } catch { return template.innerHTML; } finally { host.remove(); }
   }
-  function render(html, title) {
+  function render(html, title, options = {}) {
     const template = document.createElement('template');
     template.innerHTML = html;
     template.content.querySelectorAll('script,iframe,frame,frameset,embed,object,base,meta,link,form,button,input,video,audio,template,foreignObject,animate,animateMotion,animateTransform,set').forEach(node => node.remove());
@@ -235,7 +235,8 @@
     // R-112: a formula is never broken, on screen or in print.
     const layout = '<style>.katex-display{max-width:100%;overflow-x:auto;overflow-y:hidden;padding-block:.25em} @media print{.katex-display{overflow:visible}}</style>';
     const doc = '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+attr(policy)+'"><style>'+base+'</style></head><body class="ds-render">'+withMath(expand(canonicalMath(template)))+layout+'<style id="ds-render-rules">'+renderRules()+'</style><style id="ds-study-math-size">'+questionTypography+'</style></body></html>';
-    return '<iframe class="ds-student-fragment" title="'+attr(title)+'" sandbox="allow-same-origin" referrerpolicy="no-referrer" style="display:block;width:100%;min-width:0;height:'+(lastHeight.get(title)||'12rem')+';border:0;background:white" srcdoc="'+attr(doc)+'"></iframe>';
+    const binding = {section:options.section || 'question',row:{metadata:options.row?.metadata?.figureLayout===undefined?{}:{figureLayout:options.row.metadata.figureLayout}}};
+    return '<iframe data-ds-layout="'+attr(JSON.stringify(binding))+'" class="ds-student-fragment" title="'+attr(title)+'" sandbox="allow-same-origin" referrerpolicy="no-referrer" style="visibility:hidden;display:block;width:100%;min-width:0;height:'+(lastHeight.get(title)||'12rem')+';border:0;background:white" srcdoc="'+attr(doc)+'"></iframe>';
   }
   // v66: the frame gets the same canonical render rules as the page (draw-math-v61.css, one source):
   // read once from the page's own stylesheet, no second copy to keep in step.
@@ -322,49 +323,83 @@
     }
   }
   const lastHeight = new Map();
-  const observers = new WeakMap();
-  const measured = new WeakMap();
-  async function fit(frame) {
-    if (measured.has(frame)) return measured.get(frame);
-    const task = (async () => {
-      if (frame.contentDocument?.URL !== 'about:srcdoc' || frame.contentDocument.readyState !== 'complete') {
-        await new Promise((resolve,reject) => {
-          const timer = setTimeout(() => reject(Error('문항 로딩 지연')),15000);
-          frame.addEventListener('load',() => { clearTimeout(timer); resolve(); },{once:true});
+  const frames = new Map();
+  function dispose(frame) {
+    const state=frames.get(frame);if(!state)return;
+    frames.delete(frame);state.dead=true;
+    state.observer?.disconnect();state.cancelLoad?.();
+    for(const [target,event,fn] of state.listeners)target.removeEventListener(event,fn);
+    state.layout?.disconnect();state.error?.remove();
+  }
+  function layoutFailure(frame,error) {
+    frame.style.visibility='hidden';frame.setAttribute('aria-hidden','true');
+    frame.dataset.dsLayoutError=error?.message||'layout_unavailable';
+    const state=frames.get(frame);
+    if(state&&!state.error&&frame.isConnected){const node=document.createElement('p');node.setAttribute('role','status');node.textContent='문항 표시를 확인하지 못했어요. 다시 열어 주세요.';frame.after(node);state.error=node;}
+  }
+  function fit(frame) {
+    const existing=frames.get(frame);
+    if(existing&&(!existing.doc||existing.doc===frame.contentDocument))return existing.promise;
+    dispose(frame);
+    const state={dead:false,doc:null,listeners:[],lastKey:null};frames.set(frame,state);
+    const alive=()=>!state.dead&&frame.isConnected&&(!state.doc||state.doc===frame.contentDocument);
+    const listen=(target,event,fn)=>{target.addEventListener(event,fn);state.listeners.push([target,event,fn]);};
+    state.promise=(async()=>{
+      if(frame.contentDocument?.URL!=='about:srcdoc'||frame.contentDocument.readyState!=='complete'){
+        await new Promise((resolve,reject)=>{
+          const done=()=>{clearTimeout(timer);frame.removeEventListener('load',done);state.cancelLoad=null;resolve();};
+          const timer=setTimeout(()=>{frame.removeEventListener('load',done);reject(Error('문항 로딩 지연'));},15000);
+          state.cancelLoad=()=>{clearTimeout(timer);frame.removeEventListener('load',done);resolve();};frame.addEventListener('load',done,{once:true});
         });
       }
-      const doc = frame.contentDocument;
-      if (!doc?.body) throw Error('문항 지면 없음');
-      const screenStyle = doc.querySelector('style[data-ds-screen-math]');
-      if (screenStyle && frameMath) await shareScreenMath(doc, screenStyle);
-      const mathStyle = doc.querySelector('style[data-ds-frame-math]');
-      if (mathStyle) {
-        mathStyle.textContent = await mathEmbed();
-        if (!frame.isConnected || frame.contentDocument !== doc) return;
+      if(!alive())return;
+      const doc=frame.contentDocument;state.doc=doc;
+      if(!doc?.body)throw Error('문항 지면 없음');
+      const screenStyle=doc.querySelector('style[data-ds-screen-math]');
+      if(screenStyle&&frameMath)await shareScreenMath(doc,screenStyle);
+      const mathStyle=doc.querySelector('style[data-ds-frame-math]');
+      if(mathStyle)mathStyle.textContent=await mathEmbed();
+      if(!alive())return;
+      syncTypography(frame,doc);
+      if(frame.closest('.ds-timed,.ssp-prompt,.ssp-solution,.ssp-hint')){
+        const faces=await ensureExamFaces(examText(doc.body));if(!alive())return;
+        for(const face of faces)doc.fonts.add(face);
       }
-      const resize = () => { syncTypography(frame,doc); const box = doc.body.getBoundingClientRect(); const bottom = parseFloat(doc.defaultView.getComputedStyle(doc.body).marginBottom)||0; const height = Math.max(box.bottom+doc.defaultView.scrollY,box.top+doc.body.scrollHeight)+Math.max(0,bottom); if (height>0) { frame.style.height = Math.ceil(height+2)+'px'; if (frame.title) lastHeight.set(frame.title, frame.style.height); } };
-      resize();
-      if (frame.closest('.ds-timed, .ssp-prompt, .ssp-solution, .ssp-hint')) {
-        const faces = await ensureExamFaces(examText(doc.body));
-        if (!frame.isConnected || frame.contentDocument !== doc) return;
-        // Load in the parent first: the srcdoc CSP only permits data: fonts.
-        for (const face of faces) doc.fonts.add(face);
+      await doc.fonts.ready;if(!alive())return;
+      const binding=JSON.parse(frame.dataset.dsLayout||'{"section":"question","row":{}}');
+      if(!window.DSStudentLayout)throw Error('student_layout_unavailable');
+      const layout=await DSStudentLayout.mount(doc,binding);
+      if(!alive()){layout.disconnect();return;}state.layout=layout;
+      let printing=false;
+      const resize=(force=false)=>{
+        if(!alive())return;
+        try{
+          syncTypography(frame,doc);
+          const key=[doc.body.clientWidth,doc.body.style.fontSize,doc.body.style.lineHeight,printing].join(':');
+          if(force||key!==state.lastKey){state.layout.update({print:printing});state.lastKey=key;}
+          const box=doc.body.getBoundingClientRect(),bottom=parseFloat(doc.defaultView.getComputedStyle(doc.body).marginBottom)||0;
+          const height=Math.max(box.bottom+doc.defaultView.scrollY,box.top+doc.body.scrollHeight)+Math.max(0,bottom);
+          if(height>0){frame.style.height=Math.ceil(height+2)+'px';if(frame.title)lastHeight.set(frame.title,frame.style.height);}
+        }catch(error){layoutFailure(frame,error);}
+      };
+      resize(true);if(frame.dataset.dsLayoutError)throw Error(frame.dataset.dsLayoutError);
+      frame.style.visibility='visible';frame.removeAttribute('aria-hidden');
+      if(typeof ResizeObserver==='function'){
+        state.observer=new ResizeObserver(()=>resize());state.observer.observe(doc.body);state.observer.observe(frame.parentElement);
       }
-      await doc.fonts.ready;
-      resize();
-      if (!observers.has(frame) && typeof ResizeObserver==='function') {
-        const observer = new ResizeObserver(resize);
-        observer.observe(doc.body);
-        observer.observe(frame.parentElement);
-        frame.contentWindow.addEventListener('resize',resize);
-        observers.set(frame,observer);
-        frame.contentWindow.addEventListener('pagehide',() => observer.disconnect(),{once:true});
-      }
-    })();
-    measured.set(frame,task);
-    try { return await task; } catch(error) { measured.delete(frame); throw error; }
-    finally { frame.setAttribute('data-ds-typeset', ''); }
+      listen(doc.defaultView,'resize',()=>resize());
+      listen(doc.fonts,'loadingdone',()=>resize(true));
+      const before=()=>{printing=true;resize(true);},after=()=>{printing=false;resize(true);};
+      listen(window,'beforeprint',before);listen(window,'afterprint',after);
+      listen(doc.defaultView,'beforeprint',before);listen(doc.defaultView,'afterprint',after);
+      listen(doc.defaultView,'pagehide',()=>dispose(frame));
+      frame.setAttribute('data-ds-typeset','');
+    })().catch(error=>{if(alive())layoutFailure(frame,error);throw error;});
+    return state.promise;
   }
-  document.addEventListener('load',event => { if (event.target?.matches?.('.ds-student-fragment')) fit(event.target).catch(() => {}); },true);
-  window.DSStudentFragment = Object.freeze({render,fit,applyTypography,compact,renderRules,examFont,mathEmbed,screenMathStyle});
+  // Detached/replaced fragments cannot retain observers, print listeners or old DOM.
+  const lifecycleObserver=new MutationObserver(()=>{for(const frame of frames.keys())if(!frame.isConnected)dispose(frame);});
+  lifecycleObserver.observe(document.documentElement,{childList:true,subtree:true});
+  document.addEventListener('load',event=>{if(event.target?.matches?.('.ds-student-fragment'))fit(event.target).catch(()=>{});},true);
+  window.DSStudentFragment = Object.freeze({render,fit,dispose,applyTypography,compact,renderRules,examFont,mathEmbed,screenMathStyle});
 })();

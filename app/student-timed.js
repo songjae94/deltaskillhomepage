@@ -194,7 +194,7 @@ function questionContent(q,solution=false){
  }
  if(q.format==='sandbox-html'){
   const fragment=solution?q.solutionHTML:q.questionHTML;
-  return fragment?window.DSStudentFragment.render(fragment,(q.unit||'문항')+(solution?' 해설':' 문제')):'';
+  return fragment?window.DSStudentFragment.render(fragment,(q.unit||'문항')+(solution?' 해설':' 문제'),{row:q,section:solution?'solution':'question'}):'';
  }
  const frame=verifiedFrame(q,solution);
  if(frame)return '<iframe class="dst-source-frame" title="'+escape(q.unit+(solution?' 해설':' 문제'))+'" src="'+escape(frame)+'"></iframe>';

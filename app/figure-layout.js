@@ -21,23 +21,69 @@
     }
     return layout;
   }
-  function applyPrint(body,row,section){
+  function verify(body,row,section,{checkSource=true}={}){
+    body=body.nodeType===9?body.body:body;
     const layout=row?.metadata?.figureLayout;
-    if(layout===undefined)return body; // Existing non-figure-layout rows retain their current behavior.
+    if(layout===undefined)return null;
     validate(layout);if(!['question','solution'].includes(section))fail();
-    const entries=layout.images.filter(x=>x.section===section).sort((a,b)=>a.imageIndex-b.imageIndex);
+    const entries=layout.images.filter(x=>x.section===section).map(x=>({...x})).sort((a,b)=>a.imageIndex-b.imageIndex);
     const images=Array.from(body.querySelectorAll('img'));
     if(images.length!==entries.length)fail();
-    images.forEach((img,i)=>{
-      const value=img.getAttribute('width'),entry=entries[i];
-      if(typeof value!=='string'||!/^(?:0|[1-9]\d{0,2})(?:\.\d{1,8})?%$/.test(value)||Number(value.slice(0,-1))!==entry.screenWidthPct)fail();
-      // Byte SHA is checked in Edge read, including the fresh printConfirm response.
-      // Only this disposable print DOM gets physical units; source HTML remains intact.
-      img.removeAttribute('width');img.style.width=entry.printWidthMm+'mm';
+    const sources=images.map((img,i)=>{
+      const value=img.getAttribute('width'),source=img.getAttribute('src');
+      if(typeof value!=='string'||!/^(?:0|[1-9]\d{0,2})(?:\.\d{1,8})?%$/.test(value)||Number(value.slice(0,-1))!==entries[i].screenWidthPct)fail();
+      if(checkSource&&(typeof source!=='string'||!/^data:image\/(?:png|jpeg|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(source)))fail();
+      return {source,value};
+    });
+    const unchanged=()=>{
+      const current=body.querySelectorAll('img');
+      if(current.length!==images.length||images.some((img,i)=>current[i]!==img||img.getAttribute('src')!==sources[i].source||img.getAttribute('width')!==sources[i].value))fail();
+    };
+    return {entries,images,sources,unchanged};
+  }
+  function paint(checked,width,print){
+    checked.images.forEach((img,i)=>{
+      img.style.setProperty('width',print?checked.entries[i].printWidthMm+'mm':width*checked.entries[i].screenWidthPct/100+'px','important');
+      img.style.setProperty('max-width','none','important');img.style.setProperty('max-height','none','important');img.style.setProperty('height','auto','important');
+    });
+  }
+  async function mount(body,{row,section,column=body}={}){
+    body=body.nodeType===9?body.body:body;column=column.nodeType===9?column.body:column;
+    const checked=verify(body,row,section);
+    if(!checked)return {applied:false,update(){},disconnect(){}};
+    if(!column||!(column===body||column.contains(body)))fail();
+    await Promise.all(checked.images.map(async(img,i)=>{
+      const source=checked.sources[i].source;
+      let bytes;try{bytes=Uint8Array.from(atob(source.slice(source.indexOf(',')+1)),c=>c.charCodeAt(0));}catch{fail();}
+      const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+      if(digest!==checked.entries[i].imageSha256)fail();
+      await img.decode();
+    }));checked.unchanged();
+    const props=['width','max-width','max-height','height'];
+    const styles=checked.images.map(img=>({had:img.hasAttribute('style'),props:props.map(p=>[p,img.style.getPropertyValue(p),img.style.getPropertyPriority(p)])}));
+    let active=true;
+    function restore(){checked.images.forEach((img,i)=>{for(const [p,v,priority] of styles[i].props){if(v)img.style.setProperty(p,v,priority);else img.style.removeProperty(p);}if(!styles[i].had&&!img.getAttribute('style'))img.removeAttribute('style');});}
+    function update({print=false}={}){
+      if(!active)return;
+      try{checked.unchanged();}catch(error){restore();throw error;}
+      const css=column.ownerDocument.defaultView.getComputedStyle(column);
+      const width=column.clientWidth-(parseFloat(css.paddingLeft)||0)-(parseFloat(css.paddingRight)||0);
+      if(print||width>0)paint(checked,width,print);else restore();
+    }
+    function disconnect(){if(!active)return;active=false;restore();}
+    try{update();}catch(error){disconnect();throw error;}
+    return {applied:true,update,disconnect};
+  }
+  function applyPrint(body,row,section){
+    const checked=verify(body,row,section,{checkSource:false});if(!checked)return body;
+    // Legacy synchronous print path: SHA is verified by the Edge signed read.
+    // Validate the complete local set before the first mutation.
+    checked.images.forEach((img,i)=>{
+      img.removeAttribute('width');img.style.width=checked.entries[i].printWidthMm+'mm';
       img.style.maxWidth='none';img.style.maxHeight='none';img.style.height='auto';
-      img.dataset.figurePrintMm=String(entry.printWidthMm);
+      img.dataset.figurePrintMm=String(checked.entries[i].printWidthMm);
     });
     return body;
   }
-  window.DSFigureLayout=Object.freeze({validate,applyPrint});
+  window.DSFigureLayout=Object.freeze({validate,verify,mount,applyPrint});
 })();

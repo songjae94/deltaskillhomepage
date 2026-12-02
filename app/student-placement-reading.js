@@ -38,7 +38,7 @@
         if(!fresh(stamp))return;
         const q=data?.questions?.[0];
         if(data?.questions?.length!==1||!valid(q)||q.id!==row.id||q.version!==row.version||typeof q.questionHTML!=='string'||!q.questionHTML.trim()||typeof data.ticket!=='string'||!data.ticket)throw Error('source_changed');
-        question=q;ticket=data.ticket;prompt=renderFrame(style+q.questionHTML,title(group)+' 문제');message='종이에 풀고 해설을 확인하세요. 이 모음에서는 자동 채점하지 않아요.';
+        question=q;ticket=data.ticket;prompt=renderFrame(style+q.questionHTML,title(group)+' 문제',{row:q,section:'question'});message='종이에 풀고 해설을 확인하세요. 이 모음에서는 자동 채점하지 않아요.';
       }catch{if(fresh(stamp)){clearBody();message='문항의 이용 상태가 바뀌었거나 연결하지 못했어요. 다시 확인하거나 목록을 새로 불러와 주세요.';}}
       finally{if(fresh(stamp)){busy=false;redraw();}}
     }
@@ -50,7 +50,7 @@
         if(!fresh(stamp))return;
         const row=data?.questions?.[0];
         if(data?.questions?.length!==1||row?.id!==q.id||row?.version!==q.version||typeof row.solutionHTML!=='string'||!row.solutionHTML.trim())throw Error('source_changed');
-        solution=renderFrame(style+row.solutionHTML,title(group)+' 해설');message='종이에 쓴 풀이와 해설을 비교해 보세요.';
+        solution=renderFrame(style+row.solutionHTML,title(group)+' 해설',{row,section:'solution'});message='종이에 쓴 풀이와 해설을 비교해 보세요.';
       }catch{if(fresh(stamp)){clearBody();message='문항과 해설의 현재 제공 상태를 확인하지 못했어요. 문항을 다시 열어 주세요.';}}
       finally{if(fresh(stamp)){busy=false;redraw();}}
     }

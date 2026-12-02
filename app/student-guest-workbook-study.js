@@ -153,7 +153,7 @@
         if(result.error){prepared=null;throw result.error;}
         const q=result.q;
         if (!q) {end=true;prepared=null;return;}
-        history.push({q,question:renderFrame(style+q.questionHTML,'교재 문제'),style,
+        history.push({q,question:renderFrame(style+q.questionHTML,'교재 문제',{row:q,section:'question'}),style,
           choice:null,checked:false,hint:false,revealed:false,opened:Date.now()});
         at=history.length-1;prepared=null;end=history.length>=range.size;
       } catch(error) {
@@ -274,7 +274,7 @@
         <div class="ssp-actions study-answer-sheet__actions"><button class="study-answer-sheet__solution" data-workbook-action="solution" aria-expanded="${item.revealed}">해설 ${item.revealed?'접기':'보기'}</button><button data-workbook-action="retry">다시 풀기</button>${item.related?'<button data-workbook-action="related">비슷한 문제 풀기</button>':item.relatedError?'<button data-workbook-action="related-retry">비슷한 문제 다시 확인</button>':''}<button data-workbook-action="save">로그인하고 풀이 저장</button></div>`:'';
       if(feedback.dataset.paint!==response){feedback.innerHTML=response;feedback.dataset.paint=response;}
       const solution=node('solution');solution.hidden=!item?.revealed;
-      if(item?.revealed&&explanation!==item){solution.innerHTML=renderFrame(item.style+q.solutionHTML,'교재 해설');explanation=item;}
+      if(item?.revealed&&explanation!==item){solution.innerHTML=renderFrame(item.style+q.solutionHTML,'교재 해설',{row:q,section:'solution'});explanation=item;}
       const types=baseRange?.types||[];
       const index=types.findIndex(t=>t.id===(range.query.typeIds?.[0]||q?.typeId));
       const typeStep=(offset,label)=>{const t=types[index+offset];return '<button data-workbook-action="type" data-workbook-type="'+esc(t?.id)+'" '+(!t||busy?'disabled':'')+'>'+label+'</button>';};
