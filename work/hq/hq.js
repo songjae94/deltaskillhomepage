@@ -306,11 +306,11 @@ function viewMac(rows, hq, at) {
 // ==== 1201f 쪽 일곱(구조_r0_1201) — 한 쪽은 한 물음에만 답한다 · 깊은 표는 「더 보기」 뒤 ====
 const NAV = [['', '한눈에'], ['#mac', '맥Claude'], ['#line', '문항 만들기'], ['#ddal', '딸깍 교재'], ['#judge', '눈판정'], ['#jobs', '다른 작업'], ['#people', '작업자 이력']];
 const NAV2 = [['#me', '내가 할 것'], ['#more', '더 보기']];
-const UP = {'#q': '#line', '#f': '#line', '#g': '#people', '#prod': '#line', '#e': '#people', '#t': '#people', '#wnow': '#people', '#m': '#mac', '#d': '#more', '#log': '#more', '#today': '#more', '#due': '#me'};
+const UP = {'#hist': '#people', '#q': '#line', '#f': '#line', '#g': '#people', '#prod': '#line', '#e': '#people', '#t': '#people', '#wnow': '#people', '#m': '#mac', '#d': '#more', '#log': '#more', '#today': '#more', '#due': '#me'};
 // 바깥 작업자 보기(?only=judge) — 다른 쪽을 감추기만 한다(잠금이 아님 · 자료를 막는 것은 서버 몫).
 const ONLY = new URLSearchParams(location.search).get('only') === 'judge';
 const hashNow = () => ONLY ? '#judge' : location.hash === '#' ? '' : location.hash;
-const upOf = h => { const p = safeDec(h).slice(0, 3); return UP[h] ?? (p === '#w=' ? '#people' : p === '#s=' ? '#line' : p === '#a=' ? '#jobs' : p === '#p=' ? '#more' : null); };
+const upOf = h => { const p = safeDec(h).slice(0, 3); return UP[h] ?? (p === '#w=' ? '#people' : p === '#s=' ? '#line' : p === '#a=' ? '#jobs' : p === '#p=' ? '#more' : p === '#h=' ? '#people' : null); };
 const tabs = () => {
   const h = hashNow(), on = upOf(h) ?? h, A = (x, c) => '<a' + (c ? ' class="' + c + '"' : '') + ' href="' + (x[0] || '#') + '"' + (x[0] === on ? ' aria-current="page"' : '') + '>' + x[1] + '</a>';
   return '<nav class="nav" aria-label="관리자 쪽">' + (ONLY ? A(NAV[4]) : NAV.map(x => A(x)).join('') + '<span class="nav-r">' + NAV2.map(x => A(x, 'sub')).join('') + '</span>') + '</nav>';
@@ -376,7 +376,7 @@ function home(rows, hq, at) {
     '<ol class="ms">' + M.map(m => { const d = dayNo(m['기한']), p = d < today(); return '<li class="' + (p ? 'past' : m === next ? 'next' : '') + '"><i></i><b>' + esc(m['기한']) + '</b><span>' + esc(m['작업']) + '</span></li>'; }).join('') + '</ol>' +
     '<div class="sum-v">' + ['돎', '느림', '멈춤', '미확인'].map(k => '<span class="st-' + SK[k] + '"><b>' + (cnt[k] || 0) + '</b>' + k + '</span>').join('') + '<a href="#me"><b>' + num(soon) + '</b>내가 할 것(이틀 안)</a></div></section>' +
     (J.length ? layer('상품', '손님이 쓰는 것', 3) + layer('창고', '상품이 꺼내 쓰는 자산', 4) + '<div class="two-l">' + layer('공정', '문항이 만들어지는 길', 2) + layer('받침', '회사를 떠받치는 일', 3) + '</div>' +
-      (wait.length ? '<p class="waits"><b>아직 안 도는 작업 · 진행되면 쪽이 생김</b>' + wait.map(r => '<span>' + esc(r['작업']) + '</span>').join('') + '</p>' : '') : '<section class="card"><p class="note">작업판 자료가 아직 올라오지 않음(미확인)</p></section>'));
+      (wait.length ? '<p class="waits"><b>아직 안 도는 작업 · 진행되면 쪽이 생김</b>' + wait.map(r => '<span>' + esc(r['작업']) + '</span>').join('') + '</p>' : '') + homeHist(hq) : '<section class="card"><p class="note">작업판 자료가 아직 올라오지 않음(미확인)</p></section>'));
 }
 // ---- 세부 계획(날짜 막대) — 세부계획 표에서 그 쪽의 줄만 · 줄이 없으면 빈 틀
 function planHtml(hq, page, title) {
@@ -408,7 +408,7 @@ function viewMacPage(rows, hq, at) {
     '<section class="layer"><h2>갈래 다섯 <small>갈래마다 다음에 낼 것과 지금</small></h2><div class="jobs c3">' + G.map(x => { const c = card[x.id] || {};
       return '<div class="job j-' + (c['걸림'] ? 'stop' : 'run') + '"><div class="job-h"><b>' + T(x['할일']).replace('전략기획실 ', '') + '</b>' + st4(c['걸림'] ? '멈춤' : x['상태']) + '</div><p class="job-g">' + T(c['끝꼴'] || x['다음걸음'] || '목표 미확인') + '</p><p class="job-d">' + dday(x['기한']) + (c['걸림'] ? '<span class="why2 w-stop">' + T(c['걸림']) + '</span>' : '') + '</p><p class="did"><span>한 것</span>' + T(c['지금'] || '미확인') + '</p></div>'; }).join('') + (G.length ? '' : '<p class="empty">갈래 줄이 없습니다</p>') + '</div></section>' +
     '<section class="card"><h2>계획 · 실행 · 달성</h2>' + (K.length ? '<ul class="lines">' + K.map(k => '<li><span class="l-d">' + (k['기한'] ? due(k['기한']).html : '<span class="mut">날 미정</span>') + '</span><div><b>' + T(k['무엇']) + '</b><small>' + st4(k['상태']) + '<em>' + T(k['갈래']) + '</em>' + (k['막힘'] ? '<em class="stuck">' + T(k['막힘']) + '</em>' : '') + '</small></div><div class="l-p">' + bar(N(k['달성수']), N(k['계획수']), k['단위'], '달성') + '</div></li>').join('') + '</ul>' : '<p class="empty">맥Claude 가 채울 자리 · 아직 받은 줄이 없습니다</p>') + '</section>' +
-    planHtml(hq, '맥') + (r ? linkedHtml(r, rows, hq) : '') + (lim ? '<section class="card"><h2>한도</h2><p class="job-g">' + T(lim['한도'] || '미확인') + '</p><p class="note">다시 여는 때 · ' + T(lim['다시여는때'] || '미확인') + ' · 이어받는 이 · ' + T(lim['이어받는이'] || '미확인') + '</p></section>' : '') + more([['#m', '맥 작업 표'], ['#p=plan', '전략 진척 줄'], ['#w=' + encodeURIComponent('맥Claude'), '맥Claude 이력']]));
+    planHtml(hq, '맥') + histMini(hq, 'a:plan', '맥Claude 누적 기록') + (r ? linkedHtml(r, rows, hq) : '') + (lim ? '<section class="card"><h2>한도</h2><p class="job-g">' + T(lim['한도'] || '미확인') + '</p><p class="note">다시 여는 때 · ' + T(lim['다시여는때'] || '미확인') + ' · 이어받는 이 · ' + T(lim['이어받는이'] || '미확인') + '</p></section>' : '') + more([['#m', '맥 작업 표'], ['#p=plan', '전략 진척 줄'], ['#w=' + encodeURIComponent('맥Claude'), '맥Claude 이력']]));
 }
 // ---- 3 문항 만들기 — 공정 띠
 const STEPS = [
@@ -468,7 +468,7 @@ function viewLine(rows, hq, at) {
     '<section class="card"><h2>공정 <small>왼쪽에서 오른쪽으로 · 둘째 줄로 이어짐</small></h2><ol class="steps">' + STEPS.map((x, i) => stepCard(x, i, hq, b && b.x === x)).join('') + '</ol><h3 class="sideh">곁에서 도는 일</h3><ol class="steps side">' + SIDE.map(x => stepCard(x, null, hq)).join('') + '</ol></section>' +
     '<section class="card"><h2>과목마다 목표와 지금 <small>문항 수 · 빗금 = 미확인 · 누르면 그 과목</small></h2>' + subjBars(hq) + '</section>' + planHtml(hq, '문항', '세부 계획') +
     '<div class="two-l"><section class="card"><h2>걸음마다 끝낸 묶음 <small>지난 사흘</small></h2>' + flowDays(hq) + '</section><section class="card"><h2>대기줄 <small>다음에 지을 폴더</small></h2>' + queueBars(hq) + '</section></div>' +
-    '<section class="card"><h2>작업자 오늘</h2>' + workerCards(hq, PROD) + '</section>' + (r ? linkedHtml(r, rows, hq) : '') + more([['#f', '날짜표와 마무리할 것'], ['#q', '대기줄 폴더'], ['#prod', '통계 표'], ['#p=prod', '생산 진척 줄'], ['#people', '작업자 이력 · 기록 · 참여']]));
+    '<section class="card"><h2>작업자 오늘</h2>' + workerCards(hq, PROD) + '</section>' + histMini(hq, 'a:line', '문항 만들기 누적 기록') + (r ? linkedHtml(r, rows, hq) : '') + more([['#f', '날짜표와 마무리할 것'], ['#q', '대기줄 폴더'], ['#prod', '통계 표'], ['#p=prod', '생산 진척 줄'], ['#people', '작업자 이력 · 기록 · 참여']]));
 }
 // ---- 4 딸깍 교재
 const hyHtml = L => { const D = L.filter(x => x['상태'] === '끝'), W = L.filter(x => x['상태'] !== '끝'); return L.length ? '<div class="two-l"><section class="card"><h2>형이 정한 것 <small>' + D.length + '</small></h2><ul class="todo">' + D.map(x => '<li>' + who('형') + '<span>' + T(x['무엇']) + '</span></li>').join('') + '</ul></section><section class="card"><h2>형 답을 기다리는 것 <small>' + W.length + '</small></h2><ul class="todo">' + W.map(x => '<li>' + who('형') + '<span>' + T(x['무엇']) + '</span></li>').join('') + '</ul></section></div>' : ''; };
@@ -479,7 +479,7 @@ function viewDdal(rows, hq, at) {
   paint(hq, at, pageHead('딸깍 교재', '선생님이 주문하면 교재를 자동으로 만들어 주는 서비스 — 12-15 유료까지 어느 걸음이 됐나', r ? dday(r['기한']) : '') +
     '<section class="card"><h2>선생님이 쓰는 차례</h2><ol class="use">' + DDAL_USE.map(x => '<li>' + x + '</li>').join('') + '</ol></section>' + (r ? jobHead(r, rows, hq, card) : '') +
     (() => { const X = L.filter(x => isNum(x['목표수']) || isNum(x['실제수'])); return X.length ? '<section class="layer"><h2>얼마나 왔나 <small>본부가 장부와 맞댄 값</small></h2><div class="jobs c3 slim">' + X.map(x => '<div class="job j-' + (SK[x['상태']] || 'unk') + '"><div class="job-h"><b>' + T(x['무엇']) + '</b>' + st4(x['상태']) + '</div>' + bar(N(x['실제수']), N(x['목표수']), x['단위'], '끝낸 수') + (x['막힘'] ? '<p class="job-d"><span class="why2 w-slow">' + T(x['막힘']) + '</span></p>' : '') + '</div>').join('') + '</div></section>' : ''; })() + hyHtml(L.filter(x => x['갈래'] === '형 결정')) + (G.filter(g => g !== '형 결정' && g !== '계획').length ? '<section class="layer"><h2>갈래마다 <small>끝낸 계획 줄</small></h2><div class="jobs c3 slim">' + G.filter(g => g !== '형 결정' && g !== '계획').map(g => { const X = L.filter(x => x['갈래'] === g), f = X.filter(x => x['상태'] === '끝').length, nx = X.filter(x => x['상태'] !== '끝').sort((a, b) => (dayNo(a['까지']) ?? 1e9) - (dayNo(b['까지']) ?? 1e9))[0]; return '<div class="job j-' + (SK[gs(g)] || 'unk') + '"><div class="job-h"><b>' + esc(g) + '</b>' + st4(gs(g)) + '</div>' + bar(f, X.length, '줄', '끝낸 계획') + (nx ? '<div class="do"><span>다음</span><ul class="todo"><li>' + who(nx['누가']) + '<span>' + T(nx['무엇']) + ' · ' + esc(nx['까지']) + '</span></li></ul></div>' : '') + '</div>'; }).join('') + '</div></section>' : '') +
-    planHtml(hq, '딸깍', '세부 계획 12-01 ~ 12-15') + (r ? linkedHtml(r, rows, hq) : '') + more([['#p=teach', '교재 진척 줄'], ['#p=book', '판매용 교재 줄'], ['#a=theory', '이론은행']]));
+    planHtml(hq, '딸깍', '세부 계획 12-01 ~ 12-15') + histMini(hq, 'a:ddal', '딸깍 교재 누적 기록') + (r ? linkedHtml(r, rows, hq) : '') + more([['#p=teach', '교재 진척 줄'], ['#p=book', '판매용 교재 줄'], ['#a=theory', '이론은행']]));
 }
 // ---- 5 눈판정
 function viewJudge(rows, hq, at) {
@@ -498,7 +498,7 @@ function viewJobs(rows, hq, at) {
 function viewJob(rows, hq, at, id) {
   const r = jobs(hq).find(x => x.id === id), {card} = mk(rows, hq);
   if (!r) return shell(hq, at, '없는 작업', '<p class="empty">이 작업을 찾지 못했습니다(미확인)</p>');
-  shell(hq, at, esc(r['작업']) + ' <small>' + T(r['무엇']) + '</small>', (r['층'] === '대기' ? '<p class="empty">아직 안 도는 작업 · 목표와 날이 정해지면 채워집니다</p>' : jobHead(r, rows, hq, card)) + planHtml(hq, id) + linkedHtml(r, rows, hq));
+  shell(hq, at, esc(r['작업']) + ' <small>' + T(r['무엇']) + '</small>', (r['층'] === '대기' ? '<p class="empty">아직 안 도는 작업 · 목표와 날이 정해지면 채워집니다</p>' : jobHead(r, rows, hq, card)) + planHtml(hq, id) + histMini(hq, 'a:' + id, '이 작업의 누적 기록') + linkedHtml(r, rows, hq));
 }
 // ---- 7 작업자 이력
 function viewPeople(rows, hq, at) {
@@ -508,16 +508,83 @@ function viewPeople(rows, hq, at) {
   const mx = Math.max(1, ...names.flatMap(n => days.map(d => v(n, d).m || 0))), tot = n => days.reduce((a, d) => a + (v(n, d).m || 0), 0), c = k => W.filter(o => ({stop: '멈춤', run: '돎', late: '느림'}[o.s[1]] || '미확인') === k).length;
   const order = names.sort((a, b) => tot(b) - tot(a) || a.localeCompare(b)), known = order.filter(n => days.some(d => v(n, d).m !== null)), unk = order.filter(n => !known.includes(n));
   paint(hq, at, pageHead('작업자 이력', '누가 날마다 얼마나 했나 · 지금 누가 멈췄나 — 이름을 누르면 그 사람의 이력', '<div class="sum-v">' + ['돎', '느림', '멈춤', '미확인'].map(k => '<span class="st-' + SK[k] + '"><b>' + c(k) + '</b>' + k + '</span>').join('') + '</div>') +
-    '<section class="card"><h2>날마다 끝낸 양 <small>큰 수 = 묶음(걸음마다 셈) · 작은 수 = 문항</small></h2>' + (known.length ? '<div class="hm"><div class="hm-r hm-h" style="--n:' + days.length + '"><span></span>' + days.map(d => '<b>' + esc(d.slice(5)) + (d === T0 ? ' 오늘' : '') + '</b>').join('') + '</div>' + known.map(n => '<a class="hm-r" style="--n:' + days.length + '" href="' + esc(href('w', n)) + '"><span><b>' + esc(n) + '</b></span>' + days.map(d => { const x = v(n, d); return '<div' + (x.m === null ? ' class="none"' : '') + '><i style="width:' + (x.m ? Math.max(3, 100 * x.m / mx).toFixed(1) : 0) + '%"></i><b>' + (x.m === null ? '기록 없음' : num(x.m)) + '</b>' + (x.q === null ? '' : '<small>' + num(x.q) + '</small>') + '</div>'; }).join('') + '</a>').join('') + '</div>' : '<p class="empty">기록 없음</p>') + (unk.length ? '<p class="waits"><b>장부에 글이 없는 이(미확인)</b>' + unk.map(n => '<a href="' + esc(href('w', n)) + '">' + esc(n) + '</a>').join('') + '</p>' : '') + '</section>' +
+    '<div class="two-l"><section class="card"><h2>누적 · 작업자와 창마다 <small>누르면 그 작업자의 날마다 기록</small></h2>' + rankBars(histRows(hq), '작업자', k => k, k => '#h=' + encodeURIComponent('w:' + k), null, 12) + '</section>' + histMini(hq, '', '작업 누적 기록') + '</div>' +
+    '<section class="card"><h2>문항 생산 · 날마다 끝낸 양 <small>큰 수 = 묶음(걸음마다 셈) · 작은 수 = 문항</small></h2>' + (known.length ? '<div class="hm"><div class="hm-r hm-h" style="--n:' + days.length + '"><span></span>' + days.map(d => '<b>' + esc(d.slice(5)) + (d === T0 ? ' 오늘' : '') + '</b>').join('') + '</div>' + known.map(n => '<a class="hm-r" style="--n:' + days.length + '" href="' + esc(href('w', n)) + '"><span><b>' + esc(n) + '</b></span>' + days.map(d => { const x = v(n, d); return '<div' + (x.m === null ? ' class="none"' : '') + '><i style="width:' + (x.m ? Math.max(3, 100 * x.m / mx).toFixed(1) : 0) + '%"></i><b>' + (x.m === null ? '기록 없음' : num(x.m)) + '</b>' + (x.q === null ? '' : '<small>' + num(x.q) + '</small>') + '</div>'; }).join('') + '</a>').join('') + '</div>' : '<p class="empty">기록 없음</p>') + (unk.length ? '<p class="waits"><b>장부에 글이 없는 이(미확인)</b>' + unk.map(n => '<a href="' + esc(href('w', n)) + '">' + esc(n) + '</a>').join('') + '</p>' : '') + '</section>' +
     '<section class="card"><h2>오늘 일한 시간대 <small>0시 ~ 23시</small></h2>' + (() => { const L = [...new Set(P.filter(r => r['날짜'] === T0).map(r => r['작업자']))]; return L.length ? '<div class="hrs">' + L.map(n => { const on = new Set(P.filter(r => r['날짜'] === T0 && r['작업자'] === n).flatMap(r => String(r['시간대']).split(' '))); return '<a href="' + esc(href('w', n)) + '"><b>' + esc(n) + '</b><span>' + [...Array(24)].map((_, h) => '<i class="' + (on.has(String(h).padStart(2, '0')) ? 'on' : '') + '" title="' + h + '시"></i>').join('') + '</span></a>'; }).join('') + '<p aria-hidden="true"><b></b><span class="ax"><em>0시</em><em>6시</em><em>12시</em><em>18시</em><em>23시</em></span></p></div>' : '<p class="empty">오늘 기록 없음</p>'; })() + '</section>' +
-    '<section class="card"><h2>지금 상태</h2>' + workerCards(hq) + '</section>' + more([['#wnow', '상태 표'], ['#g', '작업 기록(묶음마다)'], ['#e', '참여와 효율'], ['#t', '작업 계획'], ['#d', '담당과 한도']]));
+    '<section class="card"><h2>지금 상태</h2>' + workerCards(hq) + '</section>' + more([['#hist', '누적 기록(11월부터 날마다)'], ['#wnow', '상태 표'], ['#g', '작업 기록(묶음마다)'], ['#e', '참여와 효율'], ['#t', '작업 계획'], ['#d', '담당과 한도']]));
+}
+// ==== 1202a 누적 기록(형 12-02 「12월 1일과 11월 포함해서 작업 누적 기록」) — 월 → 날 → 작업 · 작업자 ====
+// 원천 = 누적기록짓기.py(ops 커밋 · 발행기 장부와 통계 · 본부 대장 · 진행 기록). 건 = 그 원천의 한 줄(커밋 하나 · 대장 한 줄 · 묶음 하나). 줄이 없는 날 = 「미확인」(0 이 아님).
+const WD = ['일', '월', '화', '수', '목', '금', '토'];
+const LAYC = {'상품': 'c-prd', '창고': 'c-sto', '공정': 'c-pro', '받침': 'c-sup'};
+const histRows = hq => arr(hq, '누적');
+const histDays = hq => { const a = dayNo(String((hq['누적주'] || {})['부터'] || '2026-11-01').slice(5)) ?? dayNo('11-01'), L = []; for (let d = today(); d >= a; d--) L.push(ISO(d)); return L; };
+const jobName = (hq, id) => (jobs(hq).find(x => x.id === id) || {})['작업'] || (id === 'admin' ? '관리와 지휘' : id);
+const jobLay = (hq, id) => LAYC[(jobs(hq).find(x => x.id === id) || {})['층']] || 'c-sup';
+const jobHref = (hq, id) => (jobs(hq).find(x => x.id === id) || {})['쪽'] || '#a=' + id;
+const histF = f => { const m = /^([aw]):(.+)$/.exec(f || ''); return m ? {k: m[1], v: m[2], ok: r => (m[1] === 'a' ? r['작업'] : r['작업자']) === m[2]} : {k: '', v: '', ok: () => true}; };
+const nK = (L, k) => L.reduce((a, r) => a + (isNum(r[k]) ? +r[k] : 0), 0);
+// 달력 한 달 — 칸 = 하루 · 진하기 = 건수 · 빗금 = 원천 줄 없음(미확인)
+function histCal(days, byDay, mx, link) {
+  const months = [...new Set(days.map(d => d.slice(0, 7)))].sort().reverse();
+  return '<div class="cal-w">' + months.map(mo => { const D = days.filter(d => d.slice(0, 7) === mo).sort(), first = new Date(D[0] + 'T00:00:00Z').getUTCDay(), lead = (first + 6) % 7;
+    const cells = [...Array(lead)].map(() => '<i class="pad"></i>').concat(D.map(d => { const v = byDay[d] || 0, lv = v ? Math.min(4, 1 + Math.floor(3.999 * v / mx)) : 0, t = d.slice(5) + ' · ' + (v ? num(v) + '건' : '미확인');
+      return '<a class="cd ' + (v ? 'lv' + lv : 'none') + (d === ISO(today()) ? ' now' : '') + '" href="' + esc(link(d)) + '" title="' + t + '"><span>' + (+d.slice(8)) + '</span></a>'; }));
+    return '<div class="cal"><p><b>' + (+mo.slice(5)) + '월</b><small>' + D.filter(d => byDay[d]).length + ' / ' + D.length + '날 기록</small></p><div class="cal-h">' + ['월', '화', '수', '목', '금', '토', '일'].map(x => '<em>' + x + '</em>').join('') + '</div><div class="cal-g">' + cells.join('') + '</div></div>'; }).join('') + '</div><p class="cal-k"><span><i class="cd lv1"></i><i class="cd lv2"></i><i class="cd lv3"></i><i class="cd lv4"></i> 많을수록 진함</span><span><i class="cd none"></i> 원천 줄 없음 = 미확인</span></p>';
+}
+// 가로 막대 순위(작업마다 · 작업자마다)
+const rankBars = (L, key, label, href, cls, max) => { const m = {}; for (const r of L) m[r[key]] = (m[r[key]] || 0) + (+r['건수'] || 0); const K = Object.keys(m).sort((a, b) => m[b] - m[a]).slice(0, max || 12), mx = Math.max(1, ...K.map(k => m[k]));
+  return K.length ? '<div class="rk">' + K.map(k => '<a href="' + esc(href(k)) + '"><span>' + esc(label(k)) + '</span><i class="' + (cls ? cls(k) : '') + '" style="width:' + Math.max(2, 100 * m[k] / mx).toFixed(1) + '%"></i><b>' + num(m[k]) + '</b></a>').join('') + '</div>' : '<p class="empty">기록 없음</p>'; };
+// 작은 판(작업 쪽 · 작업자 쪽 · 작업자 이력 쪽에 붙음)
+function histMini(hq, f, title) {
+  const F = histF(f), L = histRows(hq).filter(F.ok), days = histDays(hq), by = {}; for (const r of L) by[r['날짜']] = (by[r['날짜']] || 0) + (+r['건수'] || 0);
+  const mx = Math.max(1, ...Object.values(by)), has = days.filter(d => by[d]).length, go = '#h=' + encodeURIComponent(f || 'all');
+  return '<section class="card hist-mini"><div class="hm-top"><h2>' + (title || '누적 기록') + ' <small>' + esc(days[days.length - 1].slice(5)) + ' ~ 오늘 · 기록 있는 날 ' + has + ' / ' + days.length + ' · ' + num(nK(L, '건수')) + '건</small></h2><a class="btn" href="' + esc(go) + '">날마다 펼쳐 보기 →</a></div>' +
+    (L.length ? histCal(days, by, mx, d => '#h=' + encodeURIComponent((f || 'all') + '@' + d)) : '<p class="empty">아직 모은 기록이 없습니다(미확인)</p>') + '</section>';
+}
+// 하루 안: 작업마다 → 작업자마다
+function histDay(hq, L) {
+  const J = {}; for (const r of L) (J[r['작업']] = J[r['작업']] || []).push(r);
+  return Object.keys(J).sort((a, b) => nK(J[b], '건수') - nK(J[a], '건수')).map(j => { const P = {}; for (const r of J[j]) { const o = P[r['작업자']] || (P[r['작업자']] = {'작업자': r['작업자'], '건수': 0, '수': '', '단위': '', 갈: [], 무: [], 원: []}); o['건수'] += +r['건수'] || 0; if (isNum(r['수'])) { o['수'] = String((+o['수'] || 0) + +r['수']); o['단위'] = r['단위']; } if (!o.갈.includes(r['갈래'])) o.갈.push(r['갈래']); if (r['무엇']) o.무.push(r['무엇']); o.원.push(r['원천']); }
+    const R = Object.values(P).map(o => ({...o, '갈래': o.갈.join(' · '), '무엇': o.무.join(' · '), '원천': [...new Set(o.원)].join(' · ')})).sort((a, b) => b['건수'] - a['건수']);
+    return '<div class="hd-j"><p class="hd-jh"><i class="dot ' + jobLay(hq, j) + '"></i><a href="' + esc(jobHref(hq, j)) + '"><b>' + esc(jobName(hq, j)) + '</b></a><small>' + num(nK(R, '건수')) + '건' + (hasK(R, '수') ? ' · ' + num(nK(R, '수')) + ' ' + esc(R.find(r => r['단위'])?.['단위'] || '') : '') + '</small></p><ul>' +
+      R.map(r => '<li><a class="hw" href="' + esc(href('w', r['작업자'])) + '">' + esc(r['작업자']) + '</a><span class="hg">' + esc(r['갈래']) + '</span><b>' + num(r['건수']) + '건' + (isNum(r['수']) ? '<small> · ' + num(r['수']) + ' ' + esc(r['단위']) + '</small>' : '') + '</b><span class="hwhat">' + T(r['무엇']) + '</span><span class="src">' + esc(r['원천']) + '</span></li>').join('') + '</ul></div>'; }).join('');
+}
+function viewHist(rows, hq, at, arg) {
+  const [f0, open] = String(arg || '').split('@'), f = f0 === 'all' ? '' : f0, F = histF(f), A = histRows(hq), L = A.filter(F.ok), days = histDays(hq), Z = hq['누적주'] || {};
+  const by = {}; for (const r of L) (by[r['날짜']] = by[r['날짜']] || []).push(r);
+  const tot = {}; for (const d in by) tot[d] = nK(by[d], '건수');
+  const mx = Math.max(1, ...Object.values(tot)), has = days.filter(d => by[d]), ppl = new Set(L.map(r => r['작업자'])).size, jb = new Set(L.map(r => r['작업'])).size;
+  const fl = F.k ? '<p class="fchip">' + (F.k === 'a' ? '작업 · ' + esc(jobName(hq, F.v)) : '작업자 · ' + esc(F.v)) + ' 만 보는 중 <a href="#h=all">✕ 모두 보기</a></p>' : '';
+  const openDay = open || has[0];
+  const months = [...new Set(days.map(d => d.slice(0, 7)))].sort().reverse();
+  const srcs = Object.entries(Z['원천'] || {}).map(([k, v]) => '<span>' + esc(k) + ' <b>' + num(v['날수']) + '날</b><small> ' + esc(String(v['첫날']).slice(5)) + ' ~ ' + esc(String(v['끝날']).slice(5)) + '</small></span>').join('');
+  shell(hq, at, '누적 기록 <small>11월부터 오늘까지 · 날마다 어떤 작업을 누가 했나</small>', fl +
+    '<section class="kpi">' + [['기록 있는 날', has.length + '<small> / ' + days.length + '</small>'], ['미확인 날', String(days.length - has.length)], ['기록', num(nK(L, '건수')) + '<small>건</small>'], ['작업', jb + '<small>개</small>'], ['작업자 · 창', ppl + '<small>곳</small>']].map(x => '<div><span>' + x[0] + '</span><b>' + x[1] + '</b></div>').join('') + '</section>' +
+    '<section class="card"><h2>달력 <small>날을 누르면 그날이 펼쳐짐</small></h2>' + histCal(days, tot, mx, d => '#h=' + encodeURIComponent((f || 'all') + '@' + d)) + '</section>' +
+    '<div class="two-l"><section class="card"><h2>작업마다 쌓인 기록 <small>누르면 그 작업만</small></h2>' + rankBars(L, '작업', k => jobName(hq, k), k => '#h=' + encodeURIComponent('a:' + k), k => jobLay(hq, k), 16) + '</section>' +
+    '<section class="card"><h2>작업자 · 창마다 <small>누르면 그 작업자만</small></h2>' + rankBars(L, '작업자', k => k, k => '#h=' + encodeURIComponent('w:' + k), null, 16) + '</section></div>' +
+    months.map(mo => { const D = days.filter(d => d.slice(0, 7) === mo), n = D.reduce((a, d) => a + (tot[d] || 0), 0);
+      return '<section class="card month"><details' + (mo === (openDay || '').slice(0, 7) ? ' open' : '') + '><summary><b>' + (+mo.slice(5)) + '월</b><span>기록 있는 날 ' + D.filter(d => by[d]).length + ' / ' + D.length + '</span><span>' + num(n) + '건</span></summary>' +
+        D.map(d => { const R = by[d] || [], w = WD[new Date(d + 'T00:00:00Z').getUTCDay()];
+          if (!R.length) return '<div class="hday none"><p><b>' + esc(d.slice(5)) + '</b><em>' + w + '</em><span class="mut">미확인 · 원천 줄 없음</span></p></div>';
+          const J = {}; for (const r of R) J[r['작업']] = (J[r['작업']] || 0) + (+r['건수'] || 0); const JK = Object.keys(J).sort((a, b) => J[b] - J[a]);
+          return '<details class="hday" id="d-' + d + '"' + (d === openDay ? ' open' : '') + '><summary><b>' + esc(d.slice(5)) + '</b><em>' + w + '</em><span class="seg">' + JK.map(j => '<i class="' + jobLay(hq, j) + '" style="flex:' + J[j] + '" title="' + esc(jobName(hq, j)) + ' ' + J[j] + '"></i>').join('') + '</span><strong>' + num(tot[d]) + '건</strong><small>' + JK.slice(0, 3).map(j => esc(jobName(hq, j))).join(' · ') + (JK.length > 3 ? ' 외 ' + (JK.length - 3) : '') + '</small></summary>' + histDay(hq, R) + '</details>'; }).join('') + '</details></section>'; }).join('') +
+    '<details class="card srcbox"><summary>어디서 모았나 · 셈법</summary><p class="note">건 = 원천의 한 줄(올린 커밋 하나 · 본부 대장 한 줄 · 진행 기록 한 줄 · 문항 묶음 하나). 사람 이름 · 메일 · 학교 이름은 싣지 않음. 창 이름이 없는 커밋은 기계로만 가름(「다른 기계 창」은 미확인). 모은 때 ' + (Z['지은때'] ? esc(KST(Z['지은때'])) : '미확인') + '</p><p class="waits">' + (srcs || '<span>원천 미확인</span>') + '</p></details>');
+  if (open) { const el = document.getElementById('d-' + open); if (el) { el.open = true; try { el.scrollIntoView({block: 'start'}); } catch {} } }
+}
+// 첫 쪽 맨 아래 한 줄 — 누적 기록으로 가는 문(지난 14일 막대)
+function homeHist(hq) {
+  const L = histRows(hq), days = histDays(hq), by = {}; for (const r of L) by[r['날짜']] = (by[r['날짜']] || 0) + (+r['건수'] || 0);
+  const D = days.slice(0, 14).reverse(), mx = Math.max(1, ...D.map(d => by[d] || 0));
+  return '<a class="card homehist" href="#hist"><div><b>작업 누적 기록</b><small>' + esc(days[days.length - 1].slice(5)) + ' ~ 오늘 · 기록 있는 날 ' + days.filter(d => by[d]).length + ' / ' + days.length + ' · ' + num(nK(L, '건수')) + '건</small></div><span class="spark">' + D.map(d => '<i class="' + (by[d] ? '' : 'none') + '" style="height:' + (by[d] ? Math.max(8, 100 * by[d] / mx).toFixed(0) : 100) + '%" title="' + d.slice(5) + ' ' + (by[d] ? by[d] + '건' : '미확인') + '"></i>').join('') + '</span><em>날마다 펼쳐 보기 →</em></a>';
 }
 // ---- 덧: 내가 할 것 · 더 보기
 function viewMe(rows, hq, at) {
   const L = meRows(rows), t = today(), G = [['기한이 지났거나 오늘', x => x.d.n <= t], ['이틀 안', x => x.d.n > t && x.d.n <= t + 2], ['그 뒤', x => x.d.n > t + 2 && x.d.n < 1e9], ['날이 없는 것', x => x.d.n >= 1e9]];
   paint(hq, at, pageHead('내가 할 것', '내 답이나 손을 기다리는 것 — 급한 것부터', '<span class="made">' + L.length + '줄</span>') + G.map(([n, f]) => { const X = L.filter(f); return X.length ? '<section class="card"><h2>' + n + ' <small>' + X.length + '</small></h2><ul class="lines">' + X.map(x => '<li><span class="l-d">' + (x.r['기한'] ? x.d.html : '<span class="mut">날 미정</span>') + '</span><div><b>' + T(x.r['할일']) + '</b><small><em>' + T(x.r['다음걸음']) + '</em><span class="src">' + esc(x.r.id) + ' · ' + esc(x.r['근거']) + '</span></small></div></li>').join('') + '</ul></section>' : ''; }).join('') + more([['#due', '임자별 할 일과 날짜 줄']]));
 }
-const MORE = [['#due', '일정과 임자별 할 일', '12-28 까지 날짜 줄 · 임자마다 할 일'], ['#today', '오늘 일어난 일', '오늘 한 일과 결정의 차례'], ['#log', '점검 기록', '날마다 본 것 · 판정 · 조치'], ['#d', '담당과 한도', '누가 무엇을 맡고 멈추면 누가 잇나'], ['#f', '공정 날짜표와 마무리', '걸음마다 날짜별 계획과 실제'], ['#q', '대기줄 폴더', '폴더마다 잡은 창과 끝난 수'], ['#prod', '생산 통계 표', '하루 수 · 단계별 · 작업자별'], ['#g', '작업 기록', '묶음마다 잡은 때와 끝난 때'], ['#e', '참여와 효율', '시간대 · 묶음당 시간'], ['#t', '작업 계획', '작업자마다 계획 대 실제'], ['#m', '맥 작업', '맥 쪽 계획 · 실행 · 달성']];
+const MORE = [['#hist', '누적 기록', '11월부터 날마다 · 작업마다 · 작업자마다'], ['#due', '일정과 임자별 할 일', '12-28 까지 날짜 줄 · 임자마다 할 일'], ['#today', '오늘 일어난 일', '오늘 한 일과 결정의 차례'], ['#log', '점검 기록', '날마다 본 것 · 판정 · 조치'], ['#d', '담당과 한도', '누가 무엇을 맡고 멈추면 누가 잇나'], ['#f', '공정 날짜표와 마무리', '걸음마다 날짜별 계획과 실제'], ['#q', '대기줄 폴더', '폴더마다 잡은 창과 끝난 수'], ['#prod', '생산 통계 표', '하루 수 · 단계별 · 작업자별'], ['#g', '작업 기록', '묶음마다 잡은 때와 끝난 때'], ['#e', '참여와 효율', '시간대 · 묶음당 시간'], ['#t', '작업 계획', '작업자마다 계획 대 실제'], ['#m', '맥 작업', '맥 쪽 계획 · 실행 · 달성']];
 function viewMore(rows, hq, at) {
   paint(hq, at, pageHead('더 보기', '깊은 표와 기록을 찾을 때') + '<div class="jobs c3 slim">' + MORE.map(x => '<a class="job j-plan" href="' + x[0] + '"><div class="job-h"><b>' + x[1] + '</b></div><p class="job-g">' + x[2] + '</p></a>').join('') + '</div><p class="note">손 표 작업목표 = 옛 표 · 고치지 않음(첫 쪽은 작업판 하나가 정본)</p><section class="card"><h2>쪽마다 진척 줄</h2><p class="waits">' + PAGES.map(x => lnk('p', x[0], x[1])).join('') + '</p></section>');
 }
@@ -540,8 +607,8 @@ function viewWorker(rows, hq, at, name) {
   const stT = st.length ? '<div class="scroll"><table><thead><tr><th>날짜</th><th>단계</th><th class="r">끝낸 묶음</th><th class="r">끝낸 문항</th><th class="r">수율</th><th class="r">묶음당 시간</th><th class="r">가장 긴 멈춤</th><th>지은 때</th></tr></thead><tbody>' +
     st.slice(0, 20).map(r => '<tr><td class="d">' + esc(String(r['날짜']).slice(5)) + '</td><td class="d">' + esc(r['단계']) + '</td>' + cell(r, '끝낸묶음', null, 'r') + cell(r, '끝낸문항', null, 'r') + cell(r, '수율', null, 'r') + cell(r, '묶음당분', mins, 'r') + cell(r, '긴멈춤분', mins, 'r') + '<td class="d">' + made(r['지은때']) + '</td></tr>').join('') + '</tbody></table></div>' : '<p class="note">발행기 통계에 이 작업자 줄이 없습니다(미확인)</p>';
   const Q = qOf(hq, name), PT = arr(hq, '참여').filter(r => r['작업자'] === name).sort((a, b) => b['날짜'].localeCompare(a['날짜']) || rank(a['단계']) - rank(b['단계'])), RC = arr(hq, '기록').filter(r => r['작업자'] === name), LM = arr(hq, '한도').filter(r => r['작업자'] === name);
-  const known = w || plans.length || logs.length || st.length || Q.length || PT.length || LM.length;
-  shell(hq, at, esc(name) + ' <small>작업자 상세</small>', !known ? '<p class="note">이 작업자 줄을 찾지 못했습니다(미확인)</p>' :
+  const HS = histRows(hq).some(r => r['작업자'] === name), known = w || plans.length || logs.length || st.length || Q.length || PT.length || LM.length;
+  shell(hq, at, esc(name) + ' <small>작업자 상세</small>', (HS ? histMini(hq, 'w:' + name, '누적 기록') : '') + (!known ? (HS ? '' : '<p class="note">이 작업자 줄을 찾지 못했습니다(미확인)</p>') :
     '<section class="card"><h2>지금 상태</h2>' + (Q.length && !w ? '<p class="sumline">' + qBadges(Q) + ' <span class="mut">' + qHead(Q) + '</span><br>' + qSum(Q) + '</p>' : ws) + '</section>' +
     '<section class="card"><h2>계획 대 실제' + (plans.length ? ' <small>계획 ' + plans.length + '줄</small>' : '') + '</h2>' + (plans.length ? '<p class="note sumline">' + sum + '</p>' : EMPTY(hq)) + '</section>' +
     '<section class="card"><h2>오늘 계획 <small>' + part('now').length + '줄</small></h2>' + planTable(part('now')) + '</section>' +
@@ -553,7 +620,7 @@ function viewWorker(rows, hq, at, name) {
     '<section class="card"><h2>지난 것 <small>' + part('past').length + '줄</small></h2>' + planTable(part('past')) + (part('unk').length ? '<h3>날 꼴 미확인</h3>' + planTable(part('unk')) : '') + '</section>' +
     '<section class="card"><h2>발행기 통계에서 이 작업자 줄 <small>새것 위 · 20줄까지</small></h2>' + stT + '</section>' +
     '<section class="card"><h2>작업 기록 <small>묶음마다 · 새것 위 · ' + RC.length + '줄</small></h2>' + recTable(RC, false, 40) + '</section>' +
-    '<section class="card"><h2>점검 기록 <small>' + logs.length + '줄 · 새것 위</small></h2>' + logTable(logs) + '</section>');
+    '<section class="card"><h2>점검 기록 <small>' + logs.length + '줄 · 새것 위</small></h2>' + logTable(logs) + '</section>'));
 }
 function viewSubject(rows, hq, at, s) {
   const P = arr(hq, '생산').filter(r => r['과목'] === s), plans = arr(hq, '계획').filter(p => p['과목'] === s || p['과목'] === '네 과목').sort(byDay), Q = arr(hq, '대기줄').filter(q => q['과목'] === s);
@@ -677,9 +744,10 @@ function label() {
 let ST = null;
 const VIEWS = {'': home, '#mac': viewMacPage, '#line': viewLine, '#ddal': viewDdal, '#judge': viewJudge, '#jobs': viewJobs, '#people': viewPeople, '#me': viewMe, '#more': viewMore,
   '#prod': viewProd, '#wnow': viewNow, '#due': viewDue, '#today': viewToday, '#log': viewLog, '#q': viewQueue, '#t': viewPlan, '#g': viewWork, '#e': viewEff, '#d': viewDuty, '#m': viewMac, '#f': viewProcess};
-const VIEWM = {w: viewWorker, s: viewSubject, p: viewPage, a: viewJob};
+const VIEWM = {w: viewWorker, s: viewSubject, p: viewPage, a: viewJob, h: viewHist};
+VIEWS['#hist'] = (rows, hq, at) => viewHist(rows, hq, at, 'all');
 function route() {
-  if (!ST) return; const {rows, hq, at} = ST, h = hashNow(), m = /^#([wspa])=(.*)$/.exec(safeDec(h));
+  if (!ST) return; const {rows, hq, at} = ST, h = hashNow(), m = /^#([wspah])=(.*)$/.exec(safeDec(h));
   try {
     if (VIEWS[h]) VIEWS[h](rows, hq, at); else if (m) VIEWM[m[1]](rows, hq, at, m[2]); else home(rows, hq, at);
     label();
