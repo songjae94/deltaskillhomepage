@@ -4,16 +4,19 @@
 <meta name="theme-color" content="#172B43"><link rel="icon" href="/favicon-32.png">
 <title>관리자 · 델타스킬</title>
 <link rel="stylesheet" href="/brand-ink.css?v=17">
-<link rel="stylesheet" href="/review-d7q4m2/review.css?v=1128a">
-<link rel="stylesheet" href="/work/work.css?v=1128e">
+<link rel="stylesheet" href="/work/deep.css?v=1203b">
+<link rel="stylesheet" href="/work/app.css?v=1203b">
 <script defer src="/auth.js?v=h32-86"></script>
-<link rel="stylesheet" href="/work/factory.css?v=1130-filled">
 <script defer src="/work/factory.js?v=1130-worker-progress"></script>
-<script defer src="/work/work.js?v=1130-health"></script>
+<script defer src="/work/deep-hq.js?v=1203b"></script>
+<script defer src="/work/deep-work.js?v=1203b"></script>
+<script type="module" src="/work/app.js?v=1203b"></script>
 </head>
-<body data-page="home">
-<header class="jb-bar"><a class="jb-brand" href="/work/" aria-label="관리자 첫 화면"><span class="d">DELTA</span><span class="s">SKILL</span><em>관리자</em></a>
-<nav class="jb-nav" aria-label="관리자 메뉴" hidden><span class="jb-who" id="wk-who"></span><button type="button" id="wk-out" class="jb-link">나가기</button></nav>
-<p class="jb-sync" id="wk-sync" role="status" aria-live="polite"></p></header>
-<main id="wk-main" tabindex="-1"><p class="jb-wait">불러오는 중…</p></main>
+<body class="app">
+<a class="skip" href="#main">본문으로</a>
+<header class="bar"><a class="jb-brand" href="/work/" aria-label="관리자 첫 화면"><span class="d">DELTA</span><span class="s">SKILL</span><em>관리자</em></a>
+<p class="bar-at" id="at" role="status"></p><p class="bar-who" id="who"></p><button type="button" id="out" hidden>나가기</button></header>
+<div class="frame"><nav id="menu" aria-label="관리자 메뉴" hidden></nav><main id="main" tabindex="-1"><p class="wait">불러오는 중…</p></main></div>
+<nav id="dock" aria-label="아래 메뉴" hidden></nav>
+<div id="toast" role="status" aria-live="polite"></div>
 </body></html>

@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const source = fs.readFileSync('work/work.js', 'utf8');
+const source = fs.readFileSync('work/deep-work.js', 'utf8');
 const context = vm.createContext({});
 const from = source.indexOf('function bundleCountSummary(');
 const to = source.indexOf('const bundleTitle', from);
