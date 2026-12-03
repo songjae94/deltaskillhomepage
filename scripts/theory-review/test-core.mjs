@@ -1,0 +1,12 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {createHandler,tokenKey} from './core.mjs';import {createHmac,createHash} from 'node:crypto';
+const secret='local-test-only-secret';const now=1800000000000;
+const pdf=new TextEncoder().encode('%PDF-1.7\nlocal fixture');const sha=createHash('sha256').update(pdf).digest('hex');
+const body=Buffer.from(JSON.stringify({r:'검증',e:now+1000})).toString('base64url');const key=await tokenKey(secret);const token=body+'.'+createHmac('sha256',key).update('tk:'+body).digest('base64url');
+let reads=0;const manifest={request_id:'7379793566',items:[{id:'a',sha256:sha,source_member:'secret-path',local_pdf:'secret-path',role:'student'}],unlinked:[]};
+const handler=createHandler({secret,now:()=>now,readManifest:async()=>{reads++;return manifest},readPdf:async()=>pdf});
+const req=(payload,t=token,origin='https://www.deltaskill.co.kr')=>new Request('https://example.test',{method:'POST',headers:{Authorization:'Bearer '+t,Origin:origin},body:JSON.stringify(payload)});
+test('anonymous/tampered/expired and extra token segments fail before storage',async()=>{for(const t of ['',token+'x',token+'.x'])assert.equal((await handler(req({action:'list'},t))).status,401);const expired=createHandler({secret,now:()=>now+2000,readManifest:async()=>{throw Error('must not read')}});assert.equal((await expired(req({action:'list'}))).status,401);assert.equal(reads,0)});
+test('untrusted origins denied',async()=>assert.equal((await handler(req({action:'list'},token,'https://evil.test'))).status,403));
+test('metadata excludes protected local paths',async()=>{const r=await handler(req({action:'list'}));assert.equal(r.status,200);const j=await r.json();assert.equal(j.items[0].local_pdf,undefined);assert.equal(j.items[0].source_member,undefined)});
+test('only manifest allowlisted PDFs, immutable hash checked',async()=>{assert.equal((await handler(req({action:'pdf',id:'../../x'}))).status,404);const r=await handler(req({action:'pdf',id:'a'}));assert.equal(r.headers.get('content-type'),'application/pdf');assert.deepEqual(new Uint8Array(await r.arrayBuffer()),pdf);const corrupt=createHandler({secret,now:()=>now,readManifest:async()=>manifest,readPdf:async()=>new Uint8Array([1])});assert.equal((await corrupt(req({action:'pdf',id:'a'}))).status,503)});
+test('no mutation endpoint',async()=>assert.equal((await handler(req({action:'verdict'}))).status,400));
