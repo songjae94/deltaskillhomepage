@@ -1,8 +1,8 @@
-import {LOCAL, S, $, esc, tok, store, session, keepJudge, gate, call, allowed, load, loadDaily, stamp, stale, path, list, talk, talkStr} from './app-core.js?v=1203b';
+import {LOCAL, S, $, esc, tok, store, session, keepJudge, gate, call, allowed, load, loadDaily, stamp, stale, path, list, talk, talkStr} from './app-core.js?v=1203c';
 new MutationObserver(R => { for (const r of R) for (const n of r.addedNodes) talk(n); }).observe(document.body, {childList: true, subtree: true}); talk(document.body);
-import * as P from './app-pages.js?v=1203b';
-import {draw} from './app-target.js?v=1203b';
-import * as E from './app-edit.js?v=1203b';
+import * as P from './app-pages.js?v=1203c';
+import {draw} from './app-target.js?v=1203c';
+import * as E from './app-edit.js?v=1203c';
 const main = $('#main'), menu = $('#menu'), dock = $('#dock');
 const full = () => S.me?.level >= 3 && allowed('hq');
 const MENU = [['', [['today', '오늘'], ['plan', '계획']]], ['서비스', [['home', '홈페이지'], ['ddal', '딸깍 교재'], ['teacher', '단과 강사'], ['academy', '학원']]], ['만들기', [['line', '문항 생산'], ['material', '자료 창고'], ['workers', '작업자']]], ['회사', [['tasks', '할 일'], ['money', '돈과 계약'], ['records', '기록']]]];
@@ -33,12 +33,12 @@ function nav(p) {
 gate.login = () => { S.me = null; nav(parse()); const next = '/auth/?next=' + encodeURIComponent(location.pathname + location.search + location.hash); main.innerHTML = '<section class="card gate"><h1>관리자 페이지</h1><p>홈페이지 회원으로 로그인하면 등급에 맞는 쪽이 열립니다.</p><p><a class="b1" id="wk-member-login" href="' + esc(next) + '">홈페이지 회원 로그인</a></p></section>'; };
 gate.denied = (account, locked) => { nav(parse()); main.innerHTML = '<section class="card gate" data-denied="' + (locked ? 'locked' : account ? 'account' : 'page') + '"><h1>관리자 페이지</h1><p>' + (locked ? '요청이 여러 번 거부되어 잠시 막혔습니다. 15분 뒤 다시 여세요.' : account ? '이 계정은 관리자 등급 표에 없습니다. 등급이 필요하면 관리자에게 알려 주세요.' : '이 쪽을 볼 등급이 아닙니다.') + '</p>' + (account || locked ? '' : '<p><a class="b1" href="/work/">첫 화면</a></p>') + '</section>'; };
 $('#out').onclick = () => { S.me = null; store.del('dsj.token'); if (!LOCAL && window.DSAuth?.logout) window.DSAuth.logout(); else { try { localStorage.removeItem('ds_tk'); } catch {} gate.login(); } };
-const OLDW = {'돎': '하는 중', '느림': '늦음', '멈춤': '지연', '막힘': '지연', '예정': '아직'};
+const OLDW = {'돎': '하는 중', '멈춤': '중단', '막힘': '중단', '늦음': '계획보다 늦음', '예정': '아직'};
 function fix(box, ctx) {
   for (const a of box.querySelectorAll('a[href]')) { const h = a.getAttribute('href'); let m;
     if ((m = /^\/work\/(all|prod|board|log)\/(?:#(.*))?$/.exec(h))) a.setAttribute('href', '#/old/work/' + m[1] + (m[2] ? '?' + m[2] : '')); else if (h === '/work/') a.setAttribute('href', '#/old/work/home'); else if (h === '/work/hq/') a.setAttribute('href', '#/old/');
     else if (h[0] === '#' && h[1] !== '/') a.setAttribute('href', ctx === 'hq' ? (h === '#' ? '#/old/' : '#/old/' + h.slice(1)) : '#/old/' + ctx + (h.length > 1 ? '?' + h.slice(1) : '')); }
-  for (const el of box.querySelectorAll('.b,.st,.wk-badge')) for (const n of el.childNodes) if (n.nodeType === 3) { const t = n.data.replace(/^(돎|느림|멈춤|막힘|예정)(?=$| )/, x => OLDW[x]); if (t !== n.data) n.data = t; }
+  for (const el of box.querySelectorAll('.b,.st,.wk-badge')) for (const n of el.childNodes) if (n.nodeType === 3) { const t = n.data.replace(/^(돎|멈춤|막힘|늦음|예정)(?=$| )/, x => OLDW[x]); if (t !== n.data) n.data = t; }
 }
 let watch = null;
 function deep(box, key, qs) {

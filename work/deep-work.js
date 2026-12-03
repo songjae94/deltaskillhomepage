@@ -83,7 +83,7 @@ async function home() {
     zoneAt('other', '상황판 ' + (d.board ? '올림 ' + stamp(d.board.at) : UNK) + ' · ' + chHead(d.channel));
     if (!d.board) return set('board', '<span class="wk-muted">아직 올라온 판 없음</span>', '본부가 올리면 나옵니다');
     const day = pickDay(d.board.body.rows), list = workerRows(d.board, d.channel, day);
-    set('board', '지연 작업자 <b>' + list.filter(w => w.state === '막힘').length + '</b>명', esc(day || '') + ' 기준 · 올림 ' + stamp(d.board.at));
+    set('board', '중단 작업자 <b>' + list.filter(w => w.state === '막힘').length + '</b>명', esc(day || '') + ' 기준 · 올림 ' + stamp(d.board.at));
   }).catch(e => { fail('board')(e); if (!e.handled) zoneAt('other', '<span class="wk-bad">못 읽음</span>'); });
 }
 const tile = (k, href, title, help) => '<a class="wk-tile" data-tile="' + k + '" href="' + href + '"><h2>' + title + '</h2><p class="jb-help">' + help + '</p>' +
@@ -269,7 +269,7 @@ async function prod(background = false) {
     list = '<section class="jb-card wk-bundles" id="wk-bundles"><div class="jb-head"><div><h2>' + title + ' — 연결 폴더 ' + num(rows.length) + '</h2><p class="jb-help">' + check + '</p></div>' +
       '<a class="jb-link" href="#">닫기</a></div>' + (rows.length ? '<table class="wk-table"><thead><tr><th>꾸러미</th><th>변형 단계</th><th>공정</th><th>문항</th><th>끝</th><th>담당</th><th>상태</th><th>들어온 날</th><th>넘어간 시각</th></tr></thead><tbody>' +
       rows.map(r => '<tr><td>' + bundleTitle(r) + ' <small class="wk-key">' + esc(r['묶음']) + '</small>' + (independenceBroken(r) ? ' <span class="wk-badge stop">독립 어긋남</span>' : '') + '</td>' +
-        '<td>' + (r['변형단계'] ? esc(r['변형단계']) : UNK) + '</td><td>' + esc(r['공정']) + '</td><td>' + N(r['문항']) + '</td><td>' + N(r['끝']) + (r['막힘'] ? ' <span class="wk-badge stop">지연 ' + num(r['막힘']) + '</span>' : '') + '</td>' +
+        '<td>' + (r['변형단계'] ? esc(r['변형단계']) : UNK) + '</td><td>' + esc(r['공정']) + '</td><td>' + N(r['문항']) + '</td><td>' + N(r['끝']) + (r['막힘'] ? ' <span class="wk-badge stop">중단 ' + num(r['막힘']) + '</span>' : '') + '</td>' +
         '<td>' + (r['담당'] ? esc(r['담당']) : UNK) + '</td><td><span class="wk-badge ' + (B_STATE[r['상태']] || 'unk') + '">' + esc(r['상태'] || '미확인') + '</span></td>' +
         '<td>' + (r['들어온날'] ? esc(r['들어온날']) : UNK) + '</td><td>' + last(r) +
         ((r['넘김'] || []).length > 1 ? '<details><summary>넘김 ' + r['넘김'].length + '</summary>' + r['넘김'].map(h => stamp(h['시각']) + ' · ' + esc(h['단계']) + (h['받은이'] ? ' → ' + esc(h['받은이']) : '')).join('<br>') + '</details>' : '') + '</td></tr>').join('') +
@@ -281,7 +281,7 @@ async function prod(background = false) {
       '<p class="wk-w-big"><b>' + N(w['꾸러미']) + '</b><small>폴더</small> <b>' + N(w['문항']) + '</b><small>문항</small></p>' +
       '<p class="wk-w-line">처리 확인 소계 '+N(knownDone)+'문항 · 처리량 미기록 '+N(unknownDone)+'폴더</p>' + meter(pct(w['끝_문항'], w['문항'])) +
       '<p class="wk-w-line small">최근 ' + (w['지금_꾸러미'] ? esc(w['지금_꾸러미']) : '<span class="wk-muted">없음</span>') + ' · 배치 ' + (a ? esc(a['단계']) : UNK) + ' · 자료 확인 ' + stamp(w['마지막'] || b['범위']?.['자료시각']) + '</p>' +
-      (w['메모'] ? '<p class="wk-w-line small">' + esc(w['메모']) + '</p>' : '') + ((w['막힘'] || w['반송']) ? '<p class="wk-w-line">' + (w['막힘'] ? '<span class="wk-badge stop">지연 ' + num(w['막힘']) + '</span> ' : '') + (w['반송'] ? '<span class="wk-badge stop">반송 ' + num(w['반송']) + '</span>' : '') + '</p>' : '') + '</a>'; };
+      (w['메모'] ? '<p class="wk-w-line small">' + esc(w['메모']) + '</p>' : '') + ((w['막힘'] || w['반송']) ? '<p class="wk-w-line">' + (w['막힘'] ? '<span class="wk-badge stop">중단 ' + num(w['막힘']) + '</span> ' : '') + (w['반송'] ? '<span class="wk-badge stop">반송 ' + num(w['반송']) + '</span>' : '') + '</p>' : '') + '</a>'; };
   const resting = [...new Set([...[...k.cur.values()].filter(a => a['단계'] === '쉼').map(a => a['작업자']), ...workers.filter(w => w['상태'] === '쉼').map(w => w['작업자'])])].sort(byWorker);
   const unplaced = workers.map(w => w['작업자']).filter(n => !k.cur.has(n));
   const at = d.assign ? '배치표 ' + esc(d.assign.body['파일'] || '') + ' · ' + num((d.assign.body.rows || []).length) + '줄 · 올림 ' + stamp(d.assign.at) : '배치표 아직 올라오지 않음 — 배치 미확인';

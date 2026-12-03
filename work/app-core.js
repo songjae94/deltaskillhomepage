@@ -35,14 +35,14 @@ export function due(v, done) {
 }
 export const stamp = t => { const d = new Date(Date.parse(t) + 9 * 3600e3); return isNaN(d) ? '미확인' : p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate()) + ' ' + p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()); };
 export const stale = t => { const x = Date.parse(t); return isNaN(x) || Date.now() - x > DAY; };
-const WORD = {'돎': '하는 중', '진행': '하는 중', '운영': '하는 중', '느림': '늦음', '멈춤': '막힘', '예정': '아직', '준비': '아직', '기다림': '아직', '대기': '아직', '미정': '미확인', '모름': '미확인'};
-export const SIGN = {'아직': '○', '하는 중': '◐', '끝': '●', '늦음': '▲', '막힘': '■', '미확인': '?', '해당 없음': '–', '끔': '○', '준비 중': '◐', '켬': '●', '짓는 중': '◐', '시험 통과': '◐', '배포됨': '●', '보냄 전': '○', '보냄': '●', '거둠': '–'};
+const WORD = {'돎': '하는 중', '진행': '하는 중', '운영': '하는 중', '멈춤': '막힘', '예정': '아직', '준비': '아직', '기다림': '아직', '대기': '아직', '미정': '미확인', '모름': '미확인'};
+export const SIGN = {'아직': '○', '하는 중': '◐', '끝': '●', '늦음': '▲', '느림': '▲', '막힘': '■', '미확인': '?', '해당 없음': '–', '끔': '○', '준비 중': '◐', '켬': '●', '짓는 중': '◐', '시험 통과': '◐', '배포됨': '●', '보냄 전': '○', '보냄': '●', '거둠': '–'};
 export const word = s => { const w = WORD[s] || s || '미확인'; return SIGN[w] ? w : '미확인'; };
-const CLS = {'늦음': 'late', '막힘': 'stop', '미확인': 'q'};
-export const say = w => w === '막힘' ? '지연' : w;
+const CLS = {'늦음': 'late', '느림': 'late', '막힘': 'stop', '미확인': 'q'};
+export const say = w => w === '막힘' ? '중단' : w === '늦음' ? '기한 지남' : w;
 export const mark = (s, only) => { const w = word(s); return '<span class="m' + (CLS[w] ? ' m-' + CLS[w] : '') + '"><i aria-hidden="true">' + SIGN[w] + '</i>' + (only ? '<span class="vh">' + say(w) + '</span>' : say(w)) + '</span>'; };
-const RANK = ['막힘', '늦음', '미확인', '하는 중', '아직'];
-export const worst = L => { const W = L.map(word).filter(x => x !== '해당 없음'); if (!W.length) return '미확인'; if (W.every(x => x === '끝')) return '끝'; for (const k of RANK.slice(0, 3)) if (W.includes(k)) return k; return W.includes('하는 중') || W.includes('끝') ? '하는 중' : '아직'; };
+const RANK = ['막힘', '늦음', '느림', '미확인', '하는 중', '아직'];
+export const worst = L => { const W = L.map(word).filter(x => x !== '해당 없음'); if (!W.length) return '미확인'; if (W.every(x => x === '끝')) return '끝'; for (const k of RANK.slice(0, 4)) if (W.includes(k)) return k; return W.includes('하는 중') || W.includes('끝') ? '하는 중' : '아직'; };
 export const lineState = l => l.na ? '해당 없음' : ['끝', '막힘', '끔', '준비 중', '켬', '짓는 중', '시험 통과', '배포됨', '보냄 전', '보냄', '거둠'].includes(l.state) ? l.state : dayNo(l.due) !== null && dayNo(l.due) < todayNo() ? '늦음' : word(l.state);
 export const tidy = t => String(t ?? '').replace(/정식 ?C3/g, '답 대조').replace(/정식 ?C4|\bC4\b/g, '정식 해설').replace(/문제지면/g, '눈검').replace(/발행기/g, '자동 배정').replace(/\S+\.(md|csv|py|json|log)\b/g, '').replace(/(#\d+ )?\b7[23]\d{8}\b/g, '').replace(/ ?\br\d{1,2}\b/g, '').replace(/임무 장 (\S+ )?\d{4}-h\d+( · h\d+)*/g, '임무 장').replace(/작업_\d{6}_\d+( · \d+)*/g, '').replace(/\(\s*[·~ ]*\)/g, '').replace(/ {2,}/g, ' ').trim();
 export const X = t => esc(tidy(t));
@@ -90,7 +90,7 @@ export const SAY = [
   [/누구 손/g, '담당'], [/([^\s·,(]+) 손(?=$|[\s·,)])/g, '담당 $1'], [/임자/g, '담당자'], [/발행기/g, '자동 배정'],
   [/답 대조/g, '정답 검수'], [/(문항 )?등재/g, '문항 등록'], [/(\d)묶음/g, '$1개 작업 단위'], [/묶음/g, '작업 단위'],
   [/짓기와/g, '제작과'], [/짓기/g, '제작'], [/짓는 중/g, '제작 중'], [/수거/g, '회수'], [/지시 받음 글/g, '지시 확인'],
-  [/형 누름/g, '대표 보류'], [/멈춘 자리/g, '중단된 작업자'], [/멈춘 까닭/g, '중단 사유'], [/멈춤(?= \d)/g, '중단'], [/멈춤/g, '지연'],
+  [/형 누름/g, '대표 보류'], [/멈춘 자리/g, '중단된 작업자'], [/멈춘 까닭/g, '중단 사유'], [/멈춤/g, '중단'],
   [/큰 날/g, '주요 일정'], [/회사 판/g, '회사 현황'], [/다른 문/g, '다른 화면'], [/손님 문/g, '고객 공개 범위'], [/걸음/g, '단계'], [/진행 근거/g, '진행률 기준'],
   [/(^|[\s(·「/])형(?=$|[\s,·)」/의이께:(])/g, '$1대표'], [/안 잼/g, '측정 안 함'], [/이레/g, '7일'], [/센 때/g, '집계 시각'], [/잰 때/g, '측정 시각'], [/어림/g, '추정'], [/가름/g, '구분'],
   [/임무 장/g, '작업 지시서'], [/끝 장/g, '완료 보고'], [/(이|세부|없는|고객|작업자|육안 검수|각|그) 쪽/g, '$1 화면'], [/흠/g, '결함'], [/손으로/g, '직접']];

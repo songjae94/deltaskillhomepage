@@ -1,5 +1,5 @@
-import {readCount, COUNT_KEYS, COUNT_SAVE} from './app-count.js?v=1203b';
-import {S, $, esc, call, load, toast, stamp, md, lineState, mark, SEG} from './app-core.js?v=1203b';
+import {readCount, COUNT_KEYS, COUNT_SAVE} from './app-count.js?v=1203c';
+import {S, $, esc, call, load, toast, stamp, md, lineState, mark, SEG} from './app-core.js?v=1203c';
 const LABEL = {goal_why: '목표를 바꾸는 까닭', ref: '일 번호', grp: '표', name: '이름', state: '상태', due: '날', hand: '누구 손', owner: '맡은 이', why: '막힌 까닭', proof: '근거', note: '덧글', na: '해당 없음', na_why: '해당 없는 까닭', service: '갈래', subject: '과목', party: '계약 상대', academy: '딸린 학원', open: '여는 날', goal: '목표', archived: '보관', add: '더함', month: '달 표', create: '새로 만듦', done_n: '끝낸 수', goal_n: '목표 수', unit: '단위'};
 export const label = k => LABEL[k] || k;
 const val = (k, v) => k === 'service' ? ({teacher: '단과 강사', academy: '학원'})[v] || v : k === 'archived' || k === 'na' ? (v ? '예' : '아니오') : ['due', 'open'].includes(k) ? md(v) || '없음' : v === '' || v === undefined || v === null ? '없음' : String(v);
@@ -52,7 +52,7 @@ function form(title, rows, btn, onSave, {head = '', ready = () => true, sure = '
   $('select,input,textarea', f)?.focus();
 }
 export const KS = {setting: ['끔', '준비 중', '켬'], feature: ['아직', '짓는 중', '시험 통과', '배포됨', '미확인'], order: ['보냄 전', '보냄', '거둠'], stage: ['기획', '짓기', '시험', '배포', '운영', '미확인'], door: ['닫힘', '안내만', '맛보기', '로그인하면', '돈 내면', '미확인'], promise: ['약속 안 함', '준비', '약속함'], round: ['안 잼', '나감', '받음', '빠짐'], flaw: ['열림', '급함', '고침'], test: ['아직', '통과', '실패'], review: ['통과', '일부', '되돌림'], stop: ['일 없음', '앞 걸음 막힘', '잡고 안 끝냄', '다음 일 안 잡음', '한도 참', '형 누름', '풀림'], incident: ['열림', '닫힘']};
-const HANDS = [['', '없음'], '형', '우리', '고객', '업체'], STATES = ['아직', '하는 중', ['막힘', '지연'], '끝', '미확인'];
+const HANDS = [['', '없음'], '형', '우리', '고객', '업체'], STATES = ['아직', '하는 중', ['막힘', '중단'], '끝', '미확인'];
 const pickDiff = (o, l) => Object.fromEntries(Object.entries(o).filter(([k, v]) => (l[k] ?? '') !== v));
 const shows = (f, n, on) => { const el = $('[data-f=' + n + ']', f); if (el) el.hidden = !on; };
 const num1 = (n, v) => '<input name="' + n + '" value="' + esc(v ?? '') + '" inputmode="numeric" maxlength="8" autocomplete="off">';

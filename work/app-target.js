@@ -1,5 +1,5 @@
-import {rowState, memosOf, shortRow, S, $, esc, X, num, UNK, call, view, health, steps, progress, lineState, open1, mark, due, md, dayNo, stamp, stale, SEG, worst, path, tidy, tag, idOf} from './app-core.js?v=1203b';
-import * as E from './app-edit.js?v=1203b';
+import {rowState, memosOf, shortRow, S, $, esc, X, num, UNK, call, view, health, steps, progress, lineState, open1, mark, due, md, dayNo, stamp, stale, SEG, worst, path, tidy, tag, idOf} from './app-core.js?v=1203c';
+import * as E from './app-edit.js?v=1203c';
 const kv = (k, html) => '<div><dt>' + k + '</dt><dd>' + html + '</dd></div>';
 const btn = (a, t, more = '') => '<button type="button" data-do="' + a + '"' + more + '>' + esc(t) + '</button>';
 export const tip = l => l.state === '막힘' ? l.why : l.na ? l.na_why : l.kind === 'review' || l.kind === 'stop' ? l.why : '';
@@ -98,7 +98,7 @@ export function draw(main, t, {back, backText, extra = ''}) {
     '<p class="line">' + (t.type === 'worker' ? '하는 일 ' : '목표 ') + goal + ' · 맡은 이 ' + who + (c ? ' · ' + esc([t.subject, '계약 상대 ' + t.party, t.academy && '딸린 학원 ' + t.academy].filter(Boolean).join(' · ')) : '') + '</p></header>' +
     '<div class="nx"><p><b>다음</b> ' + (n ? (l ? esc(l.name) : X(n.t)) + ' <span class="dt">' + esc(n.w || '누가 미정') + '</span> ' + (n.due ? due(n.due) : '') : '할 일 없음') + '</p><div class="acts">' + acts + '</div></div>' +
     '<dl class="kv now">' + kv(t.type === 'worker' ? '지금 일' : '지금 걸음', c ? (cur ? SEG[cur.seg] + ' · ' + esc(cur.name) : '모두 끝') + ' <span class="dt">' + p.n + ' / ' + p.all + '</span>' : v.now ? X(v.now) : UNK) +
-    kv('지연', v.why ? '<span class="m m-stop"><i aria-hidden="true">■</i></span>' + X(v.why) + (v.hand ? ' <span class="dt">' + esc(v.hand) + ' 손</span>' : '') : v.read || c ? '없음' : UNK) + '</dl>' +
+    kv('문제', v.why ? '<span class="m m-stop"><i aria-hidden="true">■</i></span>' + X(v.why) + (v.hand ? ' <span class="dt">' + esc(v.hand) + ' 손</span>' : '') : v.read || c ? '없음' : UNK) + '</dl>' +
     '<div class="two"><div>' + stepBox(t, v) + nextBox(t, v) + '</div>' + manage(t, v) + '</div>' + jobsBox(t) + extra + folds(t, v) + '</div>';
   if (had) main.querySelectorAll('details[data-fold]').forEach(d => { d.open = keep.has(d.dataset.fold); });
   main.onclick = e => {

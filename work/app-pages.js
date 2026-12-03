@@ -1,6 +1,6 @@
-import {S, $, esc, say, X, num, UNK, call, view, health, steps, progress, segState, lineState, open1, mark, due, md, iso, dayNo, todayNo, stamp, stale, SEG, word, worst, list, group, nick, path, plain, shortRow, shorts, rowState, memosOf, allowed, tidy, tag, old, idOf, jobOf} from './app-core.js?v=1203b';
-import * as E from './app-edit.js?v=1203b';
-import {draw, rowSheet, jobSheet, jobStep, tagSheet} from './app-target.js?v=1203b';
+import {S, $, esc, say, X, num, UNK, call, view, health, steps, progress, segState, lineState, open1, mark, due, md, iso, dayNo, todayNo, stamp, stale, SEG, word, worst, list, group, nick, path, plain, shortRow, shorts, rowState, memosOf, allowed, tidy, tag, old, idOf, jobOf} from './app-core.js?v=1203c';
+import * as E from './app-edit.js?v=1203c';
+import {draw, rowSheet, jobSheet, jobStep, tagSheet} from './app-target.js?v=1203c';
 const calc = () => window.DSDeepHQ.calc, arr = k => S.hq && Array.isArray(S.hq[k]) ? S.hq[k] : [];
 export const deepLinks = L => '<p class="deep"><b>자세히</b>' + L.map(([h, t]) => '<a href="' + (h[0] === '#' || h[0] === '/' ? h : '#/old/' + h) + '">' + esc(t) + '</a>').join('') + '</p>';
 const head = (t, line, right = '') => '<header class="hd"><h1>' + t + '</h1>' + (line ? '<p class="line">' + line + '</p>' : '') + right + '</header>';
@@ -11,20 +11,21 @@ export const trow = (href, st, name, next, who, d, attr = '') => '<li><' + (href
 const th = L => '<div class="th five" aria-hidden="true">' + L.map(x => '<span>' + x + '</span>').join('') + '</div>';
 const TH = th(['상태', '이름', '다음 할 일', '누가', '날']);
 const trT = t => { const v = view(t), n = v.next.find(x => !x.done); return trow(path(t), v.state, t.name, n ? X(n.t) : UNK, n?.w || v.who, n && n.due ? due(n.due) : v.due ? due(v.due) : '<span class="dt unk">날 미정</span>'); };
-const RK = ['막힘', '늦음', '하는 중', '아직', '미확인', '끝'];
+const RK = ['막힘', '늦음', '느림', '하는 중', '아직', '미확인', '끝'];
 const bySt = (a, b) => RK.indexOf(view(a).state) - RK.indexOf(view(b).state);
 function more(L, first, f, id = 'm') { return '<ul class="rows" data-more="' + id + '">' + L.slice(0, first).map(f).join('') + '</ul>' + (L.length > first ? '<details class="fd mr"><summary>더 보기 <span>' + (L.length - first) + '</span></summary><ul class="rows">' + L.slice(first).map(f).join('') + '</ul></details>' : ''); }
 const common = e => { const g = e.target.closest('[data-tag]'); if (g) { tagSheet(g.dataset.tag, g.dataset.at); return true; } const r = e.target.closest('[data-row]'); if (r) { rowSheet(r.dataset.row); return true; } const j = e.target.closest('[data-job]'); if (j) { jobSheet(j.dataset.job); return true; } };
 const statAt = () => (S.hq?.['통계'] || {})['지은때'] || '';
 const MISS = new Set(['아침 글 없음', '덜 적음', '마감 글 없음']);
+const sixM = s => six(s) === '늦음' ? '<span class="m m-late"><i aria-hidden="true">▲</i><span class="vh">' + esc(s) + '</span></span>' : mark(six(s), 1);
 const six = s => s === '적음' ? '끝' : s === '아직' ? '아직' : '늦음';
 export const dailyMiss = () => { const D = S.daily?.page; return D ? D.rows.reduce((a, r) => a + MISS.has(r.startState) + MISS.has(r.endState), 0) : null; };
 const checkText = (k, c) => c ? (c.none === undefined ? esc(c.who) + ' ' + esc(c.at.slice(11, 16) || c.at) + (c.miss ? ' · 빠진 곳 ' + esc(c.miss) : '') : c.none ? '<span class="m m-late"><i aria-hidden="true">▲</i></span>확인 안 됨' : '아직') : UNK;
-export const dailyChips = D => D ? D.rows.map(r => '<a class="ch dc" href="#/t/' + (idOf(r.name)) + '" title="시작 ' + esc(r.startState) + ' · 한 일 ' + r.did.length + ' · 마감 ' + esc(r.endState) + '">' + esc(r.name) + mark(six(r.startState), 1) + r.did.length + mark(six(r.endState), 1) + '</a>').join('') : UNK;
+export const dailyChips = D => D ? D.rows.map(r => '<a class="ch dc" href="#/t/' + (idOf(r.name)) + '" title="시작 ' + esc(r.startState) + ' · 한 일 ' + r.did.length + ' · 마감 ' + esc(r.endState) + '">' + esc(r.name) + sixM(r.startState) + r.did.length + sixM(r.endState) + '</a>').join('') : UNK;
 const dailyFoot = D => { const cm = D.commits, bad = D.rows.reduce((a, r) => a + r.bad.length, 0); return '확인: 시작 ' + checkText('시작', D.check.시작) + ' · 마감 ' + checkText('마감', D.check.마감) + ' · 못 읽은 줄 ' + bad + ' · 글에 없는 커밋 ' + (cm ? cm.none.length : '안 잼'); };
 function dailyTable(D, wide) {
   if (!D) return none('하루 글 ' + UNK + ' · 읽는 도구가 돌지 않았습니다');
-  const cell = (x, k) => '<span><span class="mo">' + k + ' </span>' + mark(six(x), 1) + (wide ? esc(x) : '') + '</span>';
+  const cell = (x, k) => '<span><span class="mo">' + k + ' </span>' + sixM(x) + (wide ? esc(x) : '') + '</span>';
   const row = r => '<li><a class="ln dg" href="#/t/' + (idOf(r.name)) + '"><b>' + esc(r.name) + '</b>' + cell(r.startState, '시작') + '<span class="n"><span class="mo">한 일 </span>' + r.did.length + '</span>' + cell(r.endState, '마감') + '<span class="dt">' + (r.bad.length ? '못 읽음 ' + r.bad.length : '') + '</span></a></li>';
   return '<div class="th dg" aria-hidden="true"><span>작업 창</span><span>시작</span><span>한 일</span><span>마감</span><span></span></div><ul class="rows dgs">' + D.rows.map(row).join('') + '</ul>' +
     '<p class="sub">' + dailyFoot(D) + '</p>';
@@ -51,7 +52,7 @@ export function todayData() {
   const big = list('plan', t => t.body?.big).sort((a, b) => dayNo(a.open) - dayNo(b.open)).slice(0, 4);
   return {ans, act, late, nodue, stops, empty, cust: C, big};
 }
-import {countOf, pct, sumCount} from './app-count.js?v=1203b';
+import {countOf, pct, sumCount} from './app-count.js?v=1203c';
 const n0 = v => { const x = Number(String(v ?? '').replace(/,/g, '')); return String(v ?? '').trim() !== '' && isFinite(x) ? x : null; };
 const CO = new Set(['돈', '법인', '법무', '홍보', '전략기획', '운영', '형', '본부', '계획']);
 const grpOf = g => { const a = String(g || '').split(' · ')[0].trim(); return !a || CO.has(a) ? '회사' : a === '생산' ? '문항 생산' : a; };
@@ -80,21 +81,21 @@ export function weekData(staff) {
   G.sort((a, b) => (ORD[a.lt] - ORD[b.lt]) || (a.n - b.n));
   return {sun, L, G, num: L.filter(x => x.p).length, st: L.filter(x => !x.p && x.s).length, unk: L.filter(x => !x.p && !x.s).length};
 }
-const LT = {r: '늦음', y: '주의', g: '순조'}, KS = [['fin', '끝'], ['doing', '하는 중'], ['todo', '안 함'], ['unk', '미확인']];
+const LT = {r: '기한 지남 또는 중단', y: '주의', g: '순조'}, KS = [['fin', '끝'], ['doing', '하는 중'], ['todo', '안 함'], ['unk', '미확인']];
 const tally = L => Object.fromEntries(KS.map(([k]) => [k, L.filter(x => x.k === k).length]));
 const stack = (c, all) => '<span class="stk" aria-hidden="true">' + KS.map(([k]) => c[k] ? '<i class="s-' + k + '" style="flex:' + c[k] + '"></i>' : '').join('') + (all ? '' : '<i class="s-none" style="flex:1"></i>') + '</span>';
 const counts = c => KS.map(([k, t]) => '<span class="c-' + k + '"><i aria-hidden="true"></i>' + t + ' ' + c[k] + '</span>').join('');
-const segs = s => '<span class="sg" role="img" aria-label="상태 ' + esc(say(s)) + '">' + ['아직', '하는 중', '끝'].map(k => '<i' + (s === k || (k === '하는 중' && s === '막힘') ? ' class="on"' : '') + '>' + (k === '아직' ? '안 함' : k === '하는 중' && s === '막힘' ? '지연' : k) + '</i>').join('') + '</span>';
+const segs = s => '<span class="sg" role="img" aria-label="상태 ' + esc(say(s)) + '">' + ['아직', '하는 중', '끝'].map(k => '<i' + (s === k || (k === '하는 중' && s === '막힘') ? ' class="on"' : '') + '>' + (k === '아직' ? '안 함' : k === '하는 중' && s === '막힘' ? '중단' : k) + '</i>').join('') + '</span>';
 const nums = (p, k = '') => '<span class="pg cnt' + k + '"><span class="meter" aria-hidden="true"><i style="width:' + pct(p) + '%"></i></span><span class="n">' + num(p.n) + ' / ' + num(p.all) + (p.unit ? ' ' + esc(p.unit) : '') + ' · ' + pct(p) + '%</span></span>';
 export function weekBox(at, staff) {
-  const w = weekData(staff), N = w.L.length, c = tally(w.L), late = w.L.filter(x => !x.done && x.lt === 'r').length;
+  const w = weekData(staff), N = w.L.length, c = tally(w.L), stop = w.L.filter(x => !x.done && x.s === '막힘').length, late = w.L.filter(x => !x.done && x.lt === 'r').length - stop, T = staff ? '이번 주 할 일' : '이번 주 계획';
   const prog = x => x.p ? x.c ? nums(x.c) : '<span class="pg"><span class="meter" aria-hidden="true"><i style="width:' + Math.round(100 * Math.min(1, x.p.n / x.p.all)) + '%"></i></span><span class="n">' + num(x.p.n) + ' / ' + num(x.p.all) + '</span></span>' : x.s ? segs(x.s) : '<span class="pg">' + UNK + '</span>';
   const row = x => '<li><a class="wk" href="' + x.href + '" title="' + esc(x.t) + '"><span class="lt lt-' + x.lt + '"><span class="vh">' + LT[x.lt] + '</span></span><b>' + esc(x.t) + '</b><span class="sp">' + esc(String(x.w || '').split(/[ ·(]/)[0] || '미정') + '</span>' + due(x.d, x.done) + prog(x) + '</a></li>';
   const grp = o => { const gc = tally(o.L), gs = sumCount(o.L.map(x => x.c)), r1 = o.L.find(x => !x.done && x.lt === 'r'), d1 = o.L.find(x => !x.done && x.n === o.n);
     return '<li><details class="fd wg"><summary><span class="lt lt-' + o.lt + '"><span class="vh">' + LT[o.lt] + '</span></span><b title="' + esc(o.g) + '">' + esc(o.g) + '</b><span class="gn">' + o.L.length + '</span>' + stack(gc, o.L.length) + '<span class="cn">' + counts(gc) + '</span>' + (d1 ? due(d1.d) : '<span class="dt"></span>') +
       (gs ? '<span class="gs">셀 수 있는 일 ' + gs.of + nums(gs) + '</span>' : '') + (r1 ? '<span class="pv"><span class="m m-late"><i aria-hidden="true">▲</i></span>' + esc(r1.t) + ' · ' + md(r1.d) + '</span>' : '') + '</summary><ul class="wks">' + o.L.map(row).join('') + '</ul></details></li>'; };
-  return '<section class="week" aria-label="이번 주"><div class="wh"><h2>이번 주 <span class="dt">' + md(iso(w.sun)) + ' ~ ' + md(iso(w.sun + 6)) + '</span></h2>' +
-    '<p class="big"><span><small>끝</small><b>' + c.fin + ' / ' + N + '</b></span><span><small>하는 중</small><b>' + c.doing + '</b></span><span class="' + (late ? 'bad' : '') + '"><small>늦음</small><b>' + late + '</b></span></p>' + tag(staff ? 'rows' : 'plan', at) +
+  return '<section class="week" aria-label="' + T + '"><div class="wh"><h2>' + T + ' <span class="dt">' + md(iso(w.sun)) + ' ~ ' + md(iso(w.sun + 6)) + '</span></h2>' +
+    '<p class="big"><span><small>끝</small><b>' + c.fin + ' / ' + N + '</b></span><span><small>하는 중</small><b>' + c.doing + '</b></span><span class="' + (late ? 'bad' : '') + '"><small>기한 지남</small><b>' + late + '</b></span><span class="' + (stop ? 'bad' : '') + '"><small>중단</small><b>' + stop + '</b></span></p>' + tag(staff ? 'rows' : 'plan', at) +
     '<div class="wbar">' + stack(c, N) + '<span class="cn">' + counts(c) + '</span></div></div>' +
     (N ? '<ul class="wgs">' + w.G.map(grp).join('') + '</ul>' : none('이번 주에 걸린 일이 적혀 있지 않습니다')) +
     '<p class="sub">진행 근거: 수 ' + w.num + ' · 상태만 ' + w.st + ' · 미확인 ' + w.unk + (staff ? ' · 할 일 표에서 볼 수 있는 줄만' : ' · <a href="#/plan">계획</a>') + '</p></section>';
@@ -115,10 +116,10 @@ export function today(main) {
   const cell = (n, t, tg, body) => '<section class="cell c' + n + '"><h2>' + t + tg + '</h2>' + body + '</section>';
   const chip = (href, st, n) => '<a class="ch" href="' + href + '">' + mark(st, 1) + esc(n) + '</a>';
   const dA = d.ans.filter(o => o.k === '답'), nA = dA.length;
-  main.innerHTML = '<div class="page today"><header class="hd"><h1>결재 대기 ' + nA + ' · 지연 ' + d.stops.length + '</h1><p class="line">' + flow() + ' · 하루 글 빠짐 ' + (miss === null ? '안 잼' : miss) + (D && D.check.시작.none ? ' · 확인 안 됨' : '') + '</p></header>' + weekBox(at) + '<div class="six">' +
+  main.innerHTML = '<div class="page today"><header class="hd"><h1>결재 대기 ' + nA + ' · 중단 ' + d.stops.length + '</h1><p class="line">' + flow() + ' · 하루 글 빠짐 ' + (miss === null ? '안 잼' : miss) + (D && D.check.시작.none ? ' · 확인 안 됨' : '') + '</p></header>' + weekBox(at) + '<div class="six">' +
     cell(1, '결재 대기', tag('rows', at), (nA ? '<ul>' + dA.slice(0, 4).map(o => li({...o, k: ''})).join('') + '</ul>' : none('없음')) + '<p class="rests">' + (nA > 4 ? '<a class="rest" href="#/tasks?o=' + encodeURIComponent('형') + '">나머지 ' + (nA - 4) + '</a>' : '') + '<a class="rest" href="#/tasks?o=' + encodeURIComponent('형') + '">대표 직접 할 일 ' + (d.ans.length - nA) + '</a></p>') +
-    cell(2, '진행 업무', tag('rows', at), (d.act.length ? '<ul>' + d.act.slice(0, 3).map(li).join('') + '</ul>' : none('없음')) + '<a class="rest" href="#/tasks">늦음 ' + d.late + ' · 기한 없음 ' + d.nodue + '</a>') +
-    cell(3, '지연', tag('prod', statAt()), d.stops.length ? '<ul>' + d.stops.slice(0, 3).map(s => '<li><a class="tl' + (s.big ? ' xl' : '') + '" href="' + s.href + '"><span class="m m-stop"><i aria-hidden="true">■</i><span class="vh">지연</span></span><b>' + esc(s.t) + '</b><span class="dt">' + esc([s.days, s.w ? s.w.split(/[ ·(]/)[0] + ' 손' : '풀 사람 미확인'].filter(Boolean).join(' · ')) + '</span></a></li>').join('') + '</ul>' : none('없음')) +
+    cell(2, '진행 업무', tag('rows', at), (d.act.length ? '<ul>' + d.act.slice(0, 3).map(li).join('') + '</ul>' : none('없음')) + '<a class="rest" href="#/tasks">기한 지남 ' + d.late + ' · 기한 없음 ' + d.nodue + '</a>') +
+    cell(3, '중단', tag('prod', statAt()), d.stops.length ? '<ul>' + d.stops.slice(0, 3).map(s => '<li><a class="tl' + (s.big ? ' xl' : '') + '" href="' + s.href + '"><span class="m m-stop"><i aria-hidden="true">■</i><span class="vh">중단</span></span><b>' + esc(s.t) + '</b><span class="dt">' + esc([s.days, s.w ? s.w.split(/[ ·(]/)[0] + ' 손' : '풀 사람 미확인'].filter(Boolean).join(' · ')) + '</span></a></li>').join('') + '</ul>' : none('없음')) +
     cell(4, '고객', tag('cust', ''), d.empty.length ? '<ul>' + d.empty.slice(0, 3).map(c => '<li><a class="tl" href="' + path(c) + '">' + mark('미확인', 1) + '<b>' + esc(c.name) + '</b><span class="dt">다음 할 일 없음</span></a></li>').join('') + '</ul>' : '<p class="one">다음 할 일이 빈 고객 없음 · 고객 ' + d.cust.length + '</p>') +
     cell(5, '큰 날', tag('plan', ''), '<ul class="days">' + d.big.map(t => '<li><a class="tl" href="' + plain(t) + '"><b>' + md(t.open) + '</b><span>' + esc(nick(t)) + '</span></a></li>').join('') + '</ul>') +
     cell(6, '돈', tag('money', ''), '<p class="one"><a href="#/money">정산 값 없음</a></p>') + '</div>' +
@@ -170,7 +171,7 @@ export function line(main, qs) {
   const pc = o => o.v.wait ? Math.max(4, 100 * o.v.wait / mx).toFixed(0) : 0, wait = o => o.v.waitT ? o.v.waitT : o.v.wait === null ? '미확인' : num(o.v.wait);
   const svcOf = {'문항 짓기': 's_mkmake', '거두고 검사': 's_mkpack', '따로 풀어 보기': 's_mkblind', '눈으로 검사': 's_mkblind', '답 대조': 's_mkmatch', '정식 해설': 's_mksol', '등재': 's_mkenroll', '홈페이지 연결': 's_mklink', '형 눈판정': 's_mkjudge', '재료 고르기': 's_mkpack', '꾸러미 짓기': 's_mkpack'}[k.x.n], st = S.by[svcOf];
   const A = (S.hq['통계'] || {})['단계'] || [], D = [...new Set(A.map(r => r['날짜']))].sort().reverse().slice(0, 4), val = (d, f) => { const L = A.filter(r => r['날짜'] === d && (k.x.s || []).includes(r['단계']) && r['단위'] === '묶음' && C.isNum(r[f])); return L.length ? num(L.reduce((a, r) => a + Number(r[f]), 0)) : UNK; };
-  main.innerHTML = '<div class="page">' + head('문항 생산', '묶음 · 문항 · 사람은 섞어 세지 않습니다 ' + tag('prod', at), '<a class="b1" href="/work/judge/">눈판정 열기</a>') + (b ? '<p class="call"><span class="m m-stop"><i aria-hidden="true">■</i>지연</span><b>' + esc(b.x.n) + ' ' + num(b.v.wait) + '묶음</b><span>' + (b.d.n ? b.d.n + '일째' + (b.d.more ? ' 넘게' : '') + ' 쌓임' : '') + '</span><span class="dt">' + (st0 && (view(st0).hand || view(st0).who) ? esc(view(st0).hand || view(st0).who) + ' 손' : '풀 사람 ' + UNK) + '</span></p>' : '<p class="call"><b>막힌 걸음 ' + UNK + '</b></p>') +
+  main.innerHTML = '<div class="page">' + head('문항 생산', '묶음 · 문항 · 사람은 섞어 세지 않습니다 ' + tag('prod', at), '<a class="b1" href="/work/judge/">눈판정 열기</a>') + (b ? '<p class="call"><span class="m m-stop"><i aria-hidden="true">■</i>가장 많이 쌓인 곳</span><b>' + esc(b.x.n) + ' ' + num(b.v.wait) + '묶음</b><span>' + (b.d.n ? b.d.n + '일째' + (b.d.more ? ' 넘게' : '') + ' 쌓임' : '') + '</span><span class="dt">' + (st0 && (view(st0).hand || view(st0).who) ? esc(view(st0).hand || view(st0).who) + ' 손' : '풀 사람 ' + UNK) + '</span></p>' : '<p class="call"><b>막힌 걸음 ' + UNK + '</b></p>') +
     '<ol class="flow">' + V.map(o => '<li' + (o === k ? ' aria-current="true"' : '') + '><a href="#/line?s=' + o.i + '"><span class="bar" aria-hidden="true"><i style="height:' + pc(o) + '%;--p:' + pc(o) + '%"></i></span><b>' + esc(o.x.n) + '</b><span class="w">' + (o.v.wait === null && !o.v.waitT ? '—' : wait(o)) + '</span><span class="vs">' + mark(o.v.s) + '</span></a></li>').join('') + '</ol><p class="sub">막대는 기다리는 묶음 · 「—」는 미확인 · 센 때 ' + (at ? stamp(at) + (stale(at) ? ' 묵음' : '') : '미확인') + '</p>' +
     '<section class="card"><h2>' + esc(k.x.n) + ' ' + mark(k.v.s) + '</h2><p class="sub">' + esc(k.x.d) + '</p><dl class="kv">' + [['누가', esc(k.v.own) || UNK], ['오늘 끝', k.v.done === null ? UNK : num(k.v.done) + (k.v.u || '')], ['기다림', wait(k) === '미확인' ? UNK : wait(k) + (k.v.waitT ? ' ' + k.v.waitS : '묶음')], ['며칠째', k.d.n ? k.d.n + '일' + (k.d.more ? ' 넘게' : '') : k.v.wait === 0 ? '안 쌓임' : UNK]].map(x => '<div><dt>' + x[0] + '</dt><dd>' + x[1] + '</dd></div>').join('') + '</dl>' +
     (k.x.s ? '<table class="tb"><thead><tr><th>날</th><th class="r">들어옴</th><th class="r">끝남</th><th class="r">쌓임</th></tr></thead><tbody>' + D.map(d => '<tr><td>' + d.slice(5) + '</td><td class="r">' + val(d, '들어옴') + '</td><td class="r">' + val(d, '끝남') + '</td><td class="r">' + val(d, '쌓임') + '</td></tr>').join('') + '</tbody></table>' : '') + (st ? '<p class="add"><a href="' + path(st) + '">' + esc(st.name) + ' 관리와 기록</a></p>' : '') + '</section>' +
@@ -201,14 +202,14 @@ export function home(main) {
 }
 export function material(main) {
   const A = group('교재와 자료'), B = A.filter(t => t.body.big).sort(bySt), R = A.filter(t => !B.includes(t)).sort(bySt), V = A.map(t => view(t).state), c = k => V.filter(x => x === k).length;
-  main.innerHTML = '<div class="page">' + head('자료 창고', A.length + '가지, 지연 ' + c('막힘') + ', 미확인 ' + c('미확인') + ' ' + tag('svc', ''), (S.save ? '<button type="button" class="b1" data-do="new">새 서비스</button>' : '')) + TH + '<ul class="rows">' + B.map(trT).join('') + '</ul>' + (R.length ? '<details class="fd mr" data-fold="rest"><summary>나머지 <span>' + R.length + '</span></summary><ul class="rows">' + R.map(trT).join('') + '</ul></details>' : '') + deepLinks([['a=theory', '이론은행 표'], ['a=map', '사전 표'], ['a=atlas', '문제집 지도 표'], ['p=book', '판매 교재 줄'], ['p=teach', '교재 줄']]) + '</div>';
+  main.innerHTML = '<div class="page">' + head('자료 창고', A.length + '가지, 중단 ' + c('막힘') + ', 미확인 ' + c('미확인') + ' ' + tag('svc', ''), (S.save ? '<button type="button" class="b1" data-do="new">새 서비스</button>' : '')) + TH + '<ul class="rows">' + B.map(trT).join('') + '</ul>' + (R.length ? '<details class="fd mr" data-fold="rest"><summary>나머지 <span>' + R.length + '</span></summary><ul class="rows">' + R.map(trT).join('') + '</ul></details>' : '') + deepLinks([['a=theory', '이론은행 표'], ['a=map', '사전 표'], ['a=atlas', '문제집 지도 표'], ['p=book', '판매 교재 줄'], ['p=teach', '교재 줄']]) + '</div>';
   main.onclick = e => { if (common(e)) return; if (e.target.closest('[data-do=new]')) E.create('service'); };
 }
 export function customers(main, svc, qs) {
   const all = list('customer', c => c.service === svc), T = svc === 'teacher', name = T ? '단과 강사' : '학원', q = q0(qs), tb = ['list', 'promise', 'feat'].includes(q.get('tab')) ? q.get('tab') : 'list';
   const t0 = todayNo(), wk = all.flatMap(c => c.lines.filter(l => open1(l) && ['task', 'ask', 'step'].includes(l.kind) && dayNo(l.due) !== null && dayNo(l.due) <= t0 + 7)).length, H = all.map(health), st = H.filter(h => h?.s === '막힘').length;
   const dec = S.process[svc]?.decided || [], G = group(name), arch = S.T.filter(c => c.type === 'customer' && c.service === svc && c.archived);
-  const top = '<div class="page">' + head(name, '고객 ' + all.length + ', 이번 주 할 일 ' + wk + ', 지연 ' + st + ' ' + tag('cust', ''), (S.save ? '<button type="button" class="b1" data-do="new">새 고객</button>' : '')) + tabs([['#/' + svc, '고객'], ['#/' + svc + '?tab=promise', '이번 주 약속'], ['#/' + svc + '?tab=feat', '함께 쓰는 기능']], '#/' + svc + (tb === 'list' ? '' : '?tab=' + tb));
+  const top = '<div class="page">' + head(name, '고객 ' + all.length + ', 이번 주 할 일 ' + wk + ', 중단 ' + st + ' ' + tag('cust', ''), (S.save ? '<button type="button" class="b1" data-do="new">새 고객</button>' : '')) + tabs([['#/' + svc, '고객'], ['#/' + svc + '?tab=promise', '이번 주 약속'], ['#/' + svc + '?tab=feat', '함께 쓰는 기능']], '#/' + svc + (tb === 'list' ? '' : '?tab=' + tb));
   let body = '';
   if (tb === 'list') {
     const row = (c, i) => { const n = view(c).next[0], h = H[i]; return '<li><a class="ln cust" href="' + path(c) + '"><b>' + esc(c.name) + '</b><span class="segs">' + [1, 2, 3, 4].map(k => '<span>' + mark(segState(c, k), 1) + SEG[k] + '</span>').join('') + '</span><span class="nt">' + (n ? esc(n.t) : '할 일 없음') + '</span><span class="sp">' + esc(n?.hand || n?.w || '미정') + '</span>' + (n ? due(n.due) : '<span class="dt"></span>') + '<span class="hl">' + (h ? mark(h.s) : '') + '</span></a></li>'; };
@@ -219,7 +220,7 @@ export function customers(main, svc, qs) {
       '<p class="deep"><b>자세히</b><a href="#/' + svc + '/process">표준 과정</a><a href="#/old/p=teach">본부 표의 강사 줄</a></p>';
   } else if (tb === 'promise') {
     const L = all.flatMap(c => c.lines.filter(l => l.kind === 'promise' && !l.archived).map(l => ({c, l}))), R = all.flatMap(c => c.lines.filter(l => l.kind === 'round' && !l.archived).map(l => ({c, l})));
-    body = '<p class="sub">약속 안 함 · 준비 · 약속함. 약속 안 한 것은 늦음이 아닙니다. 회차 수(나감 · 받음 · 빠짐)는 기계만 적고, 사람은 까닭만 적습니다(기계는 아직 안 켬).</p>' +
+    body = '<p class="sub">약속 안 함 · 준비 · 약속함. 약속 안 한 것은 기한 지남이 아닙니다. 회차 수(나감 · 받음 · 빠짐)는 기계만 적고, 사람은 까닭만 적습니다(기계는 아직 안 켬).</p>' +
       (L.length ? '<ul class="rows">' + L.map(({c, l}) => '<li><a class="ln five" href="' + path(c) + '"><span class="m">' + esc(l.state) + '</span><b>' + esc(l.name) + '</b><span class="nt">' + esc(c.name) + '</span><span class="sp">' + esc(l.owner || l.hand || '') + '</span><span class="dt"></span></a></li>').join('') + '</ul>' : none('적힌 약속이 없습니다')) +
       '<h2 class="sec">회차</h2>' + (R.length ? '<ul class="rows">' + R.map(({c, l}) => '<li><a class="ln" href="' + path(c) + '"><span class="m">' + esc(l.state) + '</span><b>' + esc(l.name) + '</b><span class="sp">' + esc(l.why || '') + '</span></a></li>').join('') + '</ul>' : none('회차 안 잼'));
   } else {
@@ -231,7 +232,7 @@ export function customers(main, svc, qs) {
 }
 const PEOPLE = [['형', ['w_hy']], ['본부와 센터', ['w_hq', 'w_mac', 'w_macgpt', 'w_s1', 'w_s2', 'w_s2gpt']], ['만드는 창', ['w_machome', 'w_s1c', 'w_pay', 'w_s1gpt', 'w_s2c', 'w_sec', 'w_s2sub']], ['dot', ['w_dot1', 'w_dot2', 'w_dot3', 'w_dot4']], ['외주', ['w_sy', 'w_sang']]];
 const JSTEP = ['초안', '보냄', '받음', '하는 중', '검수 기다림', '끝', '되돌림'];
-const wrow = t => { const v = view(t), n = v.next.find(x => !x.done); return trow(path(t), v.state, nick(t), v.why ? '<em>지연</em> ' + X(v.why) : n ? X(n.t) : UNK, v.why ? v.hand : '', n && n.due ? due(n.due) : '<span class="dt"></span>'); };
+const wrow = t => { const v = view(t), n = v.next.find(x => !x.done); return trow(path(t), v.state, nick(t), v.why ? '<em>문제</em> ' + X(v.why) : n ? X(n.t) : UNK, v.why ? v.hand : '', n && n.due ? due(n.due) : '<span class="dt"></span>'); };
 export function workers(main, qs) {
   const q = q0(qs), tb = q.get('tab') === 'people' ? 'people' : 'work', A = list('worker'), D = S.daily?.page, J = S.daily?.auto?.jobs || null;
   const top = '<div class="page">' + head('작업자', '') + tabs([['#/workers', '일'], ['#/workers?tab=people', '사람']], tb === 'work' ? '#/workers' : '#/workers?tab=people');
@@ -250,7 +251,7 @@ export function workers(main, qs) {
       '<p class="line">dot · 외주 ' + out.map(t => '<a class="ch" href="' + path(t) + '">' + mark(view(t).state, 1) + esc(nick(t)) + '</a>').join(' ') + ' · <a href="#/workers?tab=people">사람 탭</a></p></section>';
   } else {
     const used = new Set(PEOPLE.flatMap(x => x[1])), other = A.filter(t => !used.has(t.id) && !t.body?.sub);
-    body = '<p class="line">' + '작업 창 ' + A.length + '개 ' + tag('work', '') + '</p>' + th(['상태', '작업자', '지연 사유 또는 다음 일', '누구 손', '날']) + PEOPLE.map(([g, ids], i) => { const L = ids.map(id => S.by[id]).filter(Boolean), sub = g === '외주' ? A.filter(t => t.body?.sub) : [];
+    body = '<p class="line">' + '작업 창 ' + A.length + '개 ' + tag('work', '') + '</p>' + th(['상태', '작업자', '문제 또는 다음 일', '누구 손', '날']) + PEOPLE.map(([g, ids], i) => { const L = ids.map(id => S.by[id]).filter(Boolean), sub = g === '외주' ? A.filter(t => t.body?.sub) : [];
       return '<details class="fd" data-fold="pp' + i + '"' + (i < 2 ? ' open' : '') + '><summary>' + g + ' <span>' + (L.length + sub.length) + '</span></summary><ul class="rows">' + L.map(wrow).join('') + '</ul>' + (sub.length ? '<details class="fd mr"><summary>승열 안 <span>' + sub.length + '</span></summary><ul class="rows">' + sub.map(wrow).join('') + '</ul></details>' : '') + '</details>'; }).join('') +
       (other.length ? '<details class="fd"><summary>그 밖 <span>' + other.length + '</span></summary><ul class="rows">' + other.map(wrow).join('') + '</ul></details>' : '') +
       deepLinks([['people', '작업자 이력'], ['wnow', '작업자 오늘'], ['g', '작업 기록'], ['d', '담당과 한도']]);
@@ -273,8 +274,8 @@ export function tasks(main, qs) {
   const late = L.filter(x => x.st === '늦음').length, stop = L.filter(x => x.st === '막힘').length, nodue = L.filter(x => x.n === 1e9).length, svc = f === '전체' ? group('운영') : (gm || []).flatMap(group), un = S.rows.filter(r => (r['상태'] === '끝') === fin && inF(r, '안 이어진 줄')).length;
   const href = p => '#/tasks?' + new URLSearchParams(Object.entries({f, o, k: kw, end: fin ? '1' : '', ...p}).filter(([, v]) => v && v !== '전체')).toString();
   const row = x => x.row ? trow('', x.st, x.t, esc(x.from) + (x.memo ? ' · 메모 ' + x.memo : ''), x.w, due(x.d, fin), 'data-row="' + esc(x.row) + '" title="' + esc(x.full) + '"') : trow(x.href, x.st, x.t, esc(x.from), x.w, due(x.d, fin));
-  const who = f === '담당' && !o ? '<ul class="rows">' + owners.map(w => { const n = L.filter(x => x.w === w); return '<li><a class="ln" href="' + href({o: w}) + '">' + mark(worst(n.map(x => x.st))) + '<b>' + esc(w) + '</b><span class="sp">늦음 ' + n.filter(x => x.st === '늦음').length + '</span><span class="dt">' + n.length + '줄</span></a></li>'; }).join('') + '</ul>' : null;
-  main.innerHTML = '<div class="page">' + head('할 일', L.length + '줄, 늦음 ' + late + ', 지연 ' + stop + ', 기한 없음 ' + nodue + ' ' + tag('rows', S.hq?.['기준시각'] || S.at || '')) + '<nav class="tabs" aria-label="거름">' + F.map(x => '<a href="' + href({f: x, o: x === '담당' ? o : ''}) + '"' + (x === f ? ' aria-current="true"' : '') + '>' + x + '</a>').join('') + (f === '담당' || o ? '<select id="to" aria-label="누가"><option value="">누가 모두</option>' + owners.map(w => '<option' + (w === o ? ' selected' : '') + '>' + esc(w) + '</option>').join('') + '</select>' : '') + '<a href="' + href({f: '안 이어진 줄', o: ''}) + '"' + (f === '안 이어진 줄' ? ' aria-current="true"' : '') + '>안 이어진 줄 ' + un + '</a><a href="' + href({end: fin ? '' : '1'}) + '"' + (fin ? ' aria-current="true"' : '') + '>끝난 줄</a></nav>' +
+  const who = f === '담당' && !o ? '<ul class="rows">' + owners.map(w => { const n = L.filter(x => x.w === w); return '<li><a class="ln" href="' + href({o: w}) + '">' + mark(worst(n.map(x => x.st))) + '<b>' + esc(w) + '</b><span class="sp">기한 지남 ' + n.filter(x => x.st === '늦음').length + '</span><span class="dt">' + n.length + '줄</span></a></li>'; }).join('') + '</ul>' : null;
+  main.innerHTML = '<div class="page">' + head('할 일', L.length + '줄, 기한 지남 ' + late + ', 중단 ' + stop + ', 기한 없음 ' + nodue + ' ' + tag('rows', S.hq?.['기준시각'] || S.at || '')) + '<nav class="tabs" aria-label="거름">' + F.map(x => '<a href="' + href({f: x, o: x === '담당' ? o : ''}) + '"' + (x === f ? ' aria-current="true"' : '') + '>' + x + '</a>').join('') + (f === '담당' || o ? '<select id="to" aria-label="누가"><option value="">누가 모두</option>' + owners.map(w => '<option' + (w === o ? ' selected' : '') + '>' + esc(w) + '</option>').join('') + '</select>' : '') + '<a href="' + href({f: '안 이어진 줄', o: ''}) + '"' + (f === '안 이어진 줄' ? ' aria-current="true"' : '') + '>안 이어진 줄 ' + un + '</a><a href="' + href({end: fin ? '' : '1'}) + '"' + (fin ? ' aria-current="true"' : '') + '>끝난 줄</a></nav>' +
     (who ?? (th(['상태', '할 일', '어디', '누가', '날']) + (L.length ? more(L, 10, row) : none('없음')))) +
     (svc.length ? '<details class="fd"><summary>이 거름의 회사 일 <span>' + svc.length + '</span></summary><ul class="rows">' + svc.map(trT).join('') + '</ul></details>' : '') + deepLinks([['#/old/work/all', '갈래 · 원칙 · 매뉴얼 표'], ['me', '내가 할 것 표'], ['mac', '전략기획 표'], ['m', '맥 작업표'], ['jobs', '다른 작업'], ['a=admin', '관리와 지휘'], ['p=hq', '진척 줄']]) + '</div>';
   const to = $('#to'); if (to) to.onchange = e => { location.hash = href({o: e.target.value}); };
