@@ -37,7 +37,7 @@ function rawBody(node,body){
  if(!stem){q.textContent='문제 본문 확인이 필요합니다.';ok=false;}else if(!rawText(q,String(stem).replace('⟦BOX자리⟧',body.box?'⟦BOX⟧'+body.box+'⟦/BOX⟧':'조건 상자 확인 필요')))ok=false;
  if(body.box&&!String(stem).includes('⟦BOX자리⟧')){const box=document.createElement('div');box.className='rp-condition';box.style.cssText='border:1px solid #999;padding:12px;margin:12px 0';q.append(box);if(!rawText(box,body.box))ok=false;}
  const extra=body['덧칸']||{};
- for(const value of [extra['공통'],body.bogi,extra.bogi,body.original?.bogi,body.table,extra.table])if(value&&!rawText(q,value))ok=false;
+ for(const value of [extra['공통'],...(String(stem).includes('⟦BOGI⟧')?[]:[body.bogi,extra.bogi,body.original?.bogi]),body.table,extra.table])if(value&&!rawText(q,value))ok=false;
  if(Array.isArray(body.choices)&&body.choices.length){const choices=document.createElement('div');choices.className='rp-choices';q.append(choices);body.choices.forEach((v,i)=>{const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin:8px 0';const label=document.createElement('span');label.textContent=['①','②','③','④','⑤'][i]||String(i+1);row.append(label);choices.append(row);if(!rawText(row,v,true))ok=false;});}
  const plainSolution=String(solution||'').replace(/\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$|\$[^$]*\$/g,'');
  if(body.question_mmd&&/∫|\w\/\w/.test(plainSolution)){sol.textContent='원문 해설의 수식 형식 확인이 필요합니다. 최근 등재 문항의 해설은 오른쪽에서 확인할 수 있습니다.';ok=false;}
