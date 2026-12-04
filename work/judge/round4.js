@@ -2,35 +2,75 @@
 'use strict';
 const api=(['localhost','127.0.0.1'].includes(location.hostname)?'':'https://cvlrphtupjmaefahodgz.supabase.co')+'/functions/v1/item-judge-round4';
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const labels={usable:'통과',revise:'수정'};let rows=[],sample='',current=null,seq=0,busy=false;const drafts=new Map();
-function lock(v){busy=v;for(const n of document.querySelectorAll('button,input,textarea,select'))n.disabled=v;}
+const labels={usable:'통과',revise:'수정'};let rows=[],sample='',current=null,seq=0,busy=false;const drafts=new Map();let canPass=false;
+function lock(v){busy=v;for(const n of document.querySelectorAll('button,input,textarea,select'))n.disabled=v;if(!v){const pass=document.querySelector('[name=decision][value=usable]');if(pass)pass.disabled=!canPass;}}
 async function call(action,body={}){let s;try{s=JSON.parse(localStorage.getItem('dsj.token'));}catch{}if(!s?.token||s.exp<=Date.now())throw Error('로그인이 필요합니다. 관리자 첫 화면에서 로그인하세요.');
  const c=new AbortController(),t=setTimeout(()=>c.abort(),25000);try{const r=await fetch(api,{method:'POST',credentials:'omit',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.token},body:JSON.stringify({action,...body}),signal:c.signal});if(!r.ok)throw Error(r.status===401?'로그인이 만료되었습니다. 입력은 유지됩니다.':r.status===409?'판본 또는 저장 요청이 바뀌었습니다. 목록을 새로 확인하세요.':'요청 결과를 확인하지 못했습니다. 입력을 유지합니다.');return await r.json();}finally{clearTimeout(t);}}
 function filtered(){const q=$('r4-search').value.trim(),f=$('r4-filter').value;return rows.filter(r=>(!q||String(r.ordinal).includes(q)||r.title?.includes(q))&&(f==='all'||(f==='pending'?!r.verdict:!!r.verdict)));}
-function renderList(){const shown=filtered();$('r4-count').textContent=`실제 표본 ${rows.length}문항 / 목표 100문항 · 판정 ${rows.filter(r=>r.verdict).length} · 표시 ${shown.length}`;
+function renderList(){const shown=filtered();$('r4-count').textContent=`최근 등재 ${rows.length}문항 · 판정 ${rows.filter(r=>r.verdict).length} · 표시 ${shown.length}`;
  $('r4-list').innerHTML=shown.map(r=>`<li><button type="button" data-id="${esc(r.version_id)}" ${current?.version_id===r.version_id?'aria-current="true"':''}><strong>${r.ordinal}. ${esc(r.title||'변형문항')}</strong><span>${labels[r.verdict?.decision]||'미판정'}</span></button></li>`).join('');
  for(const b of $('r4-list').querySelectorAll('button'))b.onclick=()=>select(rows.find(r=>r.version_id===b.dataset.id));}
 function paper(label,key){return `<section class="rp-paper" data-paper="${key}"><header class="rp-paper-header"><h2>${label}</h2></header><div class="rp-paper-body"><h3>문제</h3><div class="rp-question" data-question></div><p class="rp-answer">정답 <b data-answer></b></p><h3>해설</h3><div class="rp-solution" data-solution></div></div></section>`;}
-async function fill(node,body){let ok=true;for(const key of ['question','solution']){const box=node.querySelector('[data-'+key+']');try{if(!body?.[key+'_html']?.trim())throw Error();box.replaceChildren(window.DSFigureBodyV1.clean(body[key+'_html'],key));}catch{ok=false;box.textContent='본문을 표시하지 못했습니다. 판정 전에 확인이 필요합니다.';}}
- try{const failures=window.WebMathRendererV23.failures().length;if(!window.DSJudgeAnswer.render(node.querySelector('[data-answer]'),body?.answer)?.ok)ok=false;window.WebMathRendererV23.typeset(node);window.DSNeqPresentationV1?.mark?.(node);if(window.WebMathRendererV23.failures().length>failures||/\\[()\[\]]/.test(node.textContent))ok=false;}catch{ok=false;}if([...node.querySelectorAll('math')].some(m=>!m.closest('.katex'))||node.querySelector('.math-unavailable,.katex-error'))ok=false;try{await Promise.all([...node.querySelectorAll('img')].map(img=>Promise.race([img.decode(),new Promise((_,reject)=>setTimeout(()=>reject(Error('image timeout')),10000))])));}catch{ok=false;}return ok;}
+function rawText(parent,value,choice=false){
+ if(value===null||value===undefined||value==='')return true;
+ if(Array.isArray(value))return value.map(v=>rawText(parent,v,choice)).every(Boolean);
+ if(typeof value==='object')return Object.entries(value).map(([k,v])=>{const line=document.createElement('div');line.append(document.createTextNode(k+' '));parent.append(line);return rawText(line,v,choice);}).every(Boolean);
+ let text=String(value).replace(/⟦상자머리:([^⟧]*)⟧/g,'$1'),ok=true;
+ const block=/⟦(BOX|BOGI)⟧([\s\S]*?)⟦\/\1⟧/g;let blockEnd=0,hasBlock=false;
+ for(const m of text.matchAll(block)){hasBlock=true;if(!rawText(parent,text.slice(blockEnd,m.index),choice))ok=false;const box=document.createElement('div');box.style.cssText='border:1px solid #999;padding:12px;margin:12px 0';parent.append(box);if(!rawText(box,m[2],choice))ok=false;blockEnd=m.index+m[0].length;}
+ if(hasBlock){if(!rawText(parent,text.slice(blockEnd),choice))ok=false;return ok;}
+ text=text.replace(/⟦빈칸:([^⟧]+)⟧/g,'[($1)]');
+ // Image references remain visible as missing material, never guessed public URLs.
+ text=text.replace(/!\[[^\]]*\]\([^)]*\)/g,()=>{ok=false;return '［그림 파일 표시 확인 필요］';});
+ if(choice&&!/\$|\\[([]/.test(text)&&/\\[a-zA-Z]+|[_^]/.test(text))text='\\('+text+'\\)';
+ const line=document.createElement('div');line.style.whiteSpace='pre-wrap';parent.append(line);
+ const math=/(\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$|\$(?:\\.|[^$])*\$)/g;
+ let end=0;for(const match of text.matchAll(math)){const plain=text.slice(end,match.index);line.append(document.createTextNode(plain));const span=document.createElement('span');line.append(span);if(!window.DSJudgeAnswer.render(span,match[0])?.ok)ok=false;end=match.index+match[0].length;}line.append(document.createTextNode(text.slice(end)));
+ const leftover=text.replace(math,'');if(/\\[()\[\]]|\$/.test(leftover))ok=false;
+ return ok;
+}
+function rawBody(node,body){
+ if(!body){node.querySelector('[data-question]').textContent='연결된 원문이 없습니다.';node.querySelector('[data-solution]').textContent='원문 연결 확인이 필요합니다.';return false;}
+ let ok=true;const q=node.querySelector('[data-question]'),sol=node.querySelector('[data-solution]');
+ q.replaceChildren();sol.replaceChildren();
+ const stem=body.stem||body.question_mmd,solution=body.solution||body.solution_mmd||body['덧칸']?.solution;
+ if(!stem){q.textContent='문제 본문 확인이 필요합니다.';ok=false;}else if(!rawText(q,String(stem).replace('⟦BOX자리⟧',body.box?'⟦BOX⟧'+body.box+'⟦/BOX⟧':'조건 상자 확인 필요')))ok=false;
+ if(body.box&&!String(stem).includes('⟦BOX자리⟧')){const box=document.createElement('div');box.className='rp-condition';box.style.cssText='border:1px solid #999;padding:12px;margin:12px 0';q.append(box);if(!rawText(box,body.box))ok=false;}
+ const extra=body['덧칸']||{};
+ for(const value of [extra['공통'],body.bogi,extra.bogi,body.original?.bogi,body.table,extra.table])if(value&&!rawText(q,value))ok=false;
+ if(Array.isArray(body.choices)&&body.choices.length){const choices=document.createElement('div');choices.className='rp-choices';q.append(choices);body.choices.forEach((v,i)=>{const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin:8px 0';const label=document.createElement('span');label.textContent=['①','②','③','④','⑤'][i]||String(i+1);row.append(label);choices.append(row);if(!rawText(row,v,true))ok=false;});}
+ const plainSolution=String(solution||'').replace(/\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$|\$[^$]*\$/g,'');
+ if(body.question_mmd&&/∫|\w\/\w/.test(plainSolution)){sol.textContent='원문 해설의 수식 형식 확인이 필요합니다. 최근 등재 문항의 해설은 오른쪽에서 확인할 수 있습니다.';ok=false;}
+ else if(!solution){sol.textContent='해설 자료 확인이 필요합니다.';ok=false;}else if(!rawText(sol,solution))ok=false;
+ if(!window.DSJudgeAnswer.render(node.querySelector('[data-answer]'),String(body.answer??''))?.ok)ok=false;
+ if(Array.isArray(body.figure_files)&&body.figure_files.length){const warning=document.createElement('p');warning.textContent='원문 그림 '+body.figure_files.length+'개의 연결 확인이 필요합니다.';sol.append(warning);ok=false;}
+ return ok;
+}
+async function fill(node,body){
+ if(!body?.question_html)return rawBody(node,body);
+ let ok=true;for(const key of ['question','solution']){const box=node.querySelector('[data-'+key+']');try{if(!body?.[key+'_html']?.trim())throw Error();box.replaceChildren(window.DSFigureBodyV1.clean(body[key+'_html'],key));}catch{ok=false;box.textContent='본문을 표시하지 못했습니다. 판정 전에 확인이 필요합니다.';}}
+ try{const failures=window.WebMathRendererV23.failures().length;if(!window.DSJudgeAnswer.render(node.querySelector('[data-answer]'),body?.answer)?.ok)ok=false;window.WebMathRendererV23.typeset(node);window.DSNeqPresentationV1?.mark?.(node);if(window.WebMathRendererV23.failures().length>failures||/\\[()\[\]]/.test(node.textContent))ok=false;}catch{ok=false;}
+ if([...node.querySelectorAll('math')].some(m=>!m.closest('.katex'))||node.querySelector('.math-unavailable,.katex-error'))ok=false;
+ try{await Promise.all([...node.querySelectorAll('img')].map(img=>Promise.race([img.decode(),new Promise((_,reject)=>setTimeout(()=>reject(Error('image timeout')),10000))])));}catch{ok=false;}return ok;
+}
 function saved(v){return v?`${labels[v.decision]} · ${v.reason||'사유 없음'} · ${new Date(v.created_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})}`:'저장된 4차 판정 없음';}
 async function select(row){if(busy||!row)return;const ticket=++seq;current=row;renderList();$('r4-detail').innerHTML='<p class="rp-empty">문제와 해설을 불러오고 있습니다.</p>';
- try{const x=await call('item',{version_id:row.version_id});if(ticket!==seq)return;if(x.version_id!==row.version_id||x.version_sha!==row.version_sha||x.original_sha!==row.original_sha||x.sample_set!==sample)throw Error('판본이 바뀌었습니다. 목록을 다시 확인하세요.');current=x;row.verdict=x.verdict;renderList();show(x);}catch(e){if(ticket===seq)$('r4-detail').textContent=e.message;}}
+ try{const x=await call('item',{version_id:row.version_id});if(ticket!==seq)return;if(x.version_id!==row.version_id||x.version_sha!==row.version_sha||x.original_sha!==row.original_sha||x.sample_set!==sample)throw Error('판본이 바뀌었습니다. 목록을 다시 확인하세요.');current=x;row.verdict=x.verdict;renderList();await show(x);}catch(e){if(ticket===seq)$('r4-detail').textContent=e.message;}}
 async function show(x){const k=[sample,x.version_id,x.version_sha,x.original_sha].join(':'),d=drafts.get(k)||{decision:x.verdict?.decision||'',reason:x.verdict?.reason||''};drafts.set(k,d);
- $('r4-detail').innerHTML=`<h2>${x.ordinal}. ${esc(x.title)}</h2><div class="rp-form-foot"><button id="r4-prev">이전 문항</button><button id="r4-next">다음 문항</button></div><div class="rp-papers">${paper('원문','original')}${paper('신규 연결 변형문항','revised')}</div><details class="rp-review-meta"><summary>원문·연결 출처와 판본</summary><pre id="r4-source" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details><form id="r4-form" class="rp-form"><h3>이 문항의 4차 판정</h3><fieldset disabled><legend>판정</legend><div class="rp-options">${Object.entries(labels).map(([v,l])=>`<label><input type="radio" name="decision" value="${v}" ${d.decision===v?'checked':''} required>${l}</label>`).join('')}</div><label class="rp-reason-label" for="r4-reason">수정 내용</label><textarea id="r4-reason" maxlength="4000" rows="4">${esc(d.reason)}</textarea><div class="rp-form-foot"><button class="rp-submit" type="submit">판정 저장 후 재조회</button></div></fieldset><p id="r4-message" role="status"></p></form><section class="rp-saved"><h3>저장된 4차 기록</h3><p id="r4-saved"></p></section>`;
+ $('r4-detail').innerHTML=`<h2>${x.ordinal}. ${esc(x.title)}</h2><div class="rp-form-foot"><button id="r4-prev">이전 문항</button><button id="r4-next">다음 문항</button></div><div class="rp-papers">${paper('원문','original')}${paper('최근 등재 변형문항','revised')}</div><details class="rp-review-meta"><summary>원문·연결 출처와 판본</summary><pre id="r4-source" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details><form id="r4-form" class="rp-form"><h3>이 문항의 4차 판정</h3><fieldset disabled><legend>판정</legend><div class="rp-options">${Object.entries(labels).map(([v,l])=>`<label><input type="radio" name="decision" value="${v}" ${d.decision===v?'checked':''} required>${l}</label>`).join('')}</div><label class="rp-reason-label" for="r4-reason">수정 내용</label><textarea id="r4-reason" maxlength="4000" rows="4">${esc(d.reason)}</textarea><div class="rp-form-foot"><button class="rp-submit" type="submit">판정 저장 후 재조회</button></div></fieldset><p id="r4-message" role="status"></p></form><section class="rp-saved"><h3>저장된 4차 기록</h3><p id="r4-saved"></p></section>`;
  $('r4-source').textContent=JSON.stringify({source:x.source_ref,connection:x.link_evidence,version_id:x.version_id,version_sha:x.version_sha,original_sha:x.original_sha,manifest_sha:x.manifest_sha},null,2);$('r4-saved').textContent=saved(x.verdict);
  const form=$('r4-form'),originalNode=document.querySelector('[data-paper=original]'),revisedNode=document.querySelector('[data-paper=revised]');
  const ready=(await Promise.all([fill(originalNode,x.original),fill(revisedNode,x.revised)])).every(Boolean);if(current!==x||!form.isConnected)return;
- form.querySelector('fieldset').disabled=!ready;if(!ready)$('r4-message').textContent='문제·해설·정답 표시를 확인해야 저장할 수 있습니다.';
+ canPass=ready&&x.approval_ready!==false;form.querySelector('fieldset').disabled=false;form.querySelector('[value=usable]').disabled=!canPass;if(!canPass&&d.decision==='usable'){d.decision='';form.querySelector('[value=usable]').checked=false;}const warnings=x.review_warnings||[];$('r4-message').textContent=canPass?'':(warnings.length?warnings.join(' '):'문제·해설·정답 표시 확인이 필요합니다.')+' 수정 내용을 기록할 수 있으며, 통과는 자료 확인 후 가능합니다.';
  const move=delta=>{const i=rows.findIndex(r=>r.version_id===x.version_id);select(rows[i+delta]);};$('r4-prev').onclick=()=>move(-1);$('r4-next').onclick=()=>move(1);
  const capture=()=>{drafts.set(k,d);d.decision=form.querySelector('[name=decision]:checked')?.value||'';d.reason=$('r4-reason').value;};form.oninput=capture;
- form.onsubmit=async e=>{e.preventDefault();if(busy||!ready)return;capture();if(!labels[d.decision]||(d.decision==='revise'&&!d.reason.trim())){$('r4-message').textContent='수정할 내용을 입력하세요.';return;}
+ form.onsubmit=async e=>{e.preventDefault();if(busy)return;capture();if(d.decision==='usable'&&!canPass)return;if(!labels[d.decision]||(d.decision==='revise'&&!d.reason.trim())){$('r4-message').textContent='수정할 내용을 입력하세요.';return;}
  const reason=d.decision==='usable'?'':d.reason.trim(),fingerprint=JSON.stringify([d.decision,reason]);if(d.fingerprint!==fingerprint){d.client_id=crypto.randomUUID();d.fingerprint=fingerprint;}
  lock(true);$('r4-message').textContent='저장 후 서버 기록을 다시 확인하고 있습니다.';
  try{const out=await call('verdict',{sample_set:sample,version_id:x.version_id,version_sha:x.version_sha,original_sha:x.original_sha,decision:d.decision,reason,client_id:d.client_id});if(out.saved!==true)throw Error('저장 응답을 확인하지 못했습니다.');
  const read=await call('item',{version_id:x.version_id});if(read.version_sha!==x.version_sha||read.original_sha!==x.original_sha||read.verdict?.decision!==d.decision||read.verdict?.reason!==reason)throw Error('저장 후 재조회가 일치하지 않습니다. 새로 확인하세요.');x.verdict=read.verdict;rows.find(r=>r.version_id===x.version_id).verdict=read.verdict;drafts.delete(k);$('r4-saved').textContent=saved(read.verdict);$('r4-message').textContent='서버 저장·재조회 일치 확인';renderList();
  }catch(e){$('r4-message').textContent=e.message;}finally{lock(false);}};
 }
-async function load(){if(busy)return;++seq;current=null;lock(true);$('r4-status').textContent='신규 연결 표본 확인 중';try{const data=await call('list');if(!Array.isArray(data.items)||data.total!==data.items.length||data.total>100||new Set(data.items.map(r=>r.version_id)).size!==data.total)throw Error('목록 중복 또는 개수를 확인하지 못했습니다.');rows=data.items;sample=data.sample_set;renderList();$('r4-detail').innerHTML=rows.length?'<p class="rp-empty">목록에서 문항을 선택하세요.</p>':'<p class="rp-empty">확정된 신규 연결 표본을 기다리고 있습니다. 기존 문항으로 채우지 않습니다.</p>';$('r4-status').textContent=rows.length<100?`실제 신규 연결 표본 ${rows.length}문항 · 100문항 미충족`:'신규 연결 표본 100문항';}catch(e){$('r4-status').textContent=e.message;}finally{lock(false);}}
+async function load(){if(busy)return;++seq;current=null;lock(true);$('r4-status').textContent='최근 등재 문항 확인 중';try{const data=await call('list');if(!Array.isArray(data.items)||data.total!==data.items.length||new Set(data.items.map(r=>r.version_id)).size!==data.total)throw Error('목록 중복 또는 개수를 확인하지 못했습니다.');rows=data.items;sample=data.sample_set;renderList();$('r4-detail').innerHTML=rows.length?'<p class="rp-empty">목록에서 문항을 선택하세요.</p>':'<p class="rp-empty">확정된 신규 연결 표본을 기다리고 있습니다. 기존 문항으로 채우지 않습니다.</p>';$('r4-status').textContent=`최근 등재 ${rows.length}문항 · 관리자 검수용`;}catch(e){$('r4-status').textContent=e.message;}finally{lock(false);}}
 $('r4-filter').onchange=renderList;$('r4-search').oninput=renderList;$('r4-refresh').onclick=load;load();
 })();
