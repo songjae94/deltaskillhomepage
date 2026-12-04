@@ -12,6 +12,32 @@ function renderList(){syncNavigation();const shown=filtered();$('r4-count').text
  $('r4-list').innerHTML=shown.map(r=>`<li><button type="button" data-id="${esc(r.version_id)}" ${current?.version_id===r.version_id?'aria-current="true"':''}><strong>${r.ordinal}. ${esc(r.title||'변형문항')}</strong><span class="rp-badge">${labels[r.verdict?.decision]||'미판정'}</span></button></li>`).join('')||'<li class="rp-empty">검색 결과가 없습니다. 검색어나 검토 목록을 바꿔 주세요.</li>';
  for(const b of $('r4-list').querySelectorAll('button'))b.onclick=()=>select(rows.find(r=>r.version_id===b.dataset.id));}
 function paper(label,key){return `<section class="rp-paper ${key==='revised'?'is-revised':''}" data-paper="${key}"><header class="rp-paper-header"><h2>${label}</h2></header><div class="rp-paper-body"><h3>문제</h3><div class="rp-question" data-question></div><p class="rp-answer">정답 <b data-answer></b></p><h3>해설</h3><div class="rp-solution" data-solution></div></div></section>`;}
+// Measure fully typeset choices at their natural size. Never shrink math to force a row.
+let choiceObserver;
+function layoutChoices(){
+ for(const grid of document.querySelectorAll('.rp-choices')){
+  const items=[...grid.children],available=grid.clientWidth,gap=16;
+  if(!available||items.length!==5)continue;
+  grid.style.gridTemplateColumns='repeat(5,max-content)';
+  const widths=items.map(n=>Math.ceil(n.getBoundingClientRect().width));
+  let columns=1,sizes=[Math.max(...widths)];
+  for(const count of [5,3]){
+   const candidate=Array.from({length:count},(_,i)=>Math.max(...widths.filter((_,j)=>j%count===i)));
+   if(candidate.reduce((a,b)=>a+b,0)+gap*(count-1)<=available){columns=count;sizes=candidate;break;}
+  }
+  const spare=Math.max(0,available-sizes.reduce((a,b)=>a+b,0)-gap*(columns-1));
+  grid.style.gridTemplateColumns=columns===1?'minmax(0,1fr)':sizes.map(w=>`${w+spare/columns}px`).join(' ');
+  grid.dataset.columns=String(columns);
+ }
+}
+function watchChoices(){
+ choiceObserver?.disconnect();
+ let width=-1,queued=false;
+ choiceObserver=new ResizeObserver(entries=>{const next=entries[0]?.contentRect.width;if(next===width)return;width=next;if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;layoutChoices();});}});
+ const detail=$('r4-detail');choiceObserver.observe(detail);layoutChoices();
+ document.fonts?.ready.then(layoutChoices);
+}
+document.fonts?.addEventListener('loadingdone',layoutChoices);
 function rawText(parent,value,choice=false){
  if(value===null||value===undefined||value==='')return true;
  if(Array.isArray(value))return value.map(v=>rawText(parent,v,choice)).every(Boolean);
@@ -39,7 +65,7 @@ function rawBody(node,body){
  if(body.box&&!String(stem).includes('⟦BOX자리⟧')){const box=document.createElement('div');box.className='rp-condition';box.style.cssText='border:1px solid #999;padding:12px;margin:12px 0';q.append(box);if(!rawText(box,body.box))ok=false;}
  const extra=body['덧칸']||{};
  for(const value of [extra['공통'],...(String(stem).includes('⟦BOGI⟧')?[]:[body.bogi,extra.bogi,body.original?.bogi]),body.table,extra.table])if(value&&!rawText(q,value))ok=false;
- if(Array.isArray(body.choices)&&body.choices.length){const choices=document.createElement('div');choices.className='rp-choices';q.append(choices);body.choices.forEach((v,i)=>{const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin:8px 0';const label=document.createElement('span');label.textContent=['①','②','③','④','⑤'][i]||String(i+1);row.append(label);choices.append(row);if(!rawText(row,v,true))ok=false;});}
+ if(Array.isArray(body.choices)&&body.choices.length){const choices=document.createElement('div');choices.className='rp-choices';q.append(choices);body.choices.forEach((v,i)=>{const row=document.createElement('div');row.className='r4-choice';const label=document.createElement('span');label.textContent=['①','②','③','④','⑤'][i]||String(i+1);row.append(label);choices.append(row);if(!rawText(row,v,true))ok=false;});}
  const plainSolution=String(solution||'').replace(/\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$|\$[^$]*\$/g,'');
  if(body.question_mmd&&/∫|\w\/\w/.test(plainSolution)){sol.textContent='원문 해설의 수식 형식 확인이 필요합니다. 최근 등재 문항의 해설은 오른쪽에서 확인할 수 있습니다.';ok=false;}
  else if(!solution){sol.textContent='해설 자료 확인이 필요합니다.';ok=false;}else if(!rawText(sol,solution))ok=false;
@@ -62,7 +88,7 @@ async function show(x){const k=[sample,x.version_id,x.version_sha,x.original_sha
  $('r4-source').textContent=JSON.stringify({source:x.source_ref,connection:x.link_evidence,version_id:x.version_id,version_sha:x.version_sha,original_sha:x.original_sha,manifest_sha:x.manifest_sha},null,2);$('r4-saved').textContent=saved(x.verdict);
  const form=$('r4-form'),originalNode=document.querySelector('[data-paper=original]'),revisedNode=document.querySelector('[data-paper=revised]');
  const ready=(await Promise.all([fill(originalNode,x.original),fill(revisedNode,x.revised)])).every(Boolean);if(current!==x||!form.isConnected)return;
- canPass=ready&&x.approval_ready!==false;form.querySelector('fieldset').disabled=false;form.querySelector('[value=usable]').disabled=!canPass;if(!canPass&&d.decision==='usable'){d.decision='';form.querySelector('[value=usable]').checked=false;}const warnings=x.review_warnings||[];$('r4-message').textContent=canPass?'':(warnings.length?warnings.join(' '):'문제·해설·정답 표시 확인이 필요합니다.')+' 수정 내용을 기록할 수 있으며, 통과는 자료 확인 후 가능합니다.';
+ watchChoices();canPass=ready&&x.approval_ready!==false;form.querySelector('fieldset').disabled=false;form.querySelector('[value=usable]').disabled=!canPass;if(!canPass&&d.decision==='usable'){d.decision='';form.querySelector('[value=usable]').checked=false;}const warnings=x.review_warnings||[];$('r4-message').textContent=canPass?'':(warnings.length?warnings.join(' '):'문제·해설·정답 표시 확인이 필요합니다.')+' 수정 내용을 기록할 수 있으며, 통과는 자료 확인 후 가능합니다.';
  const group=filtered(),position=group.findIndex(r=>r.version_id===x.version_id);$('r4-prev').disabled=position<=0;$('r4-next').disabled=position<0||position>=group.length-1;const move=delta=>{const visible=filtered(),i=visible.findIndex(r=>r.version_id===x.version_id);if(i>=0)select(visible[i+delta]);};
  $('r4-readiness').textContent=canPass?'원문과 등재 문항을 비교한 뒤 아래에서 판정을 저장하세요.':$('r4-message').textContent;$('r4-readiness').classList.toggle('needs-review',!canPass);$('r4-prev').onclick=()=>move(-1);$('r4-next').onclick=()=>move(1);
  const capture=()=>{drafts.set(k,d);d.decision=form.querySelector('[name=decision]:checked')?.value||'';d.reason=$('r4-reason').value;};form.oninput=capture;

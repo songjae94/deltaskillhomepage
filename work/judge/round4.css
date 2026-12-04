@@ -26,3 +26,9 @@
 @media(max-width:800px){.r4-toolbar{gap:12px}.r4-toolbar label:first-child{flex:0 0 120px}.r4-toolbar label:last-child{min-width:170px}.rp-rounds{gap:4px}.rp-rounds a{padding:8px 12px}.rp-item-head{flex-direction:column;gap:8px}.rp-list{grid-template-columns:1fr}.rp-sidebar{max-height:260px}.rp-heading p{line-height:1.8}.r4-navigation button{flex:1}.rp-options label{flex:1}.rp-paper-body{padding:20px 16px}}
 
 .rp-sidebar{display:flex;flex-direction:column;overflow:hidden}.rp-sidebar .rp-list{overflow:auto;min-height:0;overscroll-behavior:contain}.rp-list-head,#r4-count{flex:none}.rp-paper .rp-solution{content-visibility:visible}
+
+/* 객관식 선지: 실측 너비에 따라 5 / 3+2 / 1+1+1+1+1 순서로 배치. */
+.rp-choices{display:grid;grid-template-columns:minmax(0,1fr);column-gap:16px;row-gap:14px;margin:18px 0;padding:4px 0;align-items:start}
+.rp-choices>.r4-choice{display:flex;gap:8px;align-items:baseline;min-width:0;margin:0;line-height:1.9}
+.r4-choice>span:first-child{flex:none}.r4-choice>div{min-width:0}
+.rp-choices[data-columns="1"]>.r4-choice{overflow-wrap:anywhere}
