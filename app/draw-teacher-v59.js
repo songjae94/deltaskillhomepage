@@ -520,9 +520,22 @@
     if (menuIssue && menuIssue !== note.kind) return subject + `<p class="dq59-lead" role="status">${safe(TEXT[menuIssue])} ${ALERTS[menuIssue] || ''}</p>`;
     return subject;
   }
+  function memberOutputCapacity() {
+    const filters=scopedLevels();if(filters.stage||filters.difficulty)return 0;
+    const scope=window.DSPrintScope,s=scope?.snapshot?.();
+    if(!publicPrint()||!host()?.signedIn()||scope?.fixedSelection?.()||scope?.capacity?.()!==0||s?.mode!=='book'||s.subject!==sel.subject||s.formats?.length!==1||s.formats[0]!=='choice')return 0;
+    const b=window.DSPrintScopeData?.books?.find(b=>b.id===s.book&&b.subject===s.subject);
+    if(!b?.extraction_ready||!Number.isSafeInteger(b.available_count)||b.available_count<=0)return 0;
+    if(s.typeMode==='specific')return 0;
+    let cap=b.available_count;
+    if(s.units?.length){const ids=new Set(s.units),units=(b.units||[]).filter(u=>ids.has(u.id));if(units.length!==ids.size||units.some(u=>!u.extraction_ready||!Number.isSafeInteger(u.available_count)))return 0;cap=Math.min(cap,units.reduce((n,u)=>n+u.available_count,0));}
+    return Math.min(20,cap);
+  }
   function countChoices() {
     if(publicPrint()&&window.DSPrintScope?.fixedSelection?.())return [20];
     // Member point/reprint inventory is quoted separately from public preview supply.
+    const memberCap=memberOutputCapacity();
+    if(memberCap)return [...new Set([1,...COUNTS.filter(n=>n<=memberCap),memberCap])].sort((a,b)=>a-b);
     if(publicPrint()&&host()?.signedIn())return [...new Set([...COUNTS,count])].filter(n=>Number.isInteger(n)&&n>=1&&n<=20).sort((a,b)=>a-b);
     const publicCap=publicPrint()?window.DSPrintScope?.capacity():undefined;
     if(publicPrint()&&publicCap==null)return [...new Set([...COUNTS,count])].filter(n=>Number.isInteger(n)&&n>=1&&n<=20).sort((a,b)=>a-b);
@@ -645,7 +658,8 @@
     const choice = scope?.request();
     const basic = guestSettings() && !publicPrint() || choice?.mode === 'basic';
     const awaitingSupply = !publicPrint() && !guestSettings() && scope?.awaitingSupply(sel.subject);
-    const canQuote = publicPrint() ? scope?.status(host()).ready : guestSettings() ? Boolean(guest() && current()?.ready && guestCap(current())>0) : awaitingSupply ? false : basic ? Boolean(current()?.ready) : choice &&
+    const memberOnly=memberOutputCapacity()>0;
+    const canQuote = publicPrint() ? memberOnly||scope?.status(host()).ready : guestSettings() ? Boolean(guest() && current()?.ready && guestCap(current())>0) : awaitingSupply ? false : basic ? Boolean(current()?.ready) : choice &&
       (scope.capacity() !== 0) && (choice.mode !== 'book' || choice.book_id) && (choice.type_mode !== 'specific' || choice.type_ids.length);
     const retry = approvedTrial && trialMatches(approvedTrial);
     const row = current();
@@ -654,8 +668,8 @@
       ? safe(row.unit)+' 기본 '+previewCount+'문항 체험' : '로그인하고 더 구성';
     const trial = guest() && row && !awaitingSupply ? `<button type="button" class="tb36-quiet" data-dq-guest-preview ${pending || (retry && Date.now() < approvedTrial.retryAt) ? 'disabled' : ''}>${trialLabel}</button>` : '';
     const waiting = retry && Date.now() < approvedTrial.retryAt;
-    const button = `<button type="submit" class="tb36-primary" ${canQuote && !pending && !waiting ? '' : 'disabled'}>${pending?'문항 준비 중':publicPrint()?'문항 만들기':retry?'남은 문항 이어 열기':guestSettings()?'문항 만들기':'출력 / PDF 저장'} <span>→</span></button>${publicPrint()&&host()?.signedIn()?`<button type="button" class="tb36-quiet" data-dq-member-output ${pending?'disabled':''}>받은 문항·포인트로 바로 출력</button>`:''}`;
-    const scopeStatus=publicPrint()?scope?.status(host()):null;
+    const button = `<button type="submit" class="tb36-primary" ${canQuote && !pending && !waiting ? '' : 'disabled'}>${pending?'문항 준비 중':publicPrint()?(memberOnly?'받은 문항·포인트 확인':'문항 만들기'):retry?'남은 문항 이어 열기':guestSettings()?'문항 만들기':'출력 / PDF 저장'} <span>→</span></button>${publicPrint()&&host()?.signedIn()&&!memberOnly?`<button type="button" class="tb36-quiet" data-dq-member-output ${pending?'disabled':''}>받은 문항·포인트로 바로 출력</button>`:''}`;
+    const scopeStatus=publicPrint()?(memberOnly?{reason:'이 교재는 공개 미리보기 대신 받은 문항·포인트 경로로 이용합니다. 현재 계정의 문항 수와 이용 조건을 확인해 주세요.'}:scope?.status(host())):null;
     const scopeMessage=scopeStatus?.reason?`<p role="status" class="dq59-note">${safe(scopeStatus.reason)}</p>`:'';
     return `<div class="tb36-setup dq59-setup${guest() ? ' dq61-guest' : ''}"><form id="dq59-form" class="tb36-conditions"><div class="tb36-section-title"><b>01</b><h2>프린트 구성</h2></div>${basic ? meter() : ''}${fields}${scopeHtml}${scopeMessage}${awaitingSupply ? '' : quantityField+studentOutputSettings()}${paperControls()}${guestSettings()?'':trial}${button}${noteHTML()}</form>${idle()}</div>`;
   }
@@ -1510,6 +1524,7 @@
       const chosen = offers.querySelector('input:checked:enabled')?.value;
       submit.disabled = !chosen;
       title.textContent = chosen ? ask[chosen] : (P.detail || R.detail || '출력할 수 있는 문항이 없어요.');
+      dialog.querySelector('.student-print-selection').textContent=[criteria.subject,...chosenPrintUnits(),(chosen?quantities[chosen]:criteria.count)+'문항'].join(' · ');
       if (P.remaining !== null) {
         balance.hidden = false;
         balance.textContent = '남은 포인트 '+P.remaining.toLocaleString()+'P' + (chosen ? ' → 출력 뒤 '+(P.remaining-(chosen==='point'?P.need:0)).toLocaleString()+'P' : '');
@@ -1727,7 +1742,7 @@
     const entry = { columnRule, pageNote:{...pageNote}, documentDesign: window.DSDocumentDesign?.selected().id || 'DS-FOCUS-V2', title: (title || (studentSurface()?'모의시험지':'수업 프린트')).slice(0, 60), layout, key: drawn.key, labels: drawn.labels, ids: drawn.items.map(q => q.id), page: drawn.page, count: drawn.count, day };
     say(putSaved([entry, ...savedList().filter(x => x.key !== entry.key || x.ids.join() !== entry.ids.join())]) ? 'saved' : 'savefail'); rerender('[data-dq-save]');
   }
-  document.addEventListener('submit', e => { if (e.target.id === 'dq59-form' && here()) { e.preventDefault(); if (sharedPrint()) {if(publicPrint())publicWorkbookDraw();else openOutput();} } });
+  document.addEventListener('submit', e => { if (e.target.id === 'dq59-form' && here()) { e.preventDefault(); if (sharedPrint()) {if(publicPrint()&&!memberOutputCapacity())publicWorkbookDraw();else openOutput();} } });
   document.addEventListener('click', e => {
     if (e.target.closest?.('[data-dq-open-settings]')) {
       const form = document.getElementById('dq59-form');
