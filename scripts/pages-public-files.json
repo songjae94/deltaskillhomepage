@@ -1,7 +1,13 @@
 {
   "schema": 1,
-  "scope": "Public entry index.html and literal local dependencies reachable from it; administrative/review/internal paths excluded. Not full dynamic application parity.",
+  "scope": "Public entry index.html and literal local dependencies reachable from it; administrative/review/internal paths excluded. Not full dynamic application parity. Includes explicitly approved root 404.html for Cloudflare unmatched-path responses.",
   "files": [
+    {
+      "path": "404.html",
+      "from": "index.html",
+      "reference": "Cloudflare root 404 fallback (platform entry, not a link from index.html)",
+      "approval": "본부87 D9 제외 경로 404 고침 1205"
+    },
     {
       "path": "alternate-palette.css",
       "from": "guide/index.html",
