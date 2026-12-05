@@ -32,3 +32,23 @@
 .rp-choices>.r4-choice{display:flex;gap:8px;align-items:baseline;min-width:0;margin:0;line-height:1.9}
 .r4-choice>span:first-child{flex:none}.r4-choice>div{min-width:0}
 .rp-choices[data-columns="1"]>.r4-choice{overflow-wrap:anywhere}
+
+/* 2026-12-05: administrator-only canonical body spacing and measured choices. */
+.rp-paper .dq59-body{font-size:inherit;line-height:1.8}
+.rp-paper .dq59-body>div{margin:0 0 .35em}
+.rp-paper .dq59-body .cond-box{padding:10px 12px;margin:10px 0;border-radius:0}
+.rp-paper .cond-box>div{margin:0 0 .3em}
+.rp-paper .cond-box>div:last-child{margin-bottom:0}
+.rp-paper .dq59-choices{list-style:none;padding:0;margin:14px 0;display:grid;column-gap:16px;row-gap:14px;align-items:start}
+.rp-paper .dq59-choices li{display:flex;gap:8px;min-width:0;line-height:1.9}
+.rp-paper .dq59-choices li:before{content:attr(data-mark);flex:none}
+.rp-paper .dq59-choices li>div{min-width:0;margin:0}
+
+/* At narrow widths, allow line breaks only at existing top-level math operators.
+   Fractions, roots, scripts and the canonical TeX/MathML remain intact. */
+@media(max-width:800px){
+ .rp-paper .katex,.rp-paper .katex-html{white-space:normal}
+ .rp-paper .katex-html>.base{display:inline;white-space:normal}
+ .rp-paper .katex-display>.katex{text-align:left;white-space:normal}
+ .rp-paper .katex-display{white-space:normal}
+}

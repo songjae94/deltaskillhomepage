@@ -14,8 +14,19 @@ function renderList(){syncNavigation();const shown=filtered();$('r4-count').text
 function paper(label,key){return `<section class="rp-paper ${key==='revised'?'is-revised':''}" data-paper="${key}"><header class="rp-paper-header"><h2>${esc(label)}</h2></header><div class="rp-paper-body"><h3>문제</h3><div class="rp-question" data-question></div><p class="rp-answer">정답 <b data-answer></b></p><h3>해설</h3><div class="rp-solution" data-solution></div></div></section>`;}
 // Measure fully typeset choices at their natural size. Never shrink math to force a row.
 let choiceObserver;
+function wrapLongMath(){
+ for(const math of document.querySelectorAll('.rp-paper .katex')){
+  const html=math.querySelector(':scope > .katex-html');if(!html)continue;
+  for(const base of html.querySelectorAll(':scope > .base')){
+   for(const op of [...base.children])if((op.classList.contains('mrel')||op.classList.contains('mbin'))&&!op.previousElementSibling?.classList.contains('r4-math-break')){
+    const br=document.createElement('wbr');br.className='r4-math-break';op.before(br);
+   }
+  }
+ }
+}
 function layoutChoices(){
- for(const grid of document.querySelectorAll('.rp-choices')){
+ wrapLongMath();
+ for(const grid of document.querySelectorAll('.rp-choices,.dq59-choices')){
   const items=[...grid.children],available=grid.clientWidth,gap=16;
   if(!available||items.length!==5)continue;
   grid.style.gridTemplateColumns='repeat(5,max-content)';
@@ -76,7 +87,7 @@ function rawBody(node,body){
 async function fill(node,body){
  if(!body?.question_html)return rawBody(node,body);
  let ok=true;for(const key of ['question','solution']){const box=node.querySelector('[data-'+key+']');try{if(!body?.[key+'_html']?.trim())throw Error();box.replaceChildren(window.DSFigureBodyV1.clean(body[key+'_html'],key));}catch{ok=false;box.textContent='본문을 표시하지 못했습니다. 판정 전에 확인이 필요합니다.';}}
- try{const failures=window.WebMathRendererV23.failures().length;if(!window.DSJudgeAnswer.render(node.querySelector('[data-answer]'),body?.answer)?.ok)ok=false;window.WebMathRendererV23.typeset(node);window.DSNeqPresentationV1?.mark?.(node);if(window.WebMathRendererV23.failures().length>failures||/\\[()\[\]]/.test(node.textContent))ok=false;}catch{ok=false;}
+ try{const failures=window.WebMathRendererV23.failures().length;if(!window.DSJudgeAnswer.render(node.querySelector('[data-answer]'),body?.answer)?.ok)ok=false;window.WebMathRendererV23.typeset(node);window.DSNeqPresentationV1?.mark?.(node);const visible=node.cloneNode(true);visible.querySelectorAll('annotation,.katex-mathml').forEach(n=>n.remove());if(window.WebMathRendererV23.failures().length>failures||/\\[()\[\]]/.test(visible.textContent))ok=false;}catch{ok=false;}
  if([...node.querySelectorAll('math')].some(m=>!m.closest('.katex'))||node.querySelector('.math-unavailable,.katex-error'))ok=false;
  try{await Promise.all([...node.querySelectorAll('img')].map(img=>Promise.race([img.decode(),new Promise((_,reject)=>setTimeout(()=>reject(Error('image timeout')),10000))])));}catch{ok=false;}return ok;
 }
@@ -100,11 +111,11 @@ async function show(x){const k=[sample,x.version_id,x.version_sha,x.original_sha
  let savedOK=false;const before=filtered(),beforeIndex=before.findIndex(r=>r.version_id===x.version_id);
  lock(true);$('r4-message').textContent='저장 후 서버 기록을 다시 확인하고 있습니다.';
  try{const out=await call('verdict',{sample_set:sample,version_id:x.version_id,version_sha:x.version_sha,original_sha:x.original_sha,decision:d.decision,reason,client_id:d.client_id});if(out.saved!==true)throw Error('저장 응답을 확인하지 못했습니다.');
- const read=await call('item',{version_id:x.version_id});if(read.version_sha!==x.version_sha||read.original_sha!==x.original_sha||read.verdict?.decision!==d.decision||read.verdict?.reason!==reason)throw Error('저장 후 재조회가 일치하지 않습니다. 새로 확인하세요.');x.verdict=read.verdict;rows.find(r=>r.version_id===x.version_id).verdict=read.verdict;drafts.delete(k);$('r4-saved').textContent=saved(read.verdict);$('r4-message').textContent='서버 저장·재조회 일치 확인';savedOK=true;renderList();
+ const read=await call('item',{version_id:x.version_id});if(read.sample_set!==x.sample_set||read.version_id!==x.version_id||read.version_sha!==x.version_sha||read.original_sha!==x.original_sha||read.verdict?.decision!==d.decision||read.verdict?.reason!==reason)throw Error('저장 후 재조회가 일치하지 않습니다. 새로 확인하세요.');x.verdict=read.verdict;rows.find(r=>r.version_id===x.version_id).verdict=read.verdict;drafts.delete(k);$('r4-saved').textContent=saved(read.verdict);$('r4-message').textContent='서버 저장·재조회 일치 확인';savedOK=true;renderList();
  }catch(e){$('r4-message').textContent=e.message;}finally{lock(false);}
  if(savedOK){$('r4-status').textContent=`${x.ordinal}번 ${labels[d.decision]} 저장 완료 · 판정 완료 목록에서 확인할 수 있습니다.`;if($('r4-filter').value==='pending'){const remaining=filtered();if(remaining.length){await select(remaining[Math.min(beforeIndex,remaining.length-1)]);$('r4-detail').scrollIntoView({block:'start'});}else{current=null;canPass=false;$('r4-detail').innerHTML='<p class="rp-empty">현재 검색 조건의 미판정 문항이 없습니다. 판정 완료 목록에서 저장한 내용을 확인할 수 있습니다.</p>';renderList();}}}
  };
 }
-async function load(){if(busy)return;++seq;current=null;lock(true);$('r4-status').textContent='최근 등재 문항 확인 중';try{const data=await call('list',{sample_set:new URLSearchParams(location.search).get('sample')||undefined});if(!Array.isArray(data.items)||data.total!==data.items.length||new Set(data.items.map(r=>r.version_id)).size!==data.total)throw Error('목록 중복 또는 개수를 확인하지 못했습니다.');rows=data.items;sample=data.sample_set;$('r4-edition').textContent=sample==='round4-corrected-20261204'?'12월 4일 수정판 · 전체 92문항 공통 기준 대조, 수열 1~9번 문제·해설 수정. 새 판정은 수정 전 기록과 별도로 저장됩니다.':'수정 전 문항과 판정 기록입니다. 최신 문항은 수정판 재검수에서 확인하세요.';renderList();$('r4-detail').innerHTML=rows.length?'<p class="rp-empty">목록에서 문항을 선택하세요.</p>':'<p class="rp-empty">확정된 신규 연결 표본을 기다리고 있습니다. 기존 문항으로 채우지 않습니다.</p>';$('r4-status').textContent=`최근 등재 ${rows.length}문항 · 관리자 검수용`;}catch(e){$('r4-status').textContent=e.message;}finally{lock(false);}}
+async function load(){if(busy)return;++seq;current=null;lock(true);$('r4-status').textContent='최근 등재 문항 확인 중';try{const data=await call('list',{sample_set:new URLSearchParams(location.search).get('sample')||undefined});if(!Array.isArray(data.items)||data.total!==data.items.length||new Set(data.items.map(r=>r.version_id)).size!==data.total)throw Error('목록 중복 또는 개수를 확인하지 못했습니다.');rows=data.items;sample=data.sample_set;$('r4-edition').textContent=sample==='round4-rereview-20261205-v1'?'12월 5일 전수 수정판 · 원천 92문항 중 삭제 요청 1건 제외·보류 1건 유지. 새 판정은 이전 기록과 별도로 저장됩니다.':sample==='round4-corrected-20261204'?'12월 4일 수정판 · 전체 92문항 공통 기준 대조, 수열 1~9번 문제·해설 수정. 새 판정은 수정 전 기록과 별도로 저장됩니다.':'수정 전 문항과 판정 기록입니다. 최신 문항은 수정판 재검수에서 확인하세요.';renderList();$('r4-detail').innerHTML=rows.length?'<p class="rp-empty">목록에서 문항을 선택하세요.</p>':'<p class="rp-empty">확정된 신규 연결 표본을 기다리고 있습니다. 기존 문항으로 채우지 않습니다.</p>';$('r4-status').textContent=`최근 등재 ${rows.length}문항 · 관리자 검수용`;}catch(e){$('r4-status').textContent=e.message;}finally{lock(false);}}
 $('r4-filter').onchange=renderList;$('r4-search').oninput=renderList;$('r4-refresh').onclick=load;load();
 })();
