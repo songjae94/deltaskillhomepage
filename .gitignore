@@ -1,0 +1,5 @@
+dist/
+dist-audit.json
+node_modules/
+__pycache__/
+.pages-build-*/

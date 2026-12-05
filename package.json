@@ -4,6 +4,7 @@
     "terser": "5.44.1"
   },
   "scripts": {
-    "check:design": "node scripts/check-design.cjs"
+    "check:design": "node scripts/check-design.cjs",
+    "build:pages": "python3 scripts/build-pages-dist.py"
   }
 }

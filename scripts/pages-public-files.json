@@ -1,0 +1,1546 @@
+{
+  "schema": 1,
+  "scope": "Public entry index.html and literal local dependencies reachable from it; administrative/review/internal paths excluded. Not full dynamic application parity.",
+  "files": [
+    {
+      "path": "alternate-palette.css",
+      "from": "guide/index.html",
+      "reference": "../alternate-palette.css"
+    },
+    {
+      "path": "analysis/analysis.css",
+      "from": "analysis/index.html",
+      "reference": "analysis.css?v=steady21"
+    },
+    {
+      "path": "analysis/analysis.js",
+      "from": "analysis/index.html",
+      "reference": "analysis.js?v=steady21"
+    },
+    {
+      "path": "analysis/index.html",
+      "from": "features/teacher.html",
+      "reference": "../analysis/index.html?step=1"
+    },
+    {
+      "path": "analysis/problem-data.js",
+      "from": "analysis/index.html",
+      "reference": "problem-data.js?v=steady21"
+    },
+    {
+      "path": "analysis/tablet.css",
+      "from": "analysis/index.html",
+      "reference": "tablet.css?v=steady21"
+    },
+    {
+      "path": "app/academy-library-v25.js",
+      "from": "app/index.html",
+      "reference": "academy-library-v25.js?v=7ac1815f45c6"
+    },
+    {
+      "path": "app/account-polish-v19.js",
+      "from": "app/index.html",
+      "reference": "account-polish-v19.js?v=ab7a829f93a8"
+    },
+    {
+      "path": "app/account-views.js",
+      "from": "app/index.html",
+      "reference": "account-views.js?v=896e5b415e6d"
+    },
+    {
+      "path": "app/assets/canonical-exam-v36/SNG-2021-M11/렌더/assets/katex-embed.css",
+      "from": "app/assets/canonical-exam-v36/SNG-2021-M11/문항/공통_1/question.html",
+      "reference": "../../렌더/assets/katex-embed.css"
+    },
+    {
+      "path": "app/assets/canonical-exam-v36/SNG-2021-M11/문항/공통_1/question.html",
+      "from": "app/runtime-home-after-core.js",
+      "reference": "assets/canonical-exam-v36/SNG-2021-M11/문항/공통_1/question.html"
+    },
+    {
+      "path": "app/assets/canonical-exam-v36/SNG-2021-M11/문항/공통_1/solution.html",
+      "from": "app/runtime-home-after-core.js",
+      "reference": "assets/canonical-exam-v36/SNG-2021-M11/문항/공통_1/solution.html"
+    },
+    {
+      "path": "app/assets/canonical-exam-v36/SNG-2024-M11/렌더/assets/katex-embed.css",
+      "from": "app/assets/canonical-exam-v36/SNG-2024-M11/문항/공통_1/question.html",
+      "reference": "../../렌더/assets/katex-embed.css"
+    },
+    {
+      "path": "app/assets/canonical-exam-v36/SNG-2024-M11/문항/공통_1/question.html",
+      "from": "app/runtime-after-core.js",
+      "reference": "assets/canonical-exam-v36/SNG-2024-M11/문항/공통_1/question.html"
+    },
+    {
+      "path": "app/assets/editorial/cool-study-v13.webp",
+      "from": "app/deltaskill-next.js",
+      "reference": "assets/editorial/cool-study-v13.webp"
+    },
+    {
+      "path": "app/assets/editorial/csat-material-v13.webp",
+      "from": "app/deltaskill-next.js",
+      "reference": "assets/editorial/csat-material-v13.webp"
+    },
+    {
+      "path": "app/assets/editorial/fresh-materials-v13.webp",
+      "from": "app/deltaskill-next.js",
+      "reference": "assets/editorial/fresh-materials-v13.webp"
+    },
+    {
+      "path": "app/assets/editorial/paper-flatlay-object-mask.svg",
+      "from": "assets/site-refinement-1126.css",
+      "reference": "/app/assets/editorial/paper-flatlay-object-mask.svg"
+    },
+    {
+      "path": "app/assets/editorial/paper-flatlay-object-shadow.svg",
+      "from": "assets/site-refinement-1126.css",
+      "reference": "/app/assets/editorial/paper-flatlay-object-shadow.svg"
+    },
+    {
+      "path": "app/assets/editorial/paper-flatlay-v15.webp",
+      "from": "assets/site-refinement-1126.css",
+      "reference": "/app/assets/editorial/paper-flatlay-v15.webp"
+    },
+    {
+      "path": "app/assets/fonts/NotoSerifKR-Medium-start.woff2",
+      "from": "app/home.html",
+      "reference": "assets/fonts/NotoSerifKR-Medium-start.woff2?v=31a8f3388678"
+    },
+    {
+      "path": "app/assets/fonts/NotoSerifKR-Medium.woff2",
+      "from": "app/runtime-after-core.js",
+      "reference": "assets/fonts/NotoSerifKR-Medium.woff2"
+    },
+    {
+      "path": "app/assets/fonts/NotoSerifKR-Regular.woff2",
+      "from": "app/runtime-after-core.js",
+      "reference": "/app/assets/fonts/NotoSerifKR-Regular.woff2"
+    },
+    {
+      "path": "app/assets/hero-v40/button-materials-delivery.webp",
+      "from": "app/styles-cascade-3.css",
+      "reference": "/app/assets/hero-v40/button-materials-delivery.webp"
+    },
+    {
+      "path": "app/assets/hero-v40/tablet-studio-delivery.webp",
+      "from": "app/runtime-home-after-core.js",
+      "reference": "assets/hero-v40/tablet-studio-delivery.webp"
+    },
+    {
+      "path": "app/assets/textures/desk-bookmaker-empty-1127-delivery.webp",
+      "from": "assets/site-refinement-1126.css",
+      "reference": "/app/assets/textures/desk-bookmaker-empty-1127-delivery.webp"
+    },
+    {
+      "path": "app/assets/textures/desk-smoked-oak-D-1126-delivery.webp",
+      "from": "assets/site-refinement-1126.css",
+      "reference": "/app/assets/textures/desk-smoked-oak-D-1126-delivery.webp"
+    },
+    {
+      "path": "app/assets/textures/dl63-ash-wood.webp",
+      "from": "app/styles-cascade-3.css",
+      "reference": "/app/assets/textures/dl63-ash-wood.webp"
+    },
+    {
+      "path": "app/assets/textures/dl63-cloth-navy.webp",
+      "from": "app/styles-cascade-3.css",
+      "reference": "/app/assets/textures/dl63-cloth-navy.webp"
+    },
+    {
+      "path": "app/assets/textures/dl63-paper-fiber.webp",
+      "from": "assets/site-refinement-1126.css",
+      "reference": "/app/assets/textures/dl63-paper-fiber.webp"
+    },
+    {
+      "path": "app/assets/textures/fx60-panel-weave.webp",
+      "from": "app/runtime-home-after-core.js",
+      "reference": "assets/textures/fx60-panel-weave.webp"
+    },
+    {
+      "path": "app/assets/textures/fx60-paper-grain.webp",
+      "from": "app/runtime-home-after-core.js",
+      "reference": "assets/textures/fx60-paper-grain.webp"
+    },
+    {
+      "path": "app/assets/textures/graphite-weave-v50.svg",
+      "from": "app/styles-cascade-4.css",
+      "reference": "/app/assets/textures/graphite-weave-v50.svg"
+    },
+    {
+      "path": "app/assets/textures/seasonal-wood-atlas-delivery.webp",
+      "from": "assets/site-refinement-1126.css",
+      "reference": "/app/assets/textures/seasonal-wood-atlas-delivery.webp"
+    },
+    {
+      "path": "app/assets/textures/teacher-key-surface-v50.svg",
+      "from": "app/styles-cascade-3.css",
+      "reference": "/app/assets/textures/teacher-key-surface-v50.svg"
+    },
+    {
+      "path": "app/assets/vendor/katex-0.18.4/fonts/00b26ac825e20950.woff2",
+      "from": "app/assets/vendor/katex-0.18.4/katex-screen.css",
+      "reference": "fonts/00b26ac825e20950.woff2"
+    },
+    {
+      "path": "app/assets/vendor/katex-0.18.4/fonts/036d4e95149b69ff.woff2",
+      "from": "app/assets/vendor/katex-0.18.4/katex-screen.css",
+      "reference": "fonts/036d4e95149b69ff.woff2"
+    },
+    {
+      "path": "app/assets/vendor/katex-0.18.4/fonts/0cdd387c9590a1a9.woff2",
+      "from": "app/assets/vendor/katex-0.18.4/katex-screen.css",
+      "reference": "fonts/0cdd387c9590a1a9.woff2"
+    },
+    {
+      "path": "app/assets/vendor/katex-0.18.4/fonts/0f60d1b897938ec9.woff2",
+      "from": "app/assets/vendor/katex-0.18.4/katex-screen.css",
+      "reference": "fonts/0f60d1b897938ec9.woff2"
+    },
+    {
+      "path": "app/assets/vendor/katex-0.18.4/fonts/51814d270d06ff02.woff2",
+      "from": "app/assets/vendor/katex-0.18.4/katex-screen.css",
+      "reference": "fonts/51814d270d06ff02.woff2"
+    },
+    {
+      "path": "app/assets/vendor/katex-0.18.4/fonts/5d53e70ad607c235.woff2",
+      "from": "app/assets/vendor/katex-0.18.4/katex-screen.css",
+      "reference": "fonts/5d53e70ad607c235.woff2"
+    },
+    {
+      "path": "app/assets/vendor/katex-0.18.4/fonts/68e8c73ef42afd3c.woff2",
+      "from": "app/assets/vendor/katex-0.18.4/katex-screen.css",
+      "reference": "fonts/68e8c73ef42afd3c.woff2"
+    },
+    {
+      "path": "app/assets/vendor/katex-0.18.4/fonts/6b47c40166b6dbe2.woff2",
+      "from": "app/assets/vendor/katex-0.18.4/katex-screen.css",
+      "reference": "fonts/6b47c40166b6dbe2.woff2"
+    },
+    {
+      "path": "app/assets/vendor/katex-0.18.4/fonts/71d517d67827787c.woff2",
+      "from": "app/assets/vendor/katex-0.18.4/katex-screen.css",
+      "reference": "fonts/71d517d67827787c.woff2"
+    },
+    {
+      "path": "app/assets/vendor/katex-0.18.4/fonts/73d591271b160496.woff2",
+      "from": "app/assets/vendor/katex-0.18.4/katex-screen.css",
+      "reference": "fonts/73d591271b160496.woff2"
+    },
+    {
+      "path": "app/assets/vendor/katex-0.18.4/fonts/74444efd593c005e.woff2",
+      "from": "app/assets/vendor/katex-0.18.4/katex-screen.css",
+      "reference": "fonts/74444efd593c005e.woff2"
+    },
+    {
+      "path": "app/assets/vendor/katex-0.18.4/fonts/7af58c5ec8f132a2.woff2",
+      "from": "app/assets/vendor/katex-0.18.4/katex-screen.css",
+      "reference": "fonts/7af58c5ec8f132a2.woff2"
+    },
+    {
+      "path": "app/assets/vendor/katex-0.18.4/fonts/97479ca6cce906ab.woff2",
+      "from": "app/assets/vendor/katex-0.18.4/katex-screen.css",
+      "reference": "fonts/97479ca6cce906ab.woff2"
+    },
+    {
+      "path": "app/assets/vendor/katex-0.18.4/fonts/99cd42a3c072d918.woff2",
+      "from": "app/assets/vendor/katex-0.18.4/katex-screen.css",
+      "reference": "fonts/99cd42a3c072d918.woff2"
+    },
+    {
+      "path": "app/assets/vendor/katex-0.18.4/fonts/a4af7d414440a1c1.woff2",
+      "from": "app/assets/vendor/katex-0.18.4/katex-screen.css",
+      "reference": "fonts/a4af7d414440a1c1.woff2"
+    },
+    {
+      "path": "app/assets/vendor/katex-0.18.4/fonts/c2342cd8b869e017.woff2",
+      "from": "app/assets/vendor/katex-0.18.4/katex-screen.css",
+      "reference": "fonts/c2342cd8b869e017.woff2"
+    },
+    {
+      "path": "app/assets/vendor/katex-0.18.4/fonts/d04c54219f9eaec6.woff2",
+      "from": "app/assets/vendor/katex-0.18.4/katex-screen.css",
+      "reference": "fonts/d04c54219f9eaec6.woff2"
+    },
+    {
+      "path": "app/assets/vendor/katex-0.18.4/fonts/dc47344dbb6cb5b6.woff2",
+      "from": "app/assets/vendor/katex-0.18.4/katex-screen.css",
+      "reference": "fonts/dc47344dbb6cb5b6.woff2"
+    },
+    {
+      "path": "app/assets/vendor/katex-0.18.4/fonts/de7701e42cf1f4cf.woff2",
+      "from": "app/assets/vendor/katex-0.18.4/katex-screen.css",
+      "reference": "fonts/de7701e42cf1f4cf.woff2"
+    },
+    {
+      "path": "app/assets/vendor/katex-0.18.4/fonts/e99ae51144bf1232.woff2",
+      "from": "app/assets/vendor/katex-0.18.4/katex-screen.css",
+      "reference": "fonts/e99ae51144bf1232.woff2"
+    },
+    {
+      "path": "app/assets/vendor/katex-0.18.4/katex-embed.css",
+      "from": "app/runtime-after-core.js",
+      "reference": "assets/vendor/katex-0.18.4/katex-embed.css"
+    },
+    {
+      "path": "app/assets/vendor/katex-0.18.4/katex-screen.css",
+      "from": "app/home.html",
+      "reference": "assets/vendor/katex-0.18.4/katex-screen.css?v=2"
+    },
+    {
+      "path": "app/assets/vendor/katex-0.18.4/katex.min.js",
+      "from": "app/index.html",
+      "reference": "assets/vendor/katex-0.18.4/katex.min.js?v=2ec5916941ef"
+    },
+    {
+      "path": "app/book-cover-editorial-templates.js",
+      "from": "app/index.html",
+      "reference": "book-cover-editorial-templates.js?v=4a89c427176a"
+    },
+    {
+      "path": "app/book-cover-object-templates.js",
+      "from": "app/index.html",
+      "reference": "book-cover-object-templates.js?v=7fbe8a5eeb68"
+    },
+    {
+      "path": "app/book-cover-photo-templates.js",
+      "from": "app/index.html",
+      "reference": "book-cover-photo-templates.js?v=ecaae8d59114"
+    },
+    {
+      "path": "app/book-cover-type-templates.js",
+      "from": "app/index.html",
+      "reference": "book-cover-type-templates.js?v=fef3500c92d2"
+    },
+    {
+      "path": "app/book-cover-v65.js",
+      "from": "app/index.html",
+      "reference": "book-cover-v65.js?v=eadc57d948bc"
+    },
+    {
+      "path": "app/canonical-print-v35.js",
+      "from": "app/index.html",
+      "reference": "canonical-print-v35.js?v=42685f23d5eb"
+    },
+    {
+      "path": "app/classroom-views.js",
+      "from": "app/index.html",
+      "reference": "classroom-views.js?v=d5fd2c77bc92"
+    },
+    {
+      "path": "app/commission-orders.js",
+      "from": "app/index.html",
+      "reference": "commission-orders.js?v=d655477300ab"
+    },
+    {
+      "path": "app/csat-learning-v20.js",
+      "from": "app/index.html",
+      "reference": "csat-learning-v20.js?v=a49b9631de03"
+    },
+    {
+      "path": "app/csat-materials.js",
+      "from": "app/index.html",
+      "reference": "csat-materials.js?v=85964fa767aa"
+    },
+    {
+      "path": "app/csat-print.js",
+      "from": "app/index.html",
+      "reference": "csat-print.js?v=b6274ec9d02d"
+    },
+    {
+      "path": "app/csat-sn27-v17.js",
+      "from": "app/index.html",
+      "reference": "csat-sn27-v17.js?v=067ccfc19aa8"
+    },
+    {
+      "path": "app/csat-student.js",
+      "from": "app/index.html",
+      "reference": "csat-student.js?v=9eeee1945b02"
+    },
+    {
+      "path": "app/deltaskill-next.js",
+      "from": "app/home.html",
+      "reference": "deltaskill-next.js?v=5bf94915d6bf"
+    },
+    {
+      "path": "app/design-preview-bridge.js",
+      "from": "app/home.html",
+      "reference": "design-preview-bridge.js?v=17.4-1123dg"
+    },
+    {
+      "path": "app/diagnostic-domain.js",
+      "from": "app/index.html",
+      "reference": "diagnostic-domain.js?v=df3fbbf18e8a"
+    },
+    {
+      "path": "app/document-design.css",
+      "from": "app/home.html",
+      "reference": "document-design.css?v=collection-1124b"
+    },
+    {
+      "path": "app/document-design.js",
+      "from": "app/index.html",
+      "reference": "document-design.js?v=08e5ddd9576f"
+    },
+    {
+      "path": "app/draw-cards-v59.css",
+      "from": "app/home.html",
+      "reference": "draw-cards-v59.css?v=66.1"
+    },
+    {
+      "path": "app/draw-host-live-v59.js",
+      "from": "app/index.html",
+      "reference": "draw-host-live-v59.js?v=b78c86352e6e"
+    },
+    {
+      "path": "app/draw-math-v61.css",
+      "from": "app/home.html",
+      "reference": "draw-math-v61.css?v=a7491ad9c47b"
+    },
+    {
+      "path": "app/draw-teacher-v59.js",
+      "from": "app/index.html",
+      "reference": "draw-teacher-v59.js?v=e61fb7137aeb"
+    },
+    {
+      "path": "app/entrance-finish-v28.js",
+      "from": "app/index.html",
+      "reference": "entrance-finish-v28.js?v=4861bf5d0e70"
+    },
+    {
+      "path": "app/entrance-polish-v17.js",
+      "from": "app/index.html",
+      "reference": "entrance-polish-v17.js?v=3069e29dcd8b"
+    },
+    {
+      "path": "app/exam-week-v25.js",
+      "from": "app/index.html",
+      "reference": "exam-week-v25.js?v=08ad25ad7b91"
+    },
+    {
+      "path": "app/existing-services-v24.js",
+      "from": "app/index.html",
+      "reference": "existing-services-v24.js?v=30e5feed417b"
+    },
+    {
+      "path": "app/figure-layout.js",
+      "from": "app/index.html",
+      "reference": "figure-layout.js?v=0bb157ab7f4a"
+    },
+    {
+      "path": "app/final-practice-bank.js",
+      "from": "app/index.html",
+      "reference": "final-practice-bank.js?v=5fa891a280de"
+    },
+    {
+      "path": "app/front-embed-v59.js",
+      "from": "app/index.html",
+      "reference": "front-embed-v59.js?v=768823c03d1c"
+    },
+    {
+      "path": "app/function-argument-layout.js",
+      "from": "app/index.html",
+      "reference": "function-argument-layout.js?v=c177d56a4d31"
+    },
+    {
+      "path": "app/guest-entry.css",
+      "from": "app/home.html",
+      "reference": "guest-entry.css?v=6d6bdcd3a6c6"
+    },
+    {
+      "path": "app/guest-first-use-v61.css",
+      "from": "app/home.html",
+      "reference": "guest-first-use-v61.css?v=61.2"
+    },
+    {
+      "path": "app/guest-first-use-v61.js",
+      "from": "app/index.html",
+      "reference": "guest-first-use-v61.js?v=8c73146ec9a6"
+    },
+    {
+      "path": "app/guest-workbook.js",
+      "from": "app/index.html",
+      "reference": "guest-workbook.js?v=5ef00c08e946"
+    },
+    {
+      "path": "app/hero-detail-v39.js",
+      "from": "app/index.html",
+      "reference": "hero-detail-v39.js?v=0ff27078307d"
+    },
+    {
+      "path": "app/hero-detail-v40.js",
+      "from": "app/index.html",
+      "reference": "hero-detail-v40.js?v=96d6a5afb8cb"
+    },
+    {
+      "path": "app/hero-frame-review-v45.js",
+      "from": "app/index.html",
+      "reference": "hero-frame-review-v45.js?v=32bc0a0396f3"
+    },
+    {
+      "path": "app/hero-portrait-video-v27.js",
+      "from": "app/index.html",
+      "reference": "hero-portrait-video-v27.js?v=f9ead8e7b9d9"
+    },
+    {
+      "path": "app/hero-print-embed-v44.css",
+      "from": "app/runtime-home-after-core.js",
+      "reference": "hero-print-embed-v44.css?v=52.1"
+    },
+    {
+      "path": "app/hero-print-v44.js",
+      "from": "app/index.html",
+      "reference": "hero-print-v44.js?v=77fbb94e9258"
+    },
+    {
+      "path": "app/hero-time-demo-v23.js",
+      "from": "app/index.html",
+      "reference": "hero-time-demo-v23.js?v=6940b2d64f00"
+    },
+    {
+      "path": "app/hero-workflow-v41.js",
+      "from": "app/index.html",
+      "reference": "hero-workflow-v41.js?v=6d18349005c6"
+    },
+    {
+      "path": "app/home.html",
+      "from": "index.html",
+      "reference": "app/home.html#home"
+    },
+    {
+      "path": "app/index.html",
+      "from": "index.html",
+      "reference": "app/#student"
+    },
+    {
+      "path": "app/interior-editorial-v24.js",
+      "from": "app/index.html",
+      "reference": "interior-editorial-v24.js?v=75767f0d419a"
+    },
+    {
+      "path": "app/learning-grade-v23.js",
+      "from": "app/index.html",
+      "reference": "learning-grade-v23.js?v=637c382e5843"
+    },
+    {
+      "path": "app/library-desk-v63.js",
+      "from": "app/index.html",
+      "reference": "library-desk-v63.js?v=788a4a8b6cbf"
+    },
+    {
+      "path": "app/library-finder-v19.js",
+      "from": "app/index.html",
+      "reference": "library-finder-v19.js?v=71e70c9bdc27"
+    },
+    {
+      "path": "app/lim-layout.js",
+      "from": "app/index.html",
+      "reference": "lim-layout.js?v=b310dd124b15"
+    },
+    {
+      "path": "app/materials-shop.js",
+      "from": "app/index.html",
+      "reference": "materials-shop.js?v=7428c1b9c569"
+    },
+    {
+      "path": "app/math-render-v23.js",
+      "from": "app/index.html",
+      "reference": "math-render-v23.js?v=26ac6da064f0"
+    },
+    {
+      "path": "app/math-typeset-v66.js",
+      "from": "app/index.html",
+      "reference": "math-typeset-v66.js?v=41b1193d772e"
+    },
+    {
+      "path": "app/member-services.js",
+      "from": "app/index.html",
+      "reference": "member-services.js?v=620b187392db"
+    },
+    {
+      "path": "app/mobile-navigation.css",
+      "from": "app/home.html",
+      "reference": "mobile-navigation.css?v=e72aff178c"
+    },
+    {
+      "path": "app/mobile-navigation.js",
+      "from": "app/index.html",
+      "reference": "mobile-navigation.js?v=a51714052b30"
+    },
+    {
+      "path": "app/model01-opening-v3-delivery.webp",
+      "from": "app/home.html",
+      "reference": "model01-opening-v3-delivery.webp"
+    },
+    {
+      "path": "app/naesin-flow-v64.js",
+      "from": "app/index.html",
+      "reference": "naesin-flow-v64.js?v=69d33b5fb53f"
+    },
+    {
+      "path": "app/navigation-v20.js",
+      "from": "app/index.html",
+      "reference": "navigation-v20.js?v=864e56e97bd9"
+    },
+    {
+      "path": "app/neq-presentation.css",
+      "from": "app/home.html",
+      "reference": "neq-presentation.css?v=5b2a68a80f3e"
+    },
+    {
+      "path": "app/neq-presentation.js",
+      "from": "app/index.html",
+      "reference": "neq-presentation.js?v=e6337f80057d"
+    },
+    {
+      "path": "app/page-enhancements-v17.js",
+      "from": "app/index.html",
+      "reference": "page-enhancements-v17.js?v=5359be0c6270"
+    },
+    {
+      "path": "app/piecewise-layout.js",
+      "from": "app/index.html",
+      "reference": "piecewise-layout.js?v=eca146ed6f6d"
+    },
+    {
+      "path": "app/print-live-design.css",
+      "from": "app/home.html",
+      "reference": "print-live-design.css?v=f5d5e98a1fb6"
+    },
+    {
+      "path": "app/print-login-return.js",
+      "from": "app/index.html",
+      "reference": "print-login-return.js?v=37d41e2ae566"
+    },
+    {
+      "path": "app/print-scope-data.js",
+      "from": "app/index.html",
+      "reference": "print-scope-data.js?v=818aa9493885"
+    },
+    {
+      "path": "app/print-scope.css",
+      "from": "app/home.html",
+      "reference": "print-scope.css?v=desk-94666e4cb"
+    },
+    {
+      "path": "app/print-scope.js",
+      "from": "app/index.html",
+      "reference": "print-scope.js?v=4103daddc07c"
+    },
+    {
+      "path": "app/print-surface-v48.js",
+      "from": "app/index.html",
+      "reference": "print-surface-v48.js?v=ed42d952ba0d"
+    },
+    {
+      "path": "app/public-data/NS-CM2-06-1.png",
+      "from": "app/runtime-home-before-core.js",
+      "reference": "public-data/NS-CM2-06-1.png"
+    },
+    {
+      "path": "app/public-data/NS-CM2-06-2.png",
+      "from": "app/runtime-home-before-core.js",
+      "reference": "public-data/NS-CM2-06-2.png"
+    },
+    {
+      "path": "app/public-data/NS-CM2-06-3.png",
+      "from": "app/runtime-home-before-core.js",
+      "reference": "public-data/NS-CM2-06-3.png"
+    },
+    {
+      "path": "app/public-data/NS-CM2-06.pdf",
+      "from": "app/runtime-home-before-core.js",
+      "reference": "public-data/NS-CM2-06.pdf"
+    },
+    {
+      "path": "app/public-data/NS-CM2-07-1.png",
+      "from": "app/runtime-home-before-core.js",
+      "reference": "public-data/NS-CM2-07-1.png"
+    },
+    {
+      "path": "app/public-data/NS-CM2-07-2.png",
+      "from": "app/runtime-home-before-core.js",
+      "reference": "public-data/NS-CM2-07-2.png"
+    },
+    {
+      "path": "app/public-data/NS-CM2-07-3.png",
+      "from": "app/runtime-home-before-core.js",
+      "reference": "public-data/NS-CM2-07-3.png"
+    },
+    {
+      "path": "app/public-data/NS-CM2-07.pdf",
+      "from": "app/runtime-home-before-core.js",
+      "reference": "public-data/NS-CM2-07.pdf"
+    },
+    {
+      "path": "app/public-data/NS-CM2B-06-1.png",
+      "from": "app/runtime-home-before-core.js",
+      "reference": "public-data/NS-CM2B-06-1.png"
+    },
+    {
+      "path": "app/public-data/NS-CM2B-06-2.png",
+      "from": "app/runtime-home-before-core.js",
+      "reference": "public-data/NS-CM2B-06-2.png"
+    },
+    {
+      "path": "app/public-data/NS-CM2B-06-3.png",
+      "from": "app/runtime-home-before-core.js",
+      "reference": "public-data/NS-CM2B-06-3.png"
+    },
+    {
+      "path": "app/public-data/NS-CM2B-06.pdf",
+      "from": "app/runtime-home-before-core.js",
+      "reference": "public-data/NS-CM2B-06.pdf"
+    },
+    {
+      "path": "app/public-data/NS-MI1B-05-1.png",
+      "from": "app/runtime-home-before-core.js",
+      "reference": "public-data/NS-MI1B-05-1.png"
+    },
+    {
+      "path": "app/public-data/NS-MI1B-05-2.png",
+      "from": "app/runtime-home-before-core.js",
+      "reference": "public-data/NS-MI1B-05-2.png"
+    },
+    {
+      "path": "app/public-data/NS-MI1B-05-3.png",
+      "from": "app/runtime-home-before-core.js",
+      "reference": "public-data/NS-MI1B-05-3.png"
+    },
+    {
+      "path": "app/public-data/NS-MI1B-05.pdf",
+      "from": "app/runtime-home-before-core.js",
+      "reference": "public-data/NS-MI1B-05.pdf"
+    },
+    {
+      "path": "app/public-data/auth.js",
+      "from": "app/index.html",
+      "reference": "public-data/auth.js?v=0d6f96de558b"
+    },
+    {
+      "path": "app/public-data/basic-exam-v36.js",
+      "from": "app/index.html",
+      "reference": "public-data/basic-exam-v36.js?v=2db8606fbe39"
+    },
+    {
+      "path": "app/public-data/catalog.js",
+      "from": "app/index.html",
+      "reference": "public-data/catalog.js?v=0f61ca602d08"
+    },
+    {
+      "path": "app/public-data/finals-integral-bank.js",
+      "from": "app/index.html",
+      "reference": "public-data/finals-integral-bank.js?v=a1732615e35d"
+    },
+    {
+      "path": "app/public-data/hero-film-v38.js",
+      "from": "app/index.html",
+      "reference": "public-data/hero-film-v38.js?v=98142e556d14"
+    },
+    {
+      "path": "app/public-data/interior-samples/modern-band.svg",
+      "from": "app/runtime-home-after-core.js",
+      "reference": "public-data/interior-samples/modern-band.svg"
+    },
+    {
+      "path": "app/public-data/received-timed-pins.json",
+      "from": "app/runtime-after-core.js",
+      "reference": "public-data/received-timed-pins.json"
+    },
+    {
+      "path": "app/public-data/review-groups-992d647b3946.json",
+      "from": "app/runtime-after-core.js",
+      "reference": "public-data/review-groups-992d647b3946.json"
+    },
+    {
+      "path": "app/public-data/sale-origins.json",
+      "from": "app/materials-shop.js",
+      "reference": "/app/public-data/sale-origins.json"
+    },
+    {
+      "path": "app/public-guard-v59.js",
+      "from": "app/index.html",
+      "reference": "public-guard-v59.js?v=aebe800948be"
+    },
+    {
+      "path": "app/question-fullscreen.css",
+      "from": "app/home.html",
+      "reference": "question-fullscreen.css?v=28149235590a"
+    },
+    {
+      "path": "app/question-fullscreen.js",
+      "from": "app/home.html",
+      "reference": "question-fullscreen.js?v=8195e3fdda08"
+    },
+    {
+      "path": "app/received-pdf-reader.js",
+      "from": "app/index.html",
+      "reference": "received-pdf-reader.js?v=dd692f2cf4f2"
+    },
+    {
+      "path": "app/reference-print-v14/NS-CM2-06-L2.png",
+      "from": "app/runtime-home-after-core.js",
+      "reference": "reference-print-v14/NS-CM2-06-L2.png"
+    },
+    {
+      "path": "app/reference-print-v14/NS-CM2-07-L4.png",
+      "from": "app/runtime-home-after-core.js",
+      "reference": "reference-print-v14/NS-CM2-07-L4.png"
+    },
+    {
+      "path": "app/role-menu-surface.css",
+      "from": "app/home.html",
+      "reference": "role-menu-surface.css?v=43e8b4eb5362"
+    },
+    {
+      "path": "app/runtime-after-core.js",
+      "from": "app/index.html",
+      "reference": "runtime-after-core.js?v=dca238c635eb"
+    },
+    {
+      "path": "app/runtime-before-core.js",
+      "from": "app/index.html",
+      "reference": "runtime-before-core.js?v=d07ec4abdca5"
+    },
+    {
+      "path": "app/runtime-home-after-core.js",
+      "from": "app/home.html",
+      "reference": "runtime-home-after-core.js?v=83cd8457f666"
+    },
+    {
+      "path": "app/runtime-home-before-core.js",
+      "from": "app/home.html",
+      "reference": "runtime-home-before-core.js?v=bc124cafd426"
+    },
+    {
+      "path": "app/school-exams-v26.js",
+      "from": "app/index.html",
+      "reference": "school-exams-v26.js?v=670f1feb6eee"
+    },
+    {
+      "path": "app/solution-print-layout.js",
+      "from": "app/runtime-after-core.js",
+      "reference": "solution-print-layout.js?v=797cea5c9678"
+    },
+    {
+      "path": "app/student-account-v55.js",
+      "from": "app/index.html",
+      "reference": "student-account-v55.js?v=3a09b026a30a"
+    },
+    {
+      "path": "app/student-choice-layout.js",
+      "from": "app/index.html",
+      "reference": "student-choice-layout.js?v=b0d33377f460"
+    },
+    {
+      "path": "app/student-cloud-v55.js",
+      "from": "app/index.html",
+      "reference": "student-cloud-v55.js?v=039215152e5e"
+    },
+    {
+      "path": "app/student-design-review.css",
+      "from": "app/home.html",
+      "reference": "student-design-review.css?v=7b97a6dc243d"
+    },
+    {
+      "path": "app/student-desk-practice-bank.js",
+      "from": "app/index.html",
+      "reference": "student-desk-practice-bank.js?v=89d418b79e54"
+    },
+    {
+      "path": "app/student-downloads-receipts.js",
+      "from": "app/index.html",
+      "reference": "student-downloads-receipts.js?v=fdbfbb21a2c1"
+    },
+    {
+      "path": "app/student-downloads.js",
+      "from": "app/index.html",
+      "reference": "student-downloads.js?v=760ee9811d8e"
+    },
+    {
+      "path": "app/student-entry-v54.js",
+      "from": "app/index.html",
+      "reference": "student-entry-v54.js?v=61f608fe6172"
+    },
+    {
+      "path": "app/student-first-visit-v57.js",
+      "from": "app/index.html",
+      "reference": "student-first-visit-v57.js?v=cdaca0854364"
+    },
+    {
+      "path": "app/student-fragment.js",
+      "from": "app/index.html",
+      "reference": "student-fragment.js?v=82c58a3ae8aa"
+    },
+    {
+      "path": "app/student-guest-save-v57.js",
+      "from": "app/index.html",
+      "reference": "student-guest-save-v57.js?v=b21d0a488f0f"
+    },
+    {
+      "path": "app/student-guest-workbook-study.js",
+      "from": "app/index.html",
+      "reference": "student-guest-workbook-study.js?v=e6f8bf5a04dc"
+    },
+    {
+      "path": "app/student-hub.css",
+      "from": "app/runtime-after-core.js",
+      "reference": "student-hub.css"
+    },
+    {
+      "path": "app/student-hub.js",
+      "from": "app/index.html",
+      "reference": "student-hub.js?v=e33eb6027904"
+    },
+    {
+      "path": "app/student-layout.js",
+      "from": "app/index.html",
+      "reference": "student-layout.js?v=62bc45d3e8f8"
+    },
+    {
+      "path": "app/student-learning-domain-v54.js",
+      "from": "app/index.html",
+      "reference": "student-learning-domain-v54.js?v=7b2909064da2"
+    },
+    {
+      "path": "app/student-onboarding-v19.js",
+      "from": "app/index.html",
+      "reference": "student-onboarding-v19.js?v=54d48a066f27"
+    },
+    {
+      "path": "app/student-placement-reading.js",
+      "from": "app/index.html",
+      "reference": "student-placement-reading.js?v=a5eb1752f519"
+    },
+    {
+      "path": "app/student-review-coach-v56.js",
+      "from": "app/index.html",
+      "reference": "student-review-coach-v56.js?v=1e81afc3ad07"
+    },
+    {
+      "path": "app/student-review-variants.js",
+      "from": "app/index.html",
+      "reference": "student-review-variants.js?v=13b7badb8845"
+    },
+    {
+      "path": "app/student-services.js",
+      "from": "app/index.html",
+      "reference": "student-services.js?v=9680b5626932"
+    },
+    {
+      "path": "app/student-study-paths.js",
+      "from": "app/index.html",
+      "reference": "student-study-paths.js?v=3692d63742a4"
+    },
+    {
+      "path": "app/student-study-plan-store.js",
+      "from": "app/index.html",
+      "reference": "student-study-plan-store.js?v=3ef3721229ea"
+    },
+    {
+      "path": "app/student-study-plan.js",
+      "from": "app/index.html",
+      "reference": "student-study-plan.js?v=5c6c95ec7e73"
+    },
+    {
+      "path": "app/student-timed-exam.css",
+      "from": "app/home.html",
+      "reference": "student-timed-exam.css?v=36b3b6c36a61"
+    },
+    {
+      "path": "app/student-timed-exam.js",
+      "from": "app/index.html",
+      "reference": "student-timed-exam.js?v=aa0e82bc1050"
+    },
+    {
+      "path": "app/student-timed.js",
+      "from": "app/index.html",
+      "reference": "student-timed.js?v=e62a98ca26da"
+    },
+    {
+      "path": "app/study-answer-sheet.css",
+      "from": "app/home.html",
+      "reference": "study-answer-sheet.css?v=16322a6bb5ff"
+    },
+    {
+      "path": "app/styles-cascade-1.css",
+      "from": "app/home.html",
+      "reference": "styles-cascade-1.css?v=0ad5f7436e98"
+    },
+    {
+      "path": "app/styles-cascade-2.css",
+      "from": "app/home.html",
+      "reference": "styles-cascade-2.css?v=0b45a8012c95"
+    },
+    {
+      "path": "app/styles-cascade-3.css",
+      "from": "app/home.html",
+      "reference": "styles-cascade-3.css?v=f6eeb359a620"
+    },
+    {
+      "path": "app/styles-cascade-4.css",
+      "from": "app/home.html",
+      "reference": "styles-cascade-4.css?v=7fb01f69579a"
+    },
+    {
+      "path": "app/teacher-bookform-v62.js",
+      "from": "app/index.html",
+      "reference": "teacher-bookform-v62.js?v=0d25e9ce65a3"
+    },
+    {
+      "path": "app/teacher-books-v20.js",
+      "from": "app/index.html",
+      "reference": "teacher-books-v20.js?v=5c6420d443c9"
+    },
+    {
+      "path": "app/teacher-builder-v36.js",
+      "from": "app/index.html",
+      "reference": "teacher-builder-v36.js?v=4057059bfe43"
+    },
+    {
+      "path": "app/teacher-commission.js",
+      "from": "app/index.html",
+      "reference": "teacher-commission.js?v=3b98cbac6ea4"
+    },
+    {
+      "path": "app/teacher-design-review.css",
+      "from": "app/home.html",
+      "reference": "teacher-design-review.css?v=6c55c7da8f30"
+    },
+    {
+      "path": "app/teacher-documents-v34.js",
+      "from": "app/index.html",
+      "reference": "teacher-documents-v34.js?v=1f855b105279"
+    },
+    {
+      "path": "app/technology-showcase-v60.css",
+      "from": "features/variation.html",
+      "reference": "/app/technology-showcase-v60.css?v=60.2"
+    },
+    {
+      "path": "app/technology-showcase-v60.js",
+      "from": "app/index.html",
+      "reference": "technology-showcase-v60.js?v=14bf52e3cf78"
+    },
+    {
+      "path": "app/time-attack-v18.js",
+      "from": "app/index.html",
+      "reference": "time-attack-v18.js?v=fb40be565bb1"
+    },
+    {
+      "path": "app/upload-entry-v22.js",
+      "from": "app/index.html",
+      "reference": "upload-entry-v22.js?v=7110d5b213d0"
+    },
+    {
+      "path": "app/upload-request-v22.js",
+      "from": "app/index.html",
+      "reference": "upload-request-v22.js?v=57519109ff02"
+    },
+    {
+      "path": "app/video/hero-smile-delivery-1127.mp4",
+      "from": "app/runtime-home-after-core.js",
+      "reference": "video/hero-smile-delivery-1127.mp4"
+    },
+    {
+      "path": "app/video/seedance25-00s.jpg",
+      "from": "app/runtime-home-after-core.js",
+      "reference": "video/seedance25-00s.jpg"
+    },
+    {
+      "path": "app/workbook-scope.js",
+      "from": "app/index.html",
+      "reference": "workbook-scope.js?v=214189699a40"
+    },
+    {
+      "path": "apple-touch-icon.png",
+      "from": "naesin/index.html",
+      "reference": "/apple-touch-icon.png"
+    },
+    {
+      "path": "assets/account-header.css",
+      "from": "auth/index.html",
+      "reference": "/assets/account-header.css?v=pass-1117"
+    },
+    {
+      "path": "assets/brand-symbol.css",
+      "from": "assets/site-unify.css",
+      "reference": "/assets/brand-symbol.css?v=wordmark-1124"
+    },
+    {
+      "path": "assets/business-footer.css",
+      "from": "index.html",
+      "reference": "assets/business-footer.css"
+    },
+    {
+      "path": "assets/design-season.css",
+      "from": "app/home.html",
+      "reference": "/assets/design-season.css?v=c320e81770a3"
+    },
+    {
+      "path": "assets/design-season.js",
+      "from": "app/home.html",
+      "reference": "/assets/design-season.js?v=1"
+    },
+    {
+      "path": "assets/finals-integral-bank.js",
+      "from": "study/index.html",
+      "reference": "../assets/finals-integral-bank.js?v=coef1-1119"
+    },
+    {
+      "path": "assets/legacy-home.js",
+      "from": "index.html",
+      "reference": "/assets/legacy-home.js?v=1"
+    },
+    {
+      "path": "assets/legal-notice.js",
+      "from": "guide/index.html",
+      "reference": "/assets/legal-notice.js?v=1123"
+    },
+    {
+      "path": "assets/main/media/teacher_live.jpg",
+      "from": "app/runtime-after-core.js",
+      "reference": "/assets/main/media/teacher_live.jpg"
+    },
+    {
+      "path": "assets/math-render.css",
+      "from": "study/index.html",
+      "reference": "../assets/math-render.css?v=1"
+    },
+    {
+      "path": "assets/member-prints.js",
+      "from": "app/index.html",
+      "reference": "/assets/member-prints.js?v=2965790340ba"
+    },
+    {
+      "path": "assets/member-workbooks.css",
+      "from": "study/index.html",
+      "reference": "../assets/member-workbooks.css"
+    },
+    {
+      "path": "assets/member-workbooks.js",
+      "from": "study/index.html",
+      "reference": "../assets/member-workbooks.js"
+    },
+    {
+      "path": "assets/my-b.css",
+      "from": "my/notes/index.html",
+      "reference": "/assets/my-b.css?v=r4-1123"
+    },
+    {
+      "path": "assets/payment-flow.css",
+      "from": "pass/index.html",
+      "reference": "/assets/payment-flow.css"
+    },
+    {
+      "path": "assets/point-pdf.css",
+      "from": "my/index.html",
+      "reference": "/assets/point-pdf.css?v=account-native-1124"
+    },
+    {
+      "path": "assets/point-pdf.js",
+      "from": "app/index.html",
+      "reference": "/assets/point-pdf.js?v=9a1d45590b89"
+    },
+    {
+      "path": "assets/purchase-b.css",
+      "from": "naesin/index.html",
+      "reference": "/assets/purchase-b.css?v=r4-1123"
+    },
+    {
+      "path": "assets/sample-picker.html",
+      "from": "features/teacher.html",
+      "reference": "../assets/sample-picker.html?exam=school&amp;audience=teacher&amp;item=15"
+    },
+    {
+      "path": "assets/sheet-preview.js",
+      "from": "naesin/index.html",
+      "reference": "/assets/sheet-preview.js?v=39-1119"
+    },
+    {
+      "path": "assets/site-edition.css",
+      "from": "app/home.html",
+      "reference": "/assets/site-edition.css?v=7da754ecf21b"
+    },
+    {
+      "path": "assets/site-refinement-1126.css",
+      "from": "index.html",
+      "reference": "/assets/site-refinement-1126.css?v=1d2db0b6e5ae"
+    },
+    {
+      "path": "assets/site-unify.css",
+      "from": "index.html",
+      "reference": "/assets/site-unify.css?v=36"
+    },
+    {
+      "path": "assets/textbook-name.js",
+      "from": "naesin/index.html",
+      "reference": "/assets/textbook-name.js?v=39-1119"
+    },
+    {
+      "path": "assets/wait-status.js",
+      "from": "index.html",
+      "reference": "/assets/wait-status.js?v=1b06e0f0187b"
+    },
+    {
+      "path": "assets/winter-public-pages.css",
+      "from": "orders/index.html",
+      "reference": "/assets/winter-public-pages.css?v=37649f82c863"
+    },
+    {
+      "path": "assets/winter-secondary-pages.css",
+      "from": "app/home.html",
+      "reference": "/assets/winter-secondary-pages.css?v=b08bdcd57779"
+    },
+    {
+      "path": "auth.js",
+      "from": "auth/index.html",
+      "reference": "/auth.js?v=h32-86"
+    },
+    {
+      "path": "auth/brand.css",
+      "from": "auth/index.html",
+      "reference": "brand.css?v=95bca1cb53e0"
+    },
+    {
+      "path": "auth/index.html",
+      "from": "index.html",
+      "reference": "/auth/?next=%2Fapp%2F%23account"
+    },
+    {
+      "path": "brand-ink.css",
+      "from": "features/prediction.html",
+      "reference": "../brand-ink.css?v=17"
+    },
+    {
+      "path": "checkout/fail/index.html",
+      "from": "checkout/index.html",
+      "reference": "/checkout/fail/"
+    },
+    {
+      "path": "checkout/index.html",
+      "from": "auth/index.html",
+      "reference": "/checkout/"
+    },
+    {
+      "path": "checkout/success/index.html",
+      "from": "checkout/index.html",
+      "reference": "/checkout/success/"
+    },
+    {
+      "path": "composer/index.html",
+      "from": "features/teacher.html",
+      "reference": "/composer/?mode=book"
+    },
+    {
+      "path": "composer/legacy-link.js",
+      "from": "materials/embed.html",
+      "reference": "/composer/legacy-link.js"
+    },
+    {
+      "path": "cuts.json",
+      "from": "my/notes/index.html",
+      "reference": "/cuts.json"
+    },
+    {
+      "path": "exam/m09/index.html",
+      "from": "app/runtime-after-core.js",
+      "reference": "/exam/m09/"
+    },
+    {
+      "path": "exam/sn27/index.html",
+      "from": "app/runtime-after-core.js",
+      "reference": "/exam/sn27/"
+    },
+    {
+      "path": "favicon-32.png",
+      "from": "index.html",
+      "reference": "/favicon-32.png"
+    },
+    {
+      "path": "features/features.css",
+      "from": "features/prediction.html",
+      "reference": "features.css"
+    },
+    {
+      "path": "features/prediction.html",
+      "from": "assets/legacy-home.js",
+      "reference": "/features/prediction.html"
+    },
+    {
+      "path": "features/prediction.js",
+      "from": "features/prediction.html",
+      "reference": "prediction.js"
+    },
+    {
+      "path": "features/teacher.html",
+      "from": "assets/legacy-home.js",
+      "reference": "/features/teacher.html"
+    },
+    {
+      "path": "features/teacher.js",
+      "from": "features/teacher.html",
+      "reference": "teacher.js?v=home-1127"
+    },
+    {
+      "path": "features/variation.css",
+      "from": "features/variation.html",
+      "reference": "variation.css?v=ladder1"
+    },
+    {
+      "path": "features/variation.html",
+      "from": "guide/index.html",
+      "reference": "../features/variation.html"
+    },
+    {
+      "path": "features/variation.js",
+      "from": "features/variation.html",
+      "reference": "variation.js?v=home-1127"
+    },
+    {
+      "path": "gate-v59.css",
+      "from": "index.html",
+      "reference": "gate-v59.css?v=59a"
+    },
+    {
+      "path": "guide/guide.js",
+      "from": "guide/index.html",
+      "reference": "guide.js?v=home-1127"
+    },
+    {
+      "path": "guide/index.html",
+      "from": "index.html",
+      "reference": "/guide/"
+    },
+    {
+      "path": "guide/style.css",
+      "from": "guide/index.html",
+      "reference": "style.css?v=38-1119"
+    },
+    {
+      "path": "index.html",
+      "from": null,
+      "reference": "public entry"
+    },
+    {
+      "path": "logo-192.png",
+      "from": "partners/index.html",
+      "reference": "/logo-192.png"
+    },
+    {
+      "path": "logo-dark-192.png",
+      "from": "partners/index.html",
+      "reference": "/logo-dark-192.png"
+    },
+    {
+      "path": "materials/app.js",
+      "from": "materials/index.html",
+      "reference": "app.js?v=pick39-1119"
+    },
+    {
+      "path": "materials/embed.html",
+      "from": "guide/guide.js",
+      "reference": "../materials/embed.html"
+    },
+    {
+      "path": "materials/files/2027수능_예상분석.pdf",
+      "from": "features/prediction.html",
+      "reference": "../materials/files/2027수능_예상분석.pdf"
+    },
+    {
+      "path": "materials/index.html",
+      "from": "guide/index.html",
+      "reference": "../materials/index.html?exam=school&amp;audience=teacher"
+    },
+    {
+      "path": "materials/style.css",
+      "from": "materials/index.html",
+      "reference": "style.css?v=38-1119b"
+    },
+    {
+      "path": "materials/vendor/pdf-lib.min.js",
+      "from": "app/runtime-after-core.js",
+      "reference": "/materials/vendor/pdf-lib.min.js"
+    },
+    {
+      "path": "minor/index.html",
+      "from": "index.html",
+      "reference": "/minor/"
+    },
+    {
+      "path": "my/index.html",
+      "from": "auth/index.html",
+      "reference": "/my/"
+    },
+    {
+      "path": "my/notes/current.css",
+      "from": "my/notes/index.html",
+      "reference": "/my/notes/current.css?v=448b3fc3aa86"
+    },
+    {
+      "path": "my/notes/index.html",
+      "from": "assets/legacy-home.js",
+      "reference": "/my/notes/"
+    },
+    {
+      "path": "naesin/catalog.json",
+      "from": "naesin/index.html",
+      "reference": "/naesin/catalog.json"
+    },
+    {
+      "path": "naesin/finals-order.js",
+      "from": "naesin/index.html",
+      "reference": "/naesin/finals-order.js"
+    },
+    {
+      "path": "naesin/index.html",
+      "from": "index.html",
+      "reference": "/naesin/"
+    },
+    {
+      "path": "naesin/on-sale.js",
+      "from": "app/home.html",
+      "reference": "/naesin/on-sale.js?v=sale-review-1128"
+    },
+    {
+      "path": "naesin/preparation.css",
+      "from": "naesin/index.html",
+      "reference": "/naesin/preparation.css"
+    },
+    {
+      "path": "notice/index.html",
+      "from": "naesin/index.html",
+      "reference": "/notice/"
+    },
+    {
+      "path": "orders/index.html",
+      "from": "index.html",
+      "reference": "/orders/"
+    },
+    {
+      "path": "palette.js",
+      "from": "guide/index.html",
+      "reference": "../palette.js"
+    },
+    {
+      "path": "partners/index.html",
+      "from": "assets/legacy-home.js",
+      "reference": "/partners/#data"
+    },
+    {
+      "path": "pass/index.html",
+      "from": "index.html",
+      "reference": "/pass/"
+    },
+    {
+      "path": "pass/price-policy.js",
+      "from": "pass/index.html",
+      "reference": "./price-policy.js?v=billing-release-r1"
+    },
+    {
+      "path": "pass/price.css",
+      "from": "pass/index.html",
+      "reference": "./price.css?v=billing-release-r1"
+    },
+    {
+      "path": "pass/review-config.js",
+      "from": "checkout/success/index.html",
+      "reference": "/pass/review-config.js"
+    },
+    {
+      "path": "pay-config.json",
+      "from": "naesin/index.html",
+      "reference": "/pay-config.json"
+    },
+    {
+      "path": "privacy/index.html",
+      "from": "index.html",
+      "reference": "/privacy/"
+    },
+    {
+      "path": "refund/index.html",
+      "from": "index.html",
+      "reference": "/refund/"
+    },
+    {
+      "path": "report/2027-06/index.html",
+      "from": "app/runtime-after-core.js",
+      "reference": "/report/2027-06/"
+    },
+    {
+      "path": "report/2027-09/index.html",
+      "from": "app/runtime-after-core.js",
+      "reference": "/report/2027-09/"
+    },
+    {
+      "path": "site-config.js",
+      "from": "features/teacher.html",
+      "reference": "../site-config.js?v=1"
+    },
+    {
+      "path": "store/index.html",
+      "from": "index.html",
+      "reference": "/store/"
+    },
+    {
+      "path": "study/ai-guide.css",
+      "from": "study/index.html",
+      "reference": "ai-guide.css?v=22"
+    },
+    {
+      "path": "study/index.html",
+      "from": "assets/legacy-home.js",
+      "reference": "/study/"
+    },
+    {
+      "path": "study/practice.js",
+      "from": "study/index.html",
+      "reference": "practice.js?v=home-1127"
+    },
+    {
+      "path": "study/study.css",
+      "from": "study/index.html",
+      "reference": "study.css?v=limit-ladder1"
+    },
+    {
+      "path": "study/timed-bank.js",
+      "from": "study/index.html",
+      "reference": "timed-bank.js?v=two-exams"
+    },
+    {
+      "path": "study/timed.css",
+      "from": "study/index.html",
+      "reference": "timed.css?v=timed-sync1114"
+    },
+    {
+      "path": "study/timed.js",
+      "from": "study/index.html",
+      "reference": "timed.js?v=film-entry2"
+    },
+    {
+      "path": "surface-theme.js",
+      "from": "features/prediction.html",
+      "reference": "../surface-theme.js?v=17"
+    },
+    {
+      "path": "terms/compare-20261129/index.html",
+      "from": "terms/index.html",
+      "reference": "/terms/compare-20261129/"
+    },
+    {
+      "path": "terms/index.html",
+      "from": "index.html",
+      "reference": "/terms/"
+    },
+    {
+      "path": "welcome-points.css",
+      "from": "auth/index.html",
+      "reference": "/welcome-points.css?v=account-native-1124"
+    },
+    {
+      "path": "welcome-points.js",
+      "from": "app/home.html",
+      "reference": "/welcome-points.js?v=pts61-1125"
+    }
+  ]
+}
