@@ -16,7 +16,7 @@ const ssen=(window.DSPrintScopeData?.books||[]).map(b=>{
   const named=new Map((units.get(original.id)?.types||[]).map(t=>[t.id,t]));
   original.types.forEach(t=>named.set(t.id,t));units.set(original.id,{...original,types:[...named.values()]});
  }
- return {...b,series:'쎈',variant:'기본서',units:[...units.values()].sort((a,b)=>a.id.localeCompare(b.id))};
+ return {...b,series:b.series||'쎈',variant:b.variant||'기본서',units:[...units.values()].sort((a,b)=>a.id.localeCompare(b.id))};
 });
 
 // Verified incoming source-key units and existing exact-code labels; availability remains server-owned.

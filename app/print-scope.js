@@ -2,11 +2,14 @@
 (() => {
   'use strict';
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const state = { mode:'random', book:'', units:[], typeMode:'mixed', types:[], subject:'',accessMode:'point',formats:['choice'],placementGroup:'' };
+  const state = { mode:'random', book:'', units:[], typeMode:'mixed', types:[], subject:'',accessMode:'point',formats:['choice'],placementGroup:'',fixedSetId:'' };
   let availability = null, checking = false, checkKey = '', guard = null;
   let deferAccess = false;
   let publicContext = false;
   const data = () => window.DSPrintScopeData || {books:[]};
+  const fixedSelection = () => (window.DSPrintFixedSets||[]).find(s=>s.id===state.fixedSetId&&s.subject===state.subject)||null;
+  const fixedOptions = () => (window.DSPrintFixedSets||[]).filter(s=>s.subject===state.subject);
+  const fixedSelect = disabled => fixedOptions().length ? `<label>고난도 세트<select data-ps-fixed${disabled}><option value="">직접 범위 구성</option>${fixedOptions().map(s=>`<option value="${esc(s.id)}"${s.id===state.fixedSetId?' selected':''}>${esc(s.label)} · 20문항</option>`).join('')}</select></label>` : '';
   const name = x => x.label || x.name || x.title || x.id;
   const id = x => String(x.id || x.key || '');
   const catalogBooks = () => (window.DSWorkbookScope?.books || data().books || []).filter(b => !b.subject || b.subject === state.subject);
@@ -109,6 +112,8 @@
   const active = () => state.mode !== 'basic';
   const request = () => ({access_mode:state.accessMode,mode:state.mode, book_id:state.mode === 'book' ? state.book : null, subunit_ids:state.mode === 'random' ? rawUnits(state.units) : [...state.units], type_mode:state.typeMode, type_ids:state.typeMode === 'specific' ? [...state.types] : []});
   const publicCriteria = context => {
+    const fixed=fixedSelection();
+    if(fixed)return {purpose:'print',subject:fixed.subject,fixedSetId:fixed.id,fixedSetRevision:fixed.revision,formats:[...fixed.formats],unitIds:[],typeIds:[]};
     const scope = request();
     return {purpose:'print',subject:context.subject, ...(scope.book_id?{bookId:scope.book_id}:{}),
       unitIds:scope.subunit_ids, typeIds:scope.type_ids, formats:[...state.formats],...(state.placementGroup?{placementGroup:state.placementGroup}:{}),
@@ -152,6 +157,7 @@
     if (publicContext && state.mode==='basic') {state.mode='random';invalidate();}
     if (state.subject !== subject) {
       state.subject = subject;
+      state.fixedSetId = '';
       state.book = '';
       if (state.mode === 'book' || awaitingSupply(subject)) state.mode = 'random';
       state.units = [];
@@ -163,6 +169,7 @@
     if (!publicContext && awaitingSupply(subject)) return '';
     if (!deferAccess || publicContext) check(host,{subject,stage,difficulty,count});
     const disabled = pending ? ' disabled' : '';
+    if(publicContext&&fixedSelection())return `<section class="ps-scope" aria-label="프린트 범위">${fixedSelect(disabled)}<p>이 세트는 확정된 20문항으로 구성됩니다.</p></section>`;
     const basic = !publicContext && (guest || hasLegacySets || state.mode === 'basic')
       ? `<option value="basic"${state.mode === 'basic' ? ' selected' : ''}>${guest ? '기본 맛보기 세트' : '기본 단원 세트'}</option>` : '';
     const choices = books().map(b =>
@@ -178,7 +185,7 @@
     if ((!deferAccess || publicContext) && availability?.failed && active()) {
       html += '<p role="status">문항 수를 확인하지 못했습니다. <button type="button" data-ps-retry>다시 확인</button></p>';
     }
-    return html+'</section>';
+    return html+(publicContext?fixedSelect(disabled):'')+'</section>';
   }
   document.addEventListener('click', event => {
     if (!event.target.closest?.('.ps-scope [data-ps-retry]')) return;
@@ -186,12 +193,15 @@
     window.dispatchEvent(new Event('ds-print-scope-ready'));
   });
   function selectPlacement(group,subject=state.subject) {
+    state.fixedSetId='';
     if(!['','basic','written'].includes(group)||typeof subject!=='string'||subject.length>70)return false;
     state.placementGroup=group;state.subject=subject;state.mode='random';state.book='';state.units=[];state.types=[];state.typeMode='mixed';
     state.formats=group==='basic'?['choice','short','written']:group==='written'?['written']:['choice'];
     invalidate();return true;
   }
   function change(target) {
+    if(target.hasAttribute('data-ps-fixed')){const s=fixedOptions().find(s=>s.id===target.value);if(target.value&&!s)return false;state.fixedSetId=s?.id||'';state.mode='random';state.book='';state.units=[];state.types=[];state.typeMode='mixed';state.placementGroup='';state.formats=s?[...s.formats]:['choice'];invalidate();return true;}
+    state.fixedSetId='';
     if(target.hasAttribute('data-ps-placement'))return selectPlacement(target.value);
     if (target.hasAttribute('data-ps-source')) {
       const value = target.value;
@@ -225,6 +235,7 @@
     state.placementGroup=['basic','written'].includes(saved.placementGroup)?saved.placementGroup:'';
     if(state.placementGroup==='written')state.formats=['written'];
     state.subject = saved.subject;
+    state.fixedSetId=(window.DSPrintFixedSets||[]).some(s=>s.id===saved.fixedSetId&&s.subject===saved.subject)?saved.fixedSetId:'';
     state.mode = saved.mode;
     state.book = state.mode === 'book' && catalogBooks().some(b=>id(b)===saved.book) ? saved.book : '';
     if (state.mode === 'book' && !state.book) state.mode = 'random';
@@ -236,5 +247,5 @@
   }
   // 묶은 단원은 그 안의 원래 id 가 다 들어 있을 때만 이름을 낸다(고른 단원 · 빠진 단원 둘 다 같은 셈).
   const unitLabels = ids => units().filter(u => Array.isArray(u.ids) ? u.ids.every(x => ids.includes(x)) : ids.includes(id(u))).map(name);
-  window.DSPrintScope={selectPlacement,levelOptions,capacity,awaitingSupply,unitLabels,render,change,status,request,publicCriteria,check,active,invalidate,restore,snapshot:()=>structuredClone(state)};
+  window.DSPrintScope={fixedSelection,selectPlacement,levelOptions,capacity,awaitingSupply,unitLabels,render,change,status,request,publicCriteria,check,active,invalidate,restore,snapshot:()=>structuredClone(state)};
 })();

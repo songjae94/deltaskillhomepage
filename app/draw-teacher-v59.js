@@ -478,6 +478,7 @@
     return scopeLevels;
   }
   function scopeLevelSelect(k,name) {
+    if(window.DSPrintScope?.fixedSelection?.())return '';
     const levels = scopedLevels();
     if(publicPrint()&&window.DSPrintScope?.snapshot().placementGroup==='basic'&&k==='difficulty')return '<label>난도<select aria-label="난도" disabled><option>쉬움</option></select></label>';
     const values = window.DSPrintScope?.levelOptions(k) ?? [...new Set(rows({subject:sel.subject}).flatMap(row => row[k].split(/\s*·\s*/)).filter(Boolean))];
@@ -520,6 +521,7 @@
     return subject;
   }
   function countChoices() {
+    if(publicPrint()&&window.DSPrintScope?.fixedSelection?.())return [20];
     // Member point/reprint inventory is quoted separately from public preview supply.
     if(publicPrint()&&host()?.signedIn())return [...new Set([...COUNTS,count])].filter(n=>Number.isInteger(n)&&n>=1&&n<=20).sort((a,b)=>a-b);
     const publicCap=publicPrint()?window.DSPrintScope?.capacity():undefined;
@@ -1117,7 +1119,7 @@
     if(!scope?.status(host()).ready){note={kind:'empty',text:scope?.status(host()).reason||TEXT.empty};rerender();return;}
     const criteria=scope.publicCriteria({subject:sel.subject,...scopedLevels()});
     const wanted=count,started=Date.now(),includeSolutions=withSol;
-    const labels={subject:sel.subject,unit:chosenPrintUnits().join(' · ')||'전체 범위',stage:criteria.stage||'전체',difficulty:criteria.difficulty||'전체'};
+    const labels={subject:sel.subject,unit:scope.fixedSelection?.()?.label||chosenPrintUnits().join(' · ')||'전체 범위',stage:criteria.stage||'전체',difficulty:criteria.difficulty||'전체'};
     const job=async(h,signal,alive)=>{
       try {
         const data=await workbook().draw({...criteria,count:wanted,includeSolutions});
@@ -1807,9 +1809,9 @@
     }
   });
   for (const eventName of ['click', 'change']) document.addEventListener(eventName, e => {
-    const el = e.target.closest?.('[data-ps-source],[data-ps-types],[data-ps-unit],[data-ps-type],[data-ps-all],[data-ps-format],[data-ps-placement]');
+    const el = e.target.closest?.('[data-ps-source],[data-ps-types],[data-ps-unit],[data-ps-type],[data-ps-all],[data-ps-format],[data-ps-placement],[data-ps-fixed]');
     if (!el || pending || (eventName === 'click') !== (el.tagName === 'BUTTON')) return;
-    if (window.DSPrintScope?.change(el)) { if(el.hasAttribute('data-ps-placement'))scopeLevels={subject:sel.subject,stage:'',difficulty:el.value==='basic'?'쉬움':''}; clearTrial(); note = {kind:'',text:''}; rerender(); }
+    if (window.DSPrintScope?.change(el)) { if(el.hasAttribute('data-ps-fixed')){scopeLevels={subject:sel.subject,stage:'',difficulty:''};if(el.value)count=20;} if(el.hasAttribute('data-ps-placement'))scopeLevels={subject:sel.subject,stage:'',difficulty:el.value==='basic'?'쉬움':''}; clearTrial(); note = {kind:'',text:''}; rerender(); }
   });
   document.addEventListener('change', e => { if (e.target.hasAttribute?.('data-ps-subject') && !pending) { clearTrial(); sel.subject = e.target.value; rerender(); } });
   function updateSampleText() {

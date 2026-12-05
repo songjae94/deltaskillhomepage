@@ -187,6 +187,10 @@
     .dte-source-choices .dte-inline-choice{font-size:inherit;align-items:center}
     .dte-source-choices .dte-choice-no{box-sizing:border-box;font-size:1em;line-height:inherit;inline-size:auto;block-size:auto;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;align-self:center}
     .dte-source-choices .dte-choice-content{line-height:inherit}
+    /* Keep each inline formula intact; its measured height participates in line layout. */
+    article .katex:not(.katex-display>.katex){display:inline-block;white-space:nowrap;vertical-align:baseline}
+    /* Native five-choice fragments may contain tall fractions in consecutive rows. */
+    article ol.ch5>li{padding-block:.35em;break-inside:avoid}
   `;
   function applyTypography(doc){
     if(!doc?.head||doc===document||doc.getElementById('ds-study-math-size'))return;

@@ -53,7 +53,7 @@ if(!csat)for(const q of window.DSStudentStudyPaths?.publicTimedOriginals?.()||[]
  publicBank.push(row);byId.set(q.id,row);
 }
 const guestWorkbook=()=>!csat&&window.DSGuestWorkbook;
-function guestCriteria(){const c=criteria();return {purpose:'timed',subject:c.subject,...(c.bookId?{bookId:c.bookId}:{}),unitIds:c.unitIds,typeIds:c.typeIds};}
+function guestCriteria(){const c=criteria();return {purpose:'timed',subject:c.subject,...(c.difficulty?{difficulty:c.difficulty}:{}),...(c.fixedSetId?{fixedSetId:c.fixedSetId,fixedSetRevision:c.fixedSetRevision}:{}),...(c.bookId?{bookId:c.bookId}:{}),unitIds:c.unitIds,typeIds:c.typeIds};}
 function publicCandidates(g,b='',u=''){
  return publicBank.filter((q,i,rows)=>q.grade===g&&(!b||q.book===b)&&(!u||q.examUnit===u)&&rows.findIndex(row=>row.id===q.id)===i);
 }
@@ -72,12 +72,14 @@ const presets=[10,20,25];
 let currentSubject=subjects[0],dialogMode='';
 let warmupChoice=null;
 const unitRange=createTimedUnitRange();let rangeError='',quotedSelectionScope=null;
+let difficulty='',fixedSetId='';
+const fixedTimed=()=>!csat&&(window.DSTimedFixedSets||[]).find(s=>s.id===fixedSetId&&s.subject===currentSubject&&s.difficulty===difficulty)||null;
 let grade=1,level='',unit='',book='',count=10,minutes=20,active=null,quote=null,selection=[],busy=false,notice='',epoch=0;
 const space=csat?'csat':'school';
 const guestLoginUrl=csat?'/auth/?next='+encodeURIComponent('/app/?csatMode=mock#csat'):'#login';
 const scope='.ds-timed[data-timed-space="'+space+'"]';
 const label=q=>gradeNames[q.grade]+' · '+q.unit;
-function accountChanged(){unitRange.reset();rangeError='';quotedSelectionScope=null;warmupChoice=null;currentSubject=subjects[0];grade=1;book='';unit='';type='';level='';count=10;minutes=20;exam.reset();dialogMode='';receivedSource=null;epoch++;seq++;remote=null;remoteStatus='';resources.clear();reviewLoads.clear();catalogById.clear();subjectInventory.clear();active=null;quote=null;notice='';busy=false;selection=[];}
+function accountChanged(){difficulty='';fixedSetId='';unitRange.reset();rangeError='';quotedSelectionScope=null;warmupChoice=null;currentSubject=subjects[0];grade=1;book='';unit='';type='';level='';count=10;minutes=20;exam.reset();dialogMode='';receivedSource=null;epoch++;seq++;remote=null;remoteStatus='';resources.clear();reviewLoads.clear();catalogById.clear();subjectInventory.clear();active=null;quote=null;notice='';busy=false;selection=[];}
 let previousMember=signed(),claiming=false;
 const resultKey=csat?'ds-csat-timed-submit-v1':'ds-school-timed-submit-v1';
 const trialHash=csat?'#csat':'#student';
@@ -183,7 +185,8 @@ function verifiedFrame(q,solution){
  const url=new URL(path,document.baseURI);
  return url.origin===location.origin&&url.pathname.includes('/assets/canonical-exam-v36/')?url.href:'';
 }
-function questionContent(q,solution=false){
+function dictionaryReview(q,solution){return solution&&active?.kind==='custom'&&['finished','expired'].includes(active.status)&&q._reviewSet===active.setId&&q._reviewEpoch===epoch?window.DSDictionaryLinks?.render?.(q.metadata?.dictionaryLinks,{allowed:true,subject:q.subject,questionId:q.id,questionVersion:q.version})||'':'';}
+function questionContent(q,solution=false,includeDictionary=true){
  if(solution&&active?.kind==='custom'&&['finished','expired'].includes(active.status)&&!verifiedFrame(q,true)){
   const item=active;const cached=known(q.id);
   if(cached?._reviewSet!==item.setId||cached?._reviewEpoch!==epoch){
@@ -194,7 +197,7 @@ function questionContent(q,solution=false){
  }
  if(q.format==='sandbox-html'){
   const fragment=solution?q.solutionHTML:q.questionHTML;
-  return fragment?window.DSStudentFragment.render(fragment,(q.unit||'문항')+(solution?' 해설':' 문제'),{row:q,section:solution?'solution':'question'}):'';
+  return (fragment?window.DSStudentFragment.render(fragment,(q.unit||'문항')+(solution?' 해설':' 문제'),{row:q,section:solution?'solution':'question'}):'')+(includeDictionary?dictionaryReview(q,solution):'');
  }
  const frame=verifiedFrame(q,solution);
  if(frame)return '<iframe class="dst-source-frame" title="'+escape(q.unit+(solution?' 해설':' 문제'))+'" src="'+escape(frame)+'"></iframe>';
@@ -301,7 +304,7 @@ async function printPaper(ids,title,includeSolutions=true){
    const entries=[];
    for(let index=0;index<ids.length;index++){
     const q=gradedRows?.[index]||known(ids[index]),entry=doc.createElement('article');entry.className='dst-solution-item';entry.dataset.questionNumber=String(index+1);
-    entry.innerHTML='<h2>'+String(index+1).padStart(2,'0')+' <small>정답 '+escape(q.answer==null?'채점 결과 확인 중':displayedAnswer(q,q.answer))+'</small></h2><div class="solbody">'+questionContent(q,true)+'</div>';
+    entry.innerHTML='<h2>'+String(index+1).padStart(2,'0')+' <small>정답 '+escape(q.answer==null?'채점 결과 확인 중':displayedAnswer(q,q.answer))+'</small></h2><div class="solbody">'+questionContent(q,true,false)+'</div>';
     measure.append(entry);
     for(const frame of [...entry.querySelectorAll('iframe')]){
      if(frame.matches('.ds-student-fragment'))await window.DSStudentFragment.fit(frame);else await sizeFrame(frame);
@@ -403,10 +406,11 @@ function typeOptions(){if(csat||receivedSource)return unitOptions().filter(u=>!u
 function criteria(){
  const t=typeOptions().find(t=>t.id===type);
  const typeIds=!type||scopeMode==='unit'?[]:scopeMode==='family'&&t?.familyId?typeOptions().filter(x=>x.familyId===t.familyId).map(x=>x.id):[type];
- return {purpose:'timeattack',sourceKind:'existing_print',subject:currentSubject,...(book?{bookId:book}:{}),unitIds:appliedUnitIds(),typeIds:[...new Set(typeIds)]};
+ const fixed=fixedTimed();if(fixed)return {purpose:'timeattack',sourceKind:'existing_print',subject:currentSubject,difficulty,fixedSetId:fixed.id,fixedSetRevision:signed()?fixed.revision:fixed.guestRevision,unitIds:[],typeIds:[]};
+ return {purpose:'timeattack',sourceKind:'existing_print',subject:currentSubject,...(difficulty?{difficulty}:{}),...(book?{bookId:book}:{}),unitIds:appliedUnitIds(),typeIds:[...new Set(typeIds)]};
 }
 function pendingUnitRange(){if(csat||receivedSource)return false;const r=unitRange.snapshot();return r.draftMode!==r.appliedMode||r.draftMode!=='single'&&(r.draft.length!==r.applied.length||r.draft.some(id=>!r.applied.includes(id)));}
-function currentSelectionScope(){if(csat||receivedSource)return undefined;const c=criteria();return {subject:c.subject,...(c.bookId?{bookId:c.bookId}:{}),unitIds:[...c.unitIds],typeIds:[...c.typeIds],...(level?{level:String(level)}:{})};}
+function currentSelectionScope(){if(csat||receivedSource)return undefined;const c=criteria();return {subject:c.subject,...(c.difficulty?{difficulty:c.difficulty}:{}),...(c.fixedSetId?{fixedSetId:c.fixedSetId,fixedSetRevision:c.fixedSetRevision}:{}),...(c.bookId?{bookId:c.bookId}:{}),unitIds:[...c.unitIds],typeIds:[...c.typeIds],...(level?{level:String(level)}:{})};}
 const receivedSku='NS-CM2-07.pdf';
 function canOpenReceived(row){
  return Boolean(row?.fileId===receivedSku&&row.receiptId&&row.redownloadable!==false);
@@ -443,16 +447,16 @@ async function openReceived(row,delivery){
 // A server-selected guest set has no predownloaded catalog. Validate its bounded,
 // exact-version references and requested scope before storing the signed ticket.
 function validGuestTimedQuestion(q,requested){
- if(!q||typeof q!=='object'||typeof q.id!=='string'||!q.id||q.id.length>220||typeof q.version!=='string'||!q.version||q.version.length>160||q.answerType!=='choice'||typeof q.questionHTML!=='string'||!q.questionHTML.trim()||q.subject!==requested.subject)return false;
+ if(!q||typeof q!=='object'||typeof q.id!=='string'||!q.id||q.id.length>220||typeof q.version!=='string'||!q.version||q.version.length>160||q.answerType!=='choice'||!['어려움','보통','쉬움'].includes(q.difficulty)||requested.difficulty&&q.difficulty!==requested.difficulty||typeof q.questionHTML!=='string'||!q.questionHTML.trim()||q.subject!==requested.subject)return false;
  if(['answer','solution','solutionHTML','solutionFrame','gradedResponses','correctAnswer','answerIndex','answerKey','explanation','correct'].some(k=>k in q))return false;
  if(requested.bookId&&q.bookId!==requested.bookId&&!q.bookIds?.includes(requested.bookId))return false;
  if(requested.unitIds?.length&&!requested.unitIds.includes(q.unitId)&&!requested.unitIds.includes(q.subunitId)&&!q.unitIds?.some(v=>requested.unitIds.includes(v)))return false;
  if(requested.typeIds?.length&&!requested.typeIds.includes(q.typeId)&&!q.typeIds?.some(v=>requested.typeIds.includes(v)))return false;
- if(requested.stage&&String(q.stage??q.level??q.difficulty)!==requested.stage)return false;
+ if(requested.stage&&String(q.stage??q.level??'')!==requested.stage)return false;
  return true;
 }
 function cleanRemote(r){
- return (r.questions||[]).filter(q=>typeof q.id==='string'&&!byId.has(q.id)&&typeof q.version==='string'&&q.id.length<220).map(q=>({...q,level:q.stage??q.level??(Number.isInteger(q.difficulty)?q.difficulty:null)}));
+ return (r.questions||[]).filter(q=>typeof q.id==='string'&&!byId.has(q.id)&&typeof q.version==='string'&&q.id.length<220).map(q=>({...q,level:q.stage??q.level??null}));
 }
 function preparedSelectionKey(){const selected=currentSelectionScope();return selected?JSON.stringify({...selected,unitIds:[...selected.unitIds].sort(),typeIds:[...(selected.typeIds||[])].sort(),epoch,member:signed()}):null;}
 async function loadCatalog({prepare=false}={}){
@@ -465,7 +469,8 @@ async function loadCatalog({prepare=false}={}){
  const prepareLimit=Math.max(1,Math.min(25,Number.isSafeInteger(count)&&count>0?count:10));
  const r=await (compact?service().timedCatalog({...requested,...(prepare?{selectionLimit:prepareLimit,...(level?{level:String(level)}:{})}:{})}):member?service().catalog(requested):guestWorkbook().catalog({...requested,summaryOnly:true}));if(own!==seq||signed()!==member)return;
  let rows=member?cleanRemote(r).filter(q=>q.sourceKind===requested.sourceKind&&q.subject===requested.subject&&(!requested.bookId||(q.bookId===requested.bookId||q.bookIds?.includes(requested.bookId)))&&(!requested.unitIds.length||requested.unitIds.includes(q.unitId)||requested.unitIds.includes(q.subunitId)||q.unitIds?.some(v=>requested.unitIds.includes(v)))&&(!requested.typeIds.length||requested.typeIds.includes(q.typeId)||q.typeIds?.some(v=>requested.typeIds.includes(v)))):
- (r.questions||[]).map(q=>({...q,level:q.stage??q.level??q.difficulty}));
+ (r.questions||[]).map(q=>({...q,level:q.stage??q.level??''}));
+ if(requested.difficulty&&rows.some(q=>q.difficulty!==requested.difficulty))throw Error('difficulty_changed');
  const source=receivedSource;
  if(compact||guestCompact){const counts=new Map(r.inventory.map(v=>[JSON.stringify([v.bookId,v.unitId]),v.count]));subjectInventory.set(requested.subject,{counts,at:Date.now()});}
  else if(!source&&!requested.bookId&&!requested.unitIds.length&&!requested.typeIds.length)rememberInventory(requested.subject,rows);
@@ -475,7 +480,7 @@ async function loadCatalog({prepare=false}={}){
  finally{if(own===seq)paint();}
 }
 function availableCount(){return remote?.compact?(level?(remote.levelCounts[level]||0):remote.totalCount):candidates().length;}
-function candidates(){return (remote?.rows||[]).filter(q=>!level||String(q.level)===level);}
+function candidates(){return (remote?.rows||[]).filter(q=>(!difficulty||q.difficulty===difficulty)&&(!level||String(q.level)===level));}
 function field(key,name,values,value){
  return `<label>${name}<select data-time-field="${key}">${options(values,value)}</select></label>`;
 }
@@ -508,23 +513,27 @@ function rangeControls(){
 }
 function customSetup(){
  const books=subjectBooks(),types=typeOptions();
- const scopeFields=receivedSource?'':[
+ const difficult=!csat&&!receivedSource?'<fieldset class="dst-difficulty"><legend>난이도</legend>'+[['어려움','높음'],['보통','보통'],['쉬움','쉬움']].map(([code,label])=>'<button type="button" data-time-difficulty="'+code+'" aria-pressed="'+(difficulty===code)+'">'+label+'</button>').join('')+'</fieldset>':'';
+ const fixedChoices=(window.DSTimedFixedSets||[]).filter(s=>s.subject===currentSubject&&s.difficulty===difficulty&&(!signed()?s.guestTimed===true:true));
+ const fixedField=!csat&&!receivedSource&&fixedChoices.length?field('fixedSet','고난도 세트',[['','단원으로 구성'],...fixedChoices.map(s=>[s.id,s.label+' · 20문항'])],fixedSetId):'';
+ const scopeFields=receivedSource||fixedTimed()?'':[
   field('subject','과목',subjects.map(x=>inventoryOption(x,x,inInventory('','',x))),currentSubject),
   field('book','연계 교재',[['','교재 없이 구성'],...books.map(b=>inventoryOption(b.id,b.label,inInventory(b.id,'')))],book),
   field('unit','단원',[...(!csat&&!receivedSource&&unitRange.snapshot().appliedMode!=='single'?[['__range','선택한 '+appliedUnitIds().length+'개 단원']]:[]),['','전체 단원'],...unitOptions().map(u=>inventoryOption(u.id,u.label,inInventory(book,u.id)))],unitRange.snapshot().appliedMode!=='single'?'__range':unit)
  ].join('');
- const extra=receivedSource?'':'<details class="dst-extra"'+(type||level?' open':'')+'><summary>유형·변형 단계 설정</summary><div class="dst-fields">'+field('type','유형',[['','전체 유형'],...types.map(t=>[t.id,t.label])],type)+field('level','변형 단계',[['','여러 단계 섞기'],...[1,2].map(n=>[n,n+'단계'])],level)+'</div></details>';
+ const extra=receivedSource||fixedTimed()?'':'<details class="dst-extra"'+(type||level?' open':'')+'><summary>유형·변형 단계 설정</summary><div class="dst-fields">'+field('type','유형',[['','전체 유형'],...types.map(t=>[t.id,t.label])],type)+field('level','변형 단계',[['','여러 단계 섞기'],...[1,2,3,4].map(n=>[n,n+'단계'])],level)+'</div></details>';
  const available=remote?availableCount():null;
- const counts=!csat&&!receivedSource?timedCountOptions(available):presets;
+ const counts=fixedTimed()?[20]:!csat&&!receivedSource?timedCountOptions(available):presets;
+ if(fixedTimed()){count=20;minutes=count*2;}
  let adjusted='';
- if(!csat&&!receivedSource&&available!==null){const next=constrainTimedCount(count,available);if(next!==count){adjusted=next?' · 현재 범위에 맞춰 '+next+'문항으로 조정했어요.':'';count=next;minutes=count*2;}}
+ if(!csat&&!receivedSource&&!fixedTimed()&&available!==null){const next=constrainTimedCount(count,available);if(next!==count){adjusted=next?' · 현재 범위에 맞춰 '+next+'문항으로 조정했어요.':'';count=next;minutes=count*2;}}
  const preset=field('preset','시험 구성',counts.map(n=>[n,n+'문항 · '+(n*2)+'분']),count);
- const enough=available!==null && count>=1 && available>=count && !pendingUnitRange();
- const message=pendingUnitRange()?'선택한 시험 범위를 먼저 적용해 주세요.':available===null?(remoteStatus||'문항 수를 확인하고 있어요.'):
+ const enough=(csat||receivedSource||Boolean(difficulty))&&available!==null && count>=1 && available>=count && !pendingUnitRange();
+ const message=!csat&&!receivedSource&&!difficulty?'난이도 높음·보통·쉬움 중 하나를 선택해 주세요.':pendingUnitRange()?'선택한 시험 범위를 먼저 적용해 주세요.':available===null?(remoteStatus||'문항 수를 확인하고 있어요.'):
   '선택 범위 '+available+'문항'+adjusted+(enough?'':available===0?' · 지금 출제할 수 있는 문항이 없어요. 다른 단원을 선택해 주세요.':' · 문항 수를 줄이거나 범위를 넓혀 주세요.');
  const retry=!remote&&remoteStatus&&remoteStatus!=='확인 중'?'<button type="button" data-time-action="catalog">문항 수 다시 확인</button>':'';
  const start='<p role="status" data-time-availability>'+escape(message)+'</p>'+retry+'<button class="dst-start" data-time-action="quote"'+(busy||!enough?' disabled':'')+'>시험 시작</button>';
- return '<div class="dst-fields">'+scopeFields+preset+'</div>'+rangeControls()+extra+start;
+ return difficult+'<div class="dst-fields">'+fixedField+scopeFields+preset+'</div>'+(fixedTimed()?'':rangeControls())+extra+start;
 }
 function startDialog(){
  if(!dialogMode)return '';
@@ -684,7 +693,7 @@ async function reviewFor(item,id,repaint=true){
  try{const response=await service().review({setId:item.setId,questionId:id,version:q.version});
   if(epoch!==generation||active?.setId!==item.setId)return;
   const review=response.question||response.review||response;if(review.version!==q.version)throw Error('review_version');
-  const next={...known(id),answer:item.gradedResponses?.[id]?.answer??review.answer,solution:review.solution||'',solutionHTML:review.solutionHTML||'',_reviewSet:item.setId,_reviewEpoch:generation,_reviewError:false};resources.set(id,next);
+  const next={...known(id),answer:item.gradedResponses?.[id]?.answer??review.answer,solution:review.solution||'',solutionHTML:review.solutionHTML||'',metadata:{...(known(id)?.metadata||{}),...(review.metadata||{})},_reviewSet:item.setId,_reviewEpoch:generation,_reviewError:false};resources.set(id,next);
   if(repaint&&active?.setId===item.setId)paint();return next;
  }catch(e){if(epoch===generation){resources.set(id,{...known(id),_reviewError:true});if(repaint&&active?.setId===item.setId)paint();}throw e;
  }finally{done?.();reviewLoads.delete(key);}})();reviewLoads.set(key,task);return task;
@@ -754,7 +763,7 @@ function flushDraft(item){
   }catch(err){if(ownerEpoch===epoch){item.pendingAnswers={...draft,...item.pendingAnswers};item.dirty=true;const msg=document.querySelector(scope+'>[role=status]');if(msg)msg.textContent='답 저장을 확인하지 못했어요. 세트를 닫기 전에 다시 시도해 주세요.';}throw err;}
  });return draftQueue;
 }
-async function action(command){if(busy)return;if(['quote','start-public','start'].includes(command)&&pendingUnitRange()){notice='선택한 시험 범위를 먼저 적용해 주세요.';paint();return;}const sessionEpoch=epoch;notice='';
+async function action(command){if(busy)return;if(['quote','start-public','start'].includes(command)&&!csat&&!receivedSource&&!difficulty){notice='난이도를 먼저 선택해 주세요.';paint();return;}if(['quote','start-public','start'].includes(command)&&pendingUnitRange()){notice='선택한 시험 범위를 먼저 적용해 주세요.';paint();return;}const sessionEpoch=epoch;notice='';
  if(command==='retry-grade'){gradeError=false;paint();void loadSubmittedResult();return;}
  if(command==='dismiss'){dialogMode='';quote=null;notice='';paint();document.querySelector(scope+' [data-time-action="quote"]')?.focus();return;}
  if(command==='apply-range'){if(csat||receivedSource)return;if(!unitRange.apply(unitOptions().map(u=>u.id))){rangeError='단원을 하나 이상 선택해 주세요.';paint();return;}unit='';type='';scopeMode='specific';quote=null;quotedSelectionScope=null;rangeError='';await loadCatalog({prepare:true});return;}
@@ -839,8 +848,8 @@ async function action(command){if(busy)return;if(['quote','start-public','start'
   if(!remote)await loadCatalog();
   if(sessionEpoch!==epoch)return;
   if(!remote||count<1||availableCount()<count){notice=remote?'':remoteStatus;dialogMode=remote?'short':'error';return;}
-  if(remote.compact&&(remote.preparedKey!==preparedSelectionKey()||candidates().length<count)){const selectionSeq=seq;const chosen=await service().timedCatalog({...criteria(),selectionLimit:count,...(level?{level}: {})});if(sessionEpoch!==epoch||selectionSeq!==seq)return;remote={...remote,rows:cleanRemote(chosen),totalCount:chosen.totalCount,levelCounts:chosen.levelCounts,preparedKey:preparedSelectionKey()};const actual=constrainTimedCount(count,Math.min(availableCount(),remote.rows.length));if(actual<1){dialogMode='short';return;}if(actual<count){count=actual;minutes=count*2;notice='현재 범위에 맞춰 '+count+'문항으로 구성했어요.';}for(const q of remote.rows)catalogById.set(q.id,q);}
-  selection=candidates().map(q=>q.id);for(let i=selection.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[selection[i],selection[j]]=[selection[j],selection[i]];}selection=[...selection.filter(id=>catalogById.get(id)?.sourceKind==='existing_print'),...selection.filter(id=>catalogById.get(id)?.sourceKind!=='existing_print')].slice(0,count);if(selection.length!==count)throw Error('조건에 맞는 문항이 없어요.');quotedSelectionScope=currentSelectionScope();const r=await service().quote({questionIds:selection,durationSeconds:minutes*60,...(quotedSelectionScope?{selectionScope:quotedSelectionScope}:{})});if(sessionEpoch!==epoch)return;if(!Number.isSafeInteger(r.chargePoints)||r.chargePoints<0)throw Error('문항별 포인트를 확인할 수 없어요.');if(!Array.isArray(r.questions)||r.questions.length!==selection.length||r.questions.some((q,i)=>q.id!==selection[i]||q.version!==catalogById.get(q.id)?.version)){
+  if(remote.compact&&(remote.preparedKey!==preparedSelectionKey()||candidates().length<count)){const selectionSeq=seq;const chosen=await service().timedCatalog({...criteria(),selectionLimit:count,...(level?{level}: {})});if(sessionEpoch!==epoch||selectionSeq!==seq)return;remote={...remote,rows:cleanRemote(chosen),totalCount:chosen.totalCount,levelCounts:chosen.levelCounts,preparedKey:preparedSelectionKey()};const actual=constrainTimedCount(count,Math.min(availableCount(),remote.rows.length));if(actual<1){dialogMode='short';return;}if(actual<count){if(fixedTimed())throw Error('fixed_timed_changed');count=actual;minutes=count*2;notice='현재 범위에 맞춰 '+count+'문항으로 구성했어요.';}for(const q of remote.rows)catalogById.set(q.id,q);}
+  selection=candidates().map(q=>q.id);for(let i=fixedTimed()?0:selection.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[selection[i],selection[j]]=[selection[j],selection[i]];}selection=[...selection.filter(id=>catalogById.get(id)?.sourceKind==='existing_print'),...selection.filter(id=>catalogById.get(id)?.sourceKind!=='existing_print')].slice(0,count);if(selection.length!==count)throw Error('조건에 맞는 문항이 없어요.');quotedSelectionScope=currentSelectionScope();const r=await service().quote({questionIds:selection,durationSeconds:minutes*60,...(quotedSelectionScope?{selectionScope:quotedSelectionScope}:{})});if(sessionEpoch!==epoch)return;if(!Number.isSafeInteger(r.chargePoints)||r.chargePoints<0)throw Error('문항별 포인트를 확인할 수 없어요.');if(!Array.isArray(r.questions)||r.questions.length!==selection.length||r.questions.some((q,i)=>q.id!==selection[i]||q.version!==catalogById.get(q.id)?.version)){
    remote=null;quote=null;notice='';remoteStatus='문항 목록이 바뀌었어요. 선택한 교재와 단원을 다시 확인해 주세요.';return;
   }
   quote=r;notice='';dialogMode='quote';req=nextRequest();}
@@ -896,6 +905,7 @@ document.addEventListener('change',e=>{
  if(e.target.hasAttribute('data-time-range-mode')){if(unitRange.begin(e.target.value,unit)){quote=null;quotedSelectionScope=null;rangeError='';paint();}return;}
  if(e.target.hasAttribute('data-time-range-unit')){const id=e.target.dataset.timeRangeUnit;if(!unitOptions().some(u=>u.id===id))return;unitRange.toggle(id,e.target.checked);rangeError='';const button=document.querySelector(scope+' [data-time-action="apply-range"]');if(button)button.disabled=!unitRange.snapshot().draft.length;const error=document.querySelector(scope+' [data-time-range-error]');if(error)error.textContent='';const start=document.querySelector(scope+' [data-time-action=quote]');if(start)start.disabled=pendingUnitRange()||!remote||count<1||availableCount()<count;const status=document.querySelector(scope+' [data-time-availability]');if(status&&pendingUnitRange())status.textContent='선택한 시험 범위를 먼저 적용해 주세요.';}
 });
+document.addEventListener('click',e=>{const button=e.target.closest?.('[data-time-difficulty]');if(!button||csat||receivedSource||active||busy||!button.closest(scope))return;const next=button.dataset.timeDifficulty;if(!['어려움','보통','쉬움'].includes(next))return;difficulty=next;fixedSetId='';quote=null;quotedSelectionScope=null;selection=[];subjectInventory.clear();notice='';loadCatalog({prepare:!csat&&!receivedSource});});
 document.addEventListener('change',e=>{const key=e.target.dataset.timeField;if(!key||busy||!e.target.closest(scope))return;const v=e.target.value;const previousCount=count;
  if(!signed()&&!guestWorkbook()){
   if(csat||existingSchoolTrial()?.status==='running')return;
@@ -907,10 +917,11 @@ document.addEventListener('change',e=>{const key=e.target.dataset.timeField;if(!
   normalizeGuestCount();notice='';paint();document.querySelector(scope+' [data-time-field="'+key+'"]')?.focus({preventScroll:true});
   return;
  }
- if(key==='subject'){if(!subjects.includes(v))return;unitRange.reset();rangeError='';currentSubject=v;if(gradeNames.includes(v))grade=gradeNames.indexOf(v);book='';unit='';type='';level='';scopeMode='specific';}
+ if(key==='subject'){if(!subjects.includes(v))return;difficulty='';fixedSetId='';unitRange.reset();rangeError='';currentSubject=v;if(gradeNames.includes(v))grade=gradeNames.indexOf(v);book='';unit='';type='';level='';scopeMode='specific';}
  if(key==='unit'){if(v==='__range')return;if(v&&!unitOptions().some(u=>u.id===v))return;unit=v;unitRange.single(v);rangeError='';type='';scopeMode='specific';}if(key==='type'){type=v;scopeMode='specific';if(type&&!unit&&!appliedUnitIds().length){unit=unitOptions().find(u=>u.types?.some(t=>t.id===type))?.id||'';unitRange.single(unit);}}
+ if(key==='fixedSet'){const s=(window.DSTimedFixedSets||[]).find(s=>s.id===v&&s.subject===currentSubject&&s.difficulty===difficulty);if(v&&!s)return;fixedSetId=v;book='';unit='';type='';level='';unitRange.reset();if(s){count=20;minutes=count*2;}}
  if(key==='level')level=v;if(key==='preset'){if(!(csat||receivedSource?presets:timedCountOptions(remote?availableCount():null)).includes(Number(v)))return;count=Number(v);minutes=count*2;}if(key==='book'){book=v;unitRange.reset();rangeError='';unit='';type='';scopeMode='specific';}
- quote=null;quotedSelectionScope=null;notice='';const needsLargerSelection=key==='preset'&&count>previousCount&&!csat&&!receivedSource&&!(remote?.preparedKey===preparedSelectionKey()&&candidates().length>=count);if(['subject','book','unit','type'].includes(key)||key==='level'&&!csat&&!receivedSource||needsLargerSelection)loadCatalog({prepare:!csat&&!receivedSource});else paint();});
+ quote=null;quotedSelectionScope=null;notice='';const needsLargerSelection=key==='preset'&&count>previousCount&&!csat&&!receivedSource&&!(remote?.preparedKey===preparedSelectionKey()&&candidates().length>=count);if(['subject','book','unit','type','fixedSet'].includes(key)||key==='level'&&!csat&&!receivedSource||needsLargerSelection)loadCatalog({prepare:!csat&&!receivedSource});else paint();});
 function recordAnswer(id,value){
  const item=active;
  if(!item?.questionIds.includes(id)||item.status!=='running'||remaining()===0)return;
