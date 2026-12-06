@@ -90,7 +90,7 @@
     if (!selected?.length || !selected.some(u => u.strict)) return null;
     const rules = selected.flatMap(u => u.locations || []);
     return q => rules.some(r => {
-      if (q.bookId !== r.book || q.unitId !== r.unit) return false;
+      if (q.bookId !== r.book || (q.unitId !== r.unit && !q.permittedUnits?.includes(r.unit))) return false;
       if (!r.chapter) return true;
       const bound = editions.get(q.id + '@' + q.version);
       return bound?.book === r.book && bound.unit === r.unit && bound.title === r.chapter;

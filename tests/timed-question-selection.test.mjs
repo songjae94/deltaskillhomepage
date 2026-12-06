@@ -66,6 +66,23 @@ test('one textbook title pools its own stages before other titles and sends only
   assert.equal(result.fullBooks.find(b=>b.id==='GJCALC1').count,2);
 });
 
+test('unclassified member rows can serve a whole book without breaking or entering a specific chapter', async () => {
+  const h=harness([row('classified'),row('uncategorized',{unitId:null}),peer('extra'),
+    row('outside',{bookId:'peer',unitId:null}),row('invalid',{id:''})]);
+  const specific=await h.read({supplement:true});
+  assert.deepEqual(plain(specific.rows.map(q=>q.id)),['classified','extra']);
+  const scope={...baseScope,unitIds:[]};
+  const all=await h.read({scope,supplement:true});
+  assert.deepEqual(plain(all.rows.map(q=>q.id)).sort(),['classified','extra','uncategorized']);
+  const plan=h.api.plan({scope,rows:all.rows,count:3});
+  assert.deepEqual(plain(plan.selectionScope.unitIds),[]);
+  assert.equal(plan.questionIds.length,3);
+  const multi=harness([row('two-units',{unitId:null,unitIds:['U1','U2'],typeId:null})]);
+  assert.equal((await multi.read()).totalCount,1);
+  assert.equal((await multi.read({scope:{...baseScope,unitIds:['OTHER']}})).totalCount,0);
+  assert.equal((await multi.read({scope:{...baseScope,typeIds:['T']}})).totalCount,0);
+});
+
 test('book priority, exact primary type and unit, logical dedup and pinned quote/draw agree', async () => {
   const h = harness([peer('linked'), peer('wrong-unit',{unitId:'P2'}), peer('alias',{familyId:'f'}),
     row('native',{familyId:'f'}), row('int',{answerType:'integer'}), peer('secondary',{typeId:'X',typeIds:['T']}),

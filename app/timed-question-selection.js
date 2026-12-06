@@ -71,7 +71,7 @@
     const counts = new Map();
     for (const row of rows) {
       for (const bookId of ['', row.bookId]) {
-        for (const unitId of ['', row.unitId]) {
+        for (const unitId of new Set(['', ...row.permittedUnits])) {
           const key = tuple(bookId, unitId);
           if (!counts.has(key)) counts.set(key, {bookId, unitId, groups:new Set()});
           counts.get(key).groups.add(groupOf(row));
@@ -97,7 +97,8 @@
     const versions = new Map();
     for (const q of response.questions) {
       if (q?.subject !== subject || q.answerType !== 'choice' || (member && q.sourceKind !== 'existing_print')) continue;
-      if (!text(q.id) || !text(q.version) || !text(q.bookId) || !text(q.unitId)) throw Error('invalid_timed_catalog');
+      if (!text(q.id) || !text(q.version) || !text(q.bookId)) continue;
+      if (!member && !text(q.unitId)) continue;
       if (versions.has(q.id) && versions.get(q.id) !== q.version) throw Error('timed_version_changed');
       versions.set(q.id, q.version);
       const publicOriginalGroup = window.DSTimedOriginalGroups?.lookup?.(q);
@@ -106,7 +107,9 @@
         if (!window.DSTimedOriginalGroups) throw Error('missing_timed_original_groups');
         continue;
       }
-      current.push({...q, publicOriginalGroup, verifiedOrigin, level:q.stage ?? q.level ?? ''});
+      const aliases = member && Array.isArray(q.unitIds) ? q.unitIds.filter(text) : [];
+      const permittedUnits = unique([q.unitId,...aliases].filter(text));
+      current.push({...q, publicOriginalGroup, verifiedOrigin, permittedUnits, level:q.stage ?? q.level ?? ''});
     }
     await window.DSTimedCurriculum?.prepare?.(current);
     for (const q of current) {
@@ -120,8 +123,9 @@
       if ((scope.difficulty && q.difficulty !== scope.difficulty) || (scope.level && String(q.level) !== String(scope.level))) continue;
       if (!has(scope.typeIds, q.typeId)) continue;
       if (scope.bookId && !baseBooks.has(q.bookId)) {
-        if (supplement && q.verifiedOrigin) outside.push(q);
-      } else if (has(scope.unitIds, q.unitId) && (!pins || pins.has(tuple(q.id, q.version))) && (!baseFilter || baseFilter(q))) {
+        if (supplement && q.verifiedOrigin && text(q.unitId)) outside.push(q);
+      } else if ((!scope.unitIds?.length || q.permittedUnits.some(id=>scope.unitIds.includes(id))) &&
+                 (!pins || pins.has(tuple(q.id, q.version))) && (!baseFilter || baseFilter(q))) {
         native.push(q);
       }
     }
@@ -173,7 +177,7 @@
     if (scope.bookId && selected.some(q => q.bookId !== scope.bookId)) {
       if (counts.size === 1) selectionScope.bookId = selected[0].bookId;
       else delete selectionScope.bookId;
-      selectionScope.unitIds = unique(selected.map(q => q.unitId));
+      selectionScope.unitIds = selected.every(q=>text(q.unitId)) ? unique(selected.map(q => q.unitId)) : [];
       // A native permit may have no registered primary type. Its pinned ID and
       // version stay compulsory even when the server cannot filter it by type.
       selectionScope.typeIds = selected.every(q => text(q.typeId)) ? unique(selected.map(q => q.typeId)) : [];
