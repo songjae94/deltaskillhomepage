@@ -1,0 +1,1017 @@
+<!DOCTYPE html><html lang="ko"><head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; frame-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; form-action 'self'; base-uri 'self'"><script src="/site-environment.js"></script><meta charset="utf-8"><script async src="/assets/wait-status.js?v=1b06e0f0187b"></script><meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+// Public and legacy entries share the member notes route; this file is the single recording engine.
+if(new URLSearchParams(location.search).get('embedded')!=='1'||window.parent===window){
+ const q=new URLSearchParams(location.search);q.delete('embedded');if(!q.size)q.set('compose','1');
+ location.replace('/my/notes/?'+q.toString()+location.hash);
+}
+</script>
+<meta name="theme-color" content="#F7F8FC">
+<link rel="stylesheet" crossorigin href="/assets/fonts/pretendard/pretendardvariable-dynamic-subset.min.css">
+<title>델타스킬 · AI 오답노트</title>
+<meta name="description" content="모의고사 본 뒤 5분 오답노트 체크로 나에게 맞는 학습 처방을 받는 델타스킬 AI 오답노트.">
+<link rel="canonical" href="/pilot/">
+<link rel="icon" href="/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://g3-full-review.deltaskill-home.pages.dev/pilot/">
+<meta property="og:title" content="델타스킬 · AI 오답노트">
+<meta property="og:description" content="모의고사 본 뒤 5분 오답노트 체크로 나에게 맞는 학습 처방을 받는 델타스킬 AI 오답노트.">
+<meta property="og:image" content="https://g3-full-review.deltaskill-home.pages.dev/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--bg:#F7F8FC;--panel:#fff;--panel2:#F7F8FC;--line:#DFE3ED;--line2:#B9C2D3;--ink:#172B43;--mut:#3C4A60;--mut2:#5B6678;--brand:#245BD6;--brand2:#1D4DB8;--brandInk:#1D4DB8;--brandSoft:#EEF3FF;--brandSoft2:#DCE6FA;--ok:#1E6B45;--no:#B42318;--amber:#B42318;--r:20px;--ease:cubic-bezier(.16,1,.3,1)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg);color-scheme:light}
+body{font-family:"Pretendard Variable",Pretendard,system-ui,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
+.app{max-width:480px;margin:0 auto;min-height:100vh;padding-bottom:104px;position:relative}
+.app:before{content:"";position:fixed;top:0;left:50%;transform:translateX(-50%);width:540px;height:440px;background:radial-gradient(58% 60% at 50% 0,rgba(36,91,214,.20),transparent 72%);pointer-events:none;z-index:0}
+.top{position:sticky;top:0;z-index:20;background:rgba(247,248,252,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding:13px 16px}
+.brand{font-weight:800;font-size:16px;letter-spacing:-.3px}.brand span{color:var(--brand)}
+.sub{font-size:12px;color:var(--mut2);margin-top:1px}
+.prog{height:4px;background:rgba(23,43,67,.07);border-radius:9px;margin-top:11px;overflow:hidden}.prog>i{display:block;height:100%;background:linear-gradient(90deg,#245BD6,#245BD6);width:0;transition:width .35s var(--ease);box-shadow:0 0 12px rgba(36,91,214,.5)}
+.pad{padding:20px 16px;position:relative;z-index:1}.h{font-size:23px;font-weight:800;letter-spacing:-.5px;margin:6px 0 6px;line-height:1.26}.desc{font-size:13.5px;color:var(--mut);margin-bottom:20px;line-height:1.6}
+.field{margin-bottom:15px}.field label{font-size:12.5px;font-weight:600;color:var(--mut);display:block;margin-bottom:7px}
+input.txt{width:100%;padding:14px 15px;border:1.5px solid rgba(36,91,214,.42);border-radius:13px;font-size:16px;background:rgba(36,91,214,.06);color:var(--ink)}input.txt::placeholder{color:#3C4A60}input.txt:focus{outline:none;border-color:var(--brand);background:rgba(36,91,214,.1)}input:-webkit-autofill,input:-webkit-autofill:focus,input:-webkit-autofill:hover,.numin:-webkit-autofill{-webkit-text-fill-color:var(--ink);-webkit-box-shadow:0 0 0 1000px #fff inset;caret-color:var(--ink);border-color:var(--line2)}
+.seg{display:flex;gap:8px}.seg button{flex:1;padding:13px 6px;border:1px solid var(--line);background:var(--panel);border-radius:13px;font-size:14px;font-weight:600;color:var(--mut);transition:all .2s var(--ease)}.seg button.on{border-color:rgba(36,91,214,.55);background:rgba(36,91,214,.14);color:var(--brand2)}
+.acg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.acg button{padding:13px 6px;border:1px solid var(--line);background:var(--panel);border-radius:13px;font-size:13.5px;font-weight:600;color:var(--mut);transition:all .2s var(--ease)}.acg button.on{border-color:rgba(36,91,214,.55);background:rgba(36,91,214,.14);color:var(--brand2)}.acg button.full{grid-column:1/-1}
+.btn{width:100%;padding:16px;border:none;border-radius:14px;background:var(--brand);color:#fff;font-size:15.5px;font-weight:700;letter-spacing:-.2px;transition:all .25s var(--ease)}.btn:not(:disabled):hover{background:#245BD6;transform:translateY(-1px)}.btn:disabled{background:rgba(23,43,67,.08);color:var(--mut2)}.btn.ghost{background:transparent;color:var(--brand2);border:1px solid var(--line)}.btn.ghost:hover{background:rgba(23,43,67,.04);border-color:var(--line2)}
+.fab{position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,var(--bg) 26%);z-index:20}
+.consent{display:flex;gap:11px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px;margin:7px 0 4px;transition:all .2s var(--ease)}.consent.on{border-color:rgba(36,91,214,.5);background:rgba(36,91,214,.07)}.consent input{width:20px;height:20px;margin-top:1px;flex-shrink:0;accent-color:var(--brand)}.consent .ct{font-size:12.5px;color:var(--mut)}.consent .ct b{color:var(--ink);font-weight:700}
+.legalbox{font-size:11px;color:var(--mut2);background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:11px;padding:11px 13px;max-height:124px;overflow:auto;margin-bottom:9px;line-height:1.75}.legalbox b{color:var(--mut)}
+.sechd{font-size:11.5px;font-weight:700;color:var(--mut2);margin:22px 2px 10px;letter-spacing:.05em;display:flex;align-items:center;gap:7px}.sechd:before{content:"";width:5px;height:5px;border-radius:50%;background:var(--brand);box-shadow:0 0 9px 1px rgba(36,91,214,.75)}
+.q{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:15px;margin-bottom:11px;color:var(--ink);transition:border-color .2s var(--ease)}
+.qh{display:flex;align-items:center;gap:9px;margin-bottom:12px}.qno{font-weight:800;font-size:15px;min-width:24px;color:var(--ink)}.qmeta{font-size:11.5px;color:var(--mut2);flex:1;line-height:1.5}.qmeta b{color:var(--mut);font-weight:600}
+.badge{font-size:10.5px;font-weight:700;padding:4px 10px;border-radius:20px;letter-spacing:.02em}.badge.o{background:rgba(30,107,69,.13);color:var(--ok)}.badge.x{background:rgba(180,35,24,.14);color:var(--no)}
+.chips{display:flex;gap:7px;flex-wrap:wrap}.chip{padding:11px 0;min-width:44px;flex:1;text-align:center;border:1px solid var(--line);border-radius:12px;background:var(--panel2);font-size:15px;font-weight:700;color:var(--mut);transition:all .18s var(--ease)}.chip.on{border-color:rgba(36,91,214,.6);background:rgba(36,91,214,.18);color:#172B43;box-shadow:inset 0 0 0 1px rgba(36,91,214,.25)}
+.numin{width:120px;padding:12px;border:1px solid var(--line);border-radius:12px;font-size:16px;text-align:center;font-weight:700;background:var(--panel2);color:var(--ink)}.numrow{display:flex;gap:8px;align-items:stretch}.numrow .numin{flex:0 0 130px}.numgo{padding:0 20px;border:1px solid rgba(36,91,214,.6);border-radius:12px;background:rgba(36,91,214,.18);color:#172B43;font-size:14.5px;font-weight:800;cursor:pointer;transition:all .18s var(--ease)}.numgo:disabled{opacity:.35;cursor:default}.numgo.done{border-color:var(--line);background:var(--panel2);color:var(--mut2)}body.qlight .numgo{color:#1c4fa0;background:rgba(36,91,214,.15);border-color:rgba(36,91,214,.5)}body.qlight .numgo.done{background:var(--panel2);color:var(--mut2);border-color:var(--line)}.numin::placeholder{color:var(--mut2)}.numin:focus{outline:none;border-color:var(--brand)}
+.diag{margin-top:13px;padding-top:13px;border-top:1px dashed var(--line)}.dlab{font-size:11.5px;color:var(--mut2);margin:2px 0 8px;font-weight:600}
+.rchips{display:flex;gap:6px;flex-wrap:wrap}.rchip{padding:8px 12px;border:1px solid var(--line);border-radius:20px;background:var(--panel);font-size:12.5px;color:var(--mut);transition:all .18s var(--ease)}.rchip.on{border-color:rgba(180,35,24,.5);background:rgba(180,35,24,.13);color:var(--amber);font-weight:600}
+.rchip.dqok{border-color:var(--ok);background:rgba(30,107,69,.13);color:var(--ok);font-weight:600}
+.rchip.dqno{border-color:var(--no,#B42318);background:rgba(180,35,24,.10);color:var(--no,#B42318)}
+.dqwhy{font-size:12.5px;color:var(--mut);line-height:1.6;margin:0 2px 10px;padding:9px 12px;border-left:2px solid var(--brandInk);background:var(--panel2);border-radius:0 10px 10px 0}
+/* ── 오답만 체크 화면 (채점 없이 틀린 문항만 고르기) ── */
+.gwrap{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+@media(max-width:359px){.gwrap{grid-template-columns:repeat(5,1fr)}}
+.gn{border:1px solid var(--line);background:var(--panel);border-radius:13px;padding:9px 2px 7px;cursor:pointer;font-family:inherit;color:var(--ink);
+ display:flex;flex-direction:column;align-items:center;gap:1px;transition:all .15s var(--ease);-webkit-tap-highlight-color:transparent}
+.gn b{font-size:15.5px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.15}
+.gn s{text-decoration:none;font-size:9.5px;color:var(--mut2)}
+.gn.x{background:rgba(180,35,24,.2);border-color:rgba(180,35,24,.24);color:var(--no)}
+.gn.x s{color:var(--no);opacity:.8}
+.gn.g{background:transparent;border-color:rgba(180,35,24,.85);border-width:2px;color:var(--amber)}
+.gn.g s{color:var(--amber);opacity:.85}
+.scoretop{position:sticky;top:93px;z-index:6;background:var(--panel);border:1px solid var(--line2);border-radius:16px;
+ padding:11px 15px;margin:2px 0 12px;display:flex;align-items:center;gap:13px;
+ box-shadow:0 6px 18px -8px rgba(23,43,77,.28)}
+.scoretop .sc{font-size:25px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.03em;line-height:1.1}
+.scoretop .sc span{font-size:13px;font-weight:600;color:var(--mut2)}
+.scoretop .sd{font-size:11.5px;color:var(--mut2);line-height:1.55}
+.scoretop .sd b{color:var(--no);font-weight:700}
+.scoretop .sd i{font-style:normal;color:var(--amber);font-weight:700}
+.legend{display:flex;gap:13px;font-size:11.5px;color:var(--mut2);margin:9px 2px 14px;flex-wrap:wrap}
+.legend em{font-style:normal;display:inline-flex;align-items:center;gap:5px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;border:1px solid var(--line)}
+.legend i.x{background:rgba(180,35,24,.3);border-color:rgba(180,35,24,.62)}
+.legend i.g{background:transparent;border-color:rgba(180,35,24,.85);border-width:2px}
+.q.gs{border-color:rgba(180,35,24,.45)}
+.badge.g{background:transparent;box-shadow:inset 0 0 0 1px rgba(180,35,24,.75);color:var(--amber)}
+.empty{text-align:center;color:var(--mut2);font-size:12.5px;padding:22px 10px;border:1px dashed var(--line);border-radius:16px}
+/* 입력 끝난 문항은 한 줄로 접힌다 — 탭하면 다시 열려 수정 */
+.nsum{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;
+ padding:11px 14px;margin-bottom:9px;cursor:pointer;font-size:13px;transition:border-color .15s var(--ease);-webkit-tap-highlight-color:transparent}
+.nsum:hover{border-color:var(--line2)}
+.nsum.gs{border-color:rgba(180,35,24,.42)}
+.nsum b{font-weight:800;min-width:22px;font-variant-numeric:tabular-nums}
+.nsum .t{color:var(--mut);font-size:12.5px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nsum .ck{font-size:11.5px;font-weight:700;color:var(--ok);flex:none}
+.nsum .ck.wait{color:var(--amber)}
+/* 카드 안 상태 선택 — 틀림 / 찍어서 맞음 */
+.stat{display:flex;gap:7px;margin:10px 0 13px}
+.stat button{flex:1;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:10px 6px;
+ font-family:inherit;font-size:12.5px;color:var(--mut);cursor:pointer;font-weight:600;transition:all .15s var(--ease)}
+.stat button.on{border-color:rgba(180,35,24,.62);background:rgba(180,35,24,.13);color:var(--no)}
+.stat button.gon{border-color:rgba(180,35,24,.85);border-width:2px;background:transparent;color:var(--amber)}
+.ndone{display:flex;gap:8px;margin-top:14px}
+/* 카드 안 단계 버튼 — 최종 저장 버튼보다 한 단계 낮춘 톤 (같은 파랑 계열) */
+.ndone .ib{flex:1;background:var(--brandSoft);color:var(--brandInk);border:0;border-radius:13px;padding:12px;font-family:inherit;
+ font-weight:800;font-size:14px;cursor:pointer;letter-spacing:-.01em;transition:background .15s var(--ease)}
+.ndone .ib:hover{background:var(--brandSoft2)}
+.ndone .rm{border:1px solid var(--line);background:none;color:var(--mut2);border-radius:13px;padding:12px 14px;
+ font-family:inherit;font-size:12.5px;cursor:pointer}
+.hint{font-size:11.5px;color:var(--mut2);margin:9px 2px 14px;line-height:1.6}
+.hint i{display:inline-block;width:11px;height:11px;border-radius:4px;border:1px solid var(--line);vertical-align:-1px;margin:0 3px 0 7px}
+.hint i.x{background:rgba(180,35,24,.32);border-color:rgba(180,35,24,.62)}
+.hint i.g{background:transparent;border-color:rgba(180,35,24,.85);border-width:2px}
+/* 인트로에서 바로 누르는 선택 카드 (하단 버튼 대신) */
+.pick{display:block;width:100%;text-align:left;background:rgba(23,43,67,.02);border:1px solid rgba(23,43,67,.34);border-radius:18px;
+ padding:17px 44px 17px 18px;margin-bottom:11px;position:relative;font-family:inherit;color:var(--ink);cursor:pointer;
+ transition:border-color .18s var(--ease),background .18s var(--ease),transform .1s var(--ease);-webkit-tap-highlight-color:transparent}
+.pick:hover,.pick:active{border-color:var(--brand);background:rgba(36,91,214,.09);box-shadow:inset 0 0 0 1px var(--brand)}
+.pick:hover .pa,.pick:active .pa{color:var(--brand)}
+.pick:hover .pt,.pick:active .pt{color:#172B43}
+.pick:active{transform:scale(.993)}
+.pick:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.pick:disabled{opacity:.45;cursor:default;transform:none;box-shadow:none}
+.pick .pt{display:block;font-size:15.5px;font-weight:800;letter-spacing:-.022em;margin-bottom:4px;color:var(--ink)}
+.pick .pd{display:block;font-size:12.5px;color:var(--mut);line-height:1.6}
+.pick .pa{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:20px;color:rgba(23,43,67,.5);font-weight:700;line-height:1;transition:color .18s var(--ease)}
+/* 두 선택지는 대등 — 색으로 위계를 만들지 않는다 */
+.metaline{font-size:12.5px;color:var(--mut2);margin:15px 2px 0;line-height:1.6}
+.metaline b{color:var(--mut)}
+.app.nofab{padding-bottom:30px}
+.memo{width:100%;margin-top:9px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:13px;background:var(--panel);color:var(--ink)}.memo::placeholder{color:var(--mut2)}.memo:focus{outline:none;border-color:var(--brand)}
+.kpirow{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:14px}.kpi{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:17px}.kpi .v{font-size:28px;font-weight:800;color:var(--ink);letter-spacing:-.5px;font-variant-numeric:tabular-nums}.kpi .l{font-size:11.5px;color:var(--mut2);margin-top:3px}
+.bar{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 17px;margin-bottom:11px}.bar h4{font-size:12.5px;font-weight:700;margin-bottom:13px;color:var(--mut)}
+.row{display:flex;align-items:center;gap:11px;margin:9px 0;font-size:12.5px}.row .nm{width:106px;color:var(--mut);flex:none}.row .tr{flex:1;height:7px;background:rgba(23,43,67,.08);border-radius:6px;overflow:hidden}.row .tr>i{display:block;height:100%;border-radius:6px;transition:width 1s var(--ease)}.row .pc{width:40px;text-align:right;color:var(--mut2);font-variant-numeric:tabular-nums}
+.seclabel{font-size:11.5px;font-weight:700;color:var(--mut2);margin:24px 2px 12px;letter-spacing:.05em;display:flex;align-items:center;gap:7px}.seclabel:before{content:"";width:5px;height:5px;border-radius:50%;background:var(--brand);box-shadow:0 0 9px 1px rgba(36,91,214,.75)}
+.presc{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 17px;margin-bottom:11px}.pu{font-weight:800;font-size:15px;color:var(--ink);letter-spacing:-.2px}.pw{font-size:11px;color:var(--no);font-weight:700;margin-left:8px}.pr{font-size:12.5px;color:var(--mut);margin:6px 0 10px}
+.pl{display:flex;gap:11px;padding:11px 0;border-top:1px solid var(--line);font-size:12.5px;line-height:1.55;color:var(--mut)}.pl:before{content:"";flex:none;width:5px;height:5px;border-radius:50%;background:var(--brand);margin-top:7px;box-shadow:0 0 8px 1px rgba(36,91,214,.55)}.pl b{font-weight:700;color:var(--ink)}.pl .ic{display:none}.pl.up:before{background:var(--no);box-shadow:0 0 8px 1px rgba(180,35,24,.55)}.pl.up{color:var(--mut)}.pl.up b{color:var(--amber)}
+.lock{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;text-align:center}.lock .lg{display:none}.lock h4{margin:0 0 6px;font-size:14.5px;color:var(--ink);font-weight:700}.lock p{font-size:12.5px;color:var(--mut);line-height:1.6}
+.dots{display:flex;gap:6px;justify-content:center;margin:14px 0}.dots i{width:26px;height:5px;border-radius:6px;background:rgba(23,43,67,.1)}.dots i.on{background:var(--brand);box-shadow:0 0 8px rgba(36,91,214,.6)}
+.step{display:flex;gap:12px;align-items:flex-start;padding:13px 0;border-bottom:1px solid var(--line)}.step:last-child{border:none}.stepn{width:26px;height:26px;border-radius:50%;background:rgba(36,91,214,.16);border:1px solid rgba(36,91,214,.5);color:var(--brand2);font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}.step .st{font-size:13.5px;color:var(--ink)}.step .st b{font-weight:700}.step .stt{font-size:11.5px;color:var(--mut2);margin-top:2px}
+.saved{display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:13px 14px;font-size:12.5px;color:var(--mut);margin-bottom:16px}.saved:before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 9px 1px rgba(30,107,69,.6)}.saved.demo:before{background:var(--amber);box-shadow:0 0 9px 1px rgba(180,35,24,.5)}
+.note{font-size:11.5px;color:var(--mut2);text-align:center;margin-top:18px}.center{text-align:center;padding:44px 20px;color:var(--mut)}
+body.qlight{--bg:#F7F8FC;--panel:#fff;--panel2:#F7F8FC;--line:#DFE3ED;--line2:#B9C2D3;--ink:#172B43;--mut:#3C4A60;--mut2:#5B6678;--ok:#1E6B45;--no:#B42318;--brandInk:#1D4DB8;--brandSoft:#EEF3FF;--brandSoft2:#DCE6FA;--amber:#B42318;color-scheme:light}body.qlight .top{background:rgba(245,247,251,.82)}body.qlight .prog{background:rgba(23,43,77,.10)}body.qlight .app:before{background:radial-gradient(58% 60% at 50% 0,rgba(36,91,214,.10),transparent 72%)}body.qlight .chip.on{color:#1c4fa0;background:rgba(36,91,214,.15);border-color:rgba(36,91,214,.5);box-shadow:inset 0 0 0 1px rgba(36,91,214,.22)}body.qlight .rchip{background:var(--panel2)}body.qlight .rchip.dqok{color:#0b7d46;border-color:#0b7d46;background:rgba(15,157,88,.10)}body.qlight .memo{background:var(--panel2)}body.qlight .numin:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px #eef2f8 inset}</style><style id="biz-css">
+.biz{display:block;box-sizing:border-box;background:#F7F8FC;color:#aab7ca;font:400 13px/1.8 "Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;letter-spacing:0;text-align:left;padding:24px 16px 36px;border-top:1px solid rgba(23,43,67,.16)}
+.biz>*{max-width:1080px;margin-left:auto;margin-right:auto}
+.biz p{margin:0 auto 6px;font-size:13px;line-height:1.8;color:#aab7ca;word-break:keep-all;overflow-wrap:anywhere}
+.biz a{color:#EEF3FF;text-decoration:underline;text-underline-offset:2px}
+.biz .policy{display:flex;flex-wrap:wrap;gap:4px 6px;margin-bottom:12px}
+.biz .policy a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;font-size:14px;text-decoration:none;border-radius:8px}
+.biz .policy a.pp{background:transparent;color:#172B43}
+.biz b{color:inherit}
+.biz .policy a.pp b{font-weight:700;color:#172B43}
+.biz .copy{color:#aab7ca}
+footer.sitefoot{display:block;margin:0;padding:0;border:0;background:#F7F8FC}
+</style>
+<link rel="stylesheet" href="/assets/site-unify.css?v=36"><style id="ds-light-37">#screen .pad>div>a[href="/"]{display:inline-block;padding:13px 0;margin:-13px 0}
+.rchip{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+.chip{min-height:44px}
+.memo,.numin{min-height:44px}
+input.txt{background:#fff;border:1px solid #B9C2D3;border-radius:10px}
+input.txt:focus{background:#fff;border-color:#245BD6}
+input.txt::placeholder{color:#5B6678}
+.legalbox{background:#F7F8FC;color:#3C4A60}
+.legalbox b{color:#172B43}
+.btn,.ndone .ib,.ndone .rm,.numgo{border-radius:10px}
+.q,.pick,.kpi,.bar,.presc,.lock,.scoretop,.empty{border-radius:16px}
+.btn:disabled{background:#E6E9F0;color:#5B6678}
+.pick .pa{color:#5B6678}</style><script defer src="/auth.js?v=h32-86"></script><link rel="stylesheet" href="/my/notes/engine.css?v=1127-1"></head><body><header class="ds-head"><div class="ds-head-in"><a class="ds-logo" href="/" aria-label="델타스킬 메인"><span class="d">DELTA</span><span class="s">SKILL</span></a><nav class="ds-menu" aria-label="주요 메뉴"><a href="/app/#student">공부</a><a href="/app/#teacher">수업 자료</a><a href="/naesin/">내신 자료</a><a href="/pass/">이용권</a><a href="/orders/">주문 조회</a></nav><nav id="authnav" class="ds-acct" aria-label="계정"><a href="/auth/" data-account-primary>로그인</a><a href="/auth/?mode=signup" data-account-secondary>회원가입</a></nav></div></header><div class="app">
+<div class="top"><div class="sub" id="subttl">AI 오답노트</div><div class="prog"><i id="pbar"></i></div></div>
+<div id="screen"></div><div class="fab" id="fab"></div></div>
+<footer class="sitefoot" style="padding-bottom:96px">
+<div class="biz" id="bizinfo">
+  <nav class="policy" aria-label="정책">
+    <a href="/terms/">이용약관</a>
+    <a class="pp" href="/privacy/"><b>개인정보처리방침</b></a>
+    <a href="/refund/">환불·청약철회 안내</a>
+    <a href="/minor/">미성년자 구매 안내</a>
+    <a href="/naesin/">내신 자료</a>
+  </nav>
+  <p>상호 델타스킬 · 대표 송재형 · 사업자등록번호 345-62-00876 <a href="https://www.ftc.go.kr/bizCommPop.do?wrkr_no=3456200876" target="_blank" rel="noopener">사업자정보확인</a> · 통신판매업신고 제2026-서울서초-3410호</p>
+  <p>주소 서울특별시 서초구 마방로10길 18-16, 4층(양재동, 진우빌딩) · 전화 070-8065-2468 · 이메일 <a href="mailto:admin@deltaskill.co.kr">admin@deltaskill.co.kr</a></p>
+  <p>개인정보보호책임자 송재형 · 호스팅 제공자 GitHub, Inc.(GitHub Pages) · Supabase, Inc.(결제·다운로드 서버)</p>
+  <p class="src">자료 출처: 평가원 공개 자료 + EBSi 공개 채점 자료 · 판매 PDF는 델타스킬이 직접 제작한 콘텐츠입니다 · 디지털콘텐츠 환불(받기 전이면 결제일부터 7일 안 전액 환불 · 일부 받았으면 받은 파일 값을 뺀 만큼 7일 안 환불 · 받은 파일은 청약철회 제한) · 변형문항 이용권은 매월 자동 갱신(정기결제) · 그 밖의 상품은 단건 결제</p>
+  <p class="copy">© 2026 델타스킬. All rights reserved.</p>
+</div>
+</footer>
+<script>
+/* ===== 서버 연결 설정: Supabase 프로젝트 만들면 아래 두 값만 채우면 실제 서버 저장됨 (비우면 데모=브라우저 저장) ===== */
+const CONFIG={ api:'/functions/v1/api' };
+let notesAuthNavigating=false, profileRecoveryFailure='';
+function memberNotesReturn(){
+ let q=new URLSearchParams(location.search),hash=location.hash;
+ try{if(parent!==window&&parent.location.origin===location.origin&&parent.location.pathname==='/my/notes/'){q=new URLSearchParams(parent.location.search);hash=parent.location.hash;}}catch(_){}
+ q.delete('embedded');if(!q.size)q.set('compose','1');
+ return '/my/notes/?'+q.toString()+hash;
+}
+function memberNotesAuth(phone=''){
+ if(notesAuthNavigating)return;notesAuthNavigating=true;
+ const next=memberNotesReturn();
+ const q=new URLSearchParams({next});if(phone)q.set('phone',phone);
+ const url='/auth/?'+q.toString();
+ try{if(parent!==window)parent.document.body.dataset.logoutNext=url;}catch(_){}
+ TK.clear();window.parent.location.replace(url);
+}
+function profileRecoveryFailed(){
+ if(profileRecoveryFailure==='unavailable'){
+  el('screen').innerHTML='<div class="pad"><p role="alert">회원 정보를 불러오지 못했습니다.</p><button class="btn ghost" id="profileRetry">다시 불러오기</button></div>';el('fab').innerHTML='';
+  el('profileRetry').onclick=()=>window.parent.location.reload();
+ }else memberNotesAuth(S.phone);
+}
+
+const DOC_VER = { privacy: "2026-11-14", terms: "2026-11-19" };   /* auth/index.html 과 같은 값 · 1107 B2: pilot 가입도 동의 기록에 방침 판을 싣는다(이 화면엔 약관 동의가 없어 terms 는 싣지 않는다) */
+const TK={get:()=>localStorage.getItem("ds_tk")||"",set:t=>localStorage.setItem("ds_tk",t),has:()=>!!localStorage.getItem("ds_tk"),clear:()=>{localStorage.removeItem("ds_tk");localStorage.removeItem("ds_tk_ph");}};
+async function api(path,opt){opt=opt||{};const method=opt.method||"GET";const auth=opt.auth!==false;const h={"Content-Type":"application/json"};if(auth){const t=TK.get();if(!t){memberNotesAuth();throw new Error("no_token");}h["Authorization"]="Bearer "+t;}
+ /* 서버가 응답하지 않을 때 '저장 중...'에서 멈추지 않도록 타임아웃 */
+ const ac=(typeof AbortController!=="undefined")?new AbortController():null;
+ const tid=ac?setTimeout(()=>{try{ac.abort();}catch(_){}} ,20000):null;
+ let r;
+ try{ r=await window.SiteEnvironment.request(CONFIG.api+path,{method,headers:h,body:opt.body?JSON.stringify(opt.body):undefined,signal:ac?ac.signal:undefined}); }
+ catch(e){ if(tid)clearTimeout(tid); throw new Error((e&&e.name==="AbortError")?"timeout":"network"); }
+ if(tid)clearTimeout(tid);
+ let j=null;try{j=await r.json();}catch(_){}if(r.status===401&&auth){/* H32(관문 86): 잃은 토큰일 때만 지움 */const t0=h["Authorization"].slice(7);const gone=window.DSAuth&&DSAuth.lost?await DSAuth.lost(t0):true;if(gone){if(TK.get()===t0){TK.clear();memberNotesAuth();}}else throw new Error("too_many");}if(!r.ok||!j||j.ok===false)throw new Error(((j&&j.error)||("HTTP "+r.status))+((j&&(j.detail||j.message))?" — "+(j.detail||j.message):""));return j;}
+/* 시험 목록은 EXAMS 배열에서 관리 — 새 시험 추가 시 객체 하나 추가 */
+const EXAMS=[{code:"EX2028_V1",title:"델타스킬 모의 1회 (2028예시 변형)",desc:"공통 22문항 + 선택 8문항 · 100점 · 구형식",data:{"gong": [{"no": 1, "jum": 2, "fmt": "c", "area": "대수", "unit": "지수함수와 로그함수", "topic": "유리지수 계산", "ans": "③", "tc": ["EXP.CAL"]}, {"no": 2, "jum": 2, "fmt": "c", "area": "미적분Ⅰ", "unit": "함수의 극한과 연속", "topic": "연속의 정의(lim=f)", "ans": "⑤", "tc": ["LIM.CON"]}, {"no": 3, "jum": 3, "fmt": "c", "area": "대수", "unit": "수열", "topic": "등비 일반항", "ans": "⑤", "tc": ["SEQ.GEO"]}, {"no": 4, "jum": 3, "fmt": "c", "area": "미적분Ⅰ", "unit": "다항함수의 미분법", "topic": "곱의 미분법", "ans": "①", "tc": ["DIF.DEF"]}, {"no": 5, "jum": 3, "fmt": "c", "area": "대수", "unit": "다항함수의 적분법", "topic": "부채꼴 넓이", "ans": "④", "tc": ["INT.AREA"]}, {"no": 6, "jum": 3, "fmt": "c", "area": "미적분Ⅰ", "unit": "다항함수의 적분법", "topic": "항등식→f 결정→적분", "ans": "②", "tc": ["INT.CAL"]}, {"no": 7, "jum": 3, "fmt": "c", "area": "대수", "unit": "다항함수의 미분법", "topic": "지수함수 최솟값", "ans": "⑤", "tc": ["DIF.MAX"]}, {"no": 8, "jum": 3, "fmt": "c", "area": "미적분Ⅰ", "unit": "다항함수의 미분법", "topic": "외부점 접선", "ans": "①", "tc": ["DIF.TAN"]}, {"no": 9, "jum": 4, "fmt": "c", "area": "대수", "unit": "수열", "topic": "귀납정의 경우분류", "ans": "③", "pat": "CASE", "tc": ["SEQ.REC"]}, {"no": 10, "jum": 4, "fmt": "c", "area": "미적분Ⅰ", "unit": "다항함수의 적분법", "topic": "속도·가속도 미분", "ans": "③", "tc": ["INT.MOVE"]}, {"no": 11, "jum": 4, "fmt": "c", "area": "대수", "unit": "삼각함수", "topic": "사인함수 그래프·교점", "ans": "④", "tc": ["TRI.GR"]}, {"no": 12, "jum": 4, "fmt": "c", "area": "미적분Ⅰ", "unit": "다항함수의 적분법", "topic": "교점→정적분 넓이", "ans": "①", "tc": ["INT.AREA"]}, {"no": 13, "jum": 4, "fmt": "c", "area": "미적분Ⅰ", "unit": "함수의 극한과 연속", "topic": "극한 존재조건 함수결정", "ans": "②", "pat": "LIMIT", "tc": ["LIM.CON", "DIF.EXT"]}, {"no": 14, "jum": 4, "fmt": "c", "area": "대수", "unit": "삼각함수", "topic": "사인·코사인법칙 결합", "ans": "⑤", "tc": ["TRI.LAW"]}, {"no": 15, "jum": 4, "fmt": "c", "area": "미적분Ⅰ", "unit": "다항함수의 적분법", "topic": "정적분 정의함수", "ans": "①", "pat": "EXTREME", "tc": ["INT.FUNC", "DIF.EXT"]}, {"no": 16, "jum": 3, "fmt": "s", "area": "대수", "unit": "지수함수와 로그함수", "topic": "로그 정의조건", "ans": 14, "tc": ["EXP.CAL"]}, {"no": 17, "jum": 3, "fmt": "s", "area": "미적분Ⅰ", "unit": "다항함수의 적분법", "topic": "부정적분+초기조건", "ans": 53, "tc": ["INT.CAL"]}, {"no": 18, "jum": 3, "fmt": "s", "area": "대수", "unit": "수열", "topic": "Σ 분리·(-1)^k", "ans": 8, "tc": ["SEQ.SUM"]}, {"no": 19, "jum": 3, "fmt": "s", "area": "미적분Ⅰ", "unit": "다항함수의 미분법", "topic": "극값 조건 계수결정", "ans": 59, "tc": ["DIF.EXT"]}, {"no": 20, "jum": 4, "fmt": "s", "area": "대수", "unit": "수열", "topic": "수열 융합(빈칸)", "ans": 7, "tc": ["SEQ.FILL"]}, {"no": 21, "jum": 4, "fmt": "s", "area": "미적분Ⅰ", "unit": "함수의 극한과 연속", "topic": "연속조건 함수결정", "ans": 9, "tc": ["LIM.CON", "DIF.EXT"]}, {"no": 22, "jum": 4, "fmt": "s", "area": "대수", "unit": "지수함수와 로그함수", "topic": "지수로그 그래프 y=x", "ans": 90, "pat": "CASE", "tc": ["EXP.GR"]}], "mi": [{"no": 23, "jum": 2, "fmt": "c", "area": "미적분(선택)", "unit": "적분법", "topic": "적분법·정적분 계산", "ans": "④", "tc": ["MINT.CAL"]}, {"no": 24, "jum": 3, "fmt": "c", "area": "미적분(선택)", "unit": "수열의 극한", "topic": "수열의 극한", "ans": "③", "tc": ["MLIM.SEQ"]}, {"no": 25, "jum": 3, "fmt": "c", "area": "미적분(선택)", "unit": "미분법", "topic": "미분법·매개변수", "ans": "②", "tc": ["MDIF.IMP"]}, {"no": 26, "jum": 3, "fmt": "c", "area": "미적분(선택)", "unit": "수열의 극한", "topic": "등비급수·도형", "ans": "⑤", "tc": ["MLIM.SER"]}, {"no": 27, "jum": 3, "fmt": "c", "area": "미적분(선택)", "unit": "적분법", "topic": "적분법·넓이", "ans": "①", "tc": ["MINT.AREA"]}, {"no": 28, "jum": 4, "fmt": "c", "area": "미적분(선택)", "unit": "미분법", "topic": "미분법·삼각함수 극한", "ans": "③", "tc": ["MDIF.CAL"]}, {"no": 29, "jum": 4, "fmt": "s", "area": "미적분(선택)", "unit": "적분법", "topic": "역함수 치환적분", "ans": 12, "tc": ["MINT.CAL"]}, {"no": 30, "jum": 4, "fmt": "s", "area": "미적분(선택)", "unit": "미분법", "topic": "미분가능성·극한", "ans": 5, "pat": "EXTREME", "tc": ["MDIF.SMOOTH"]}], "hw": [{"no": 23, "jum": 2, "fmt": "c", "area": "확률과통계", "unit": "경우의 수", "topic": "중복순열", "ans": "③", "tc": ["CNT.REP"]}, {"no": 24, "jum": 3, "fmt": "c", "area": "확률과통계", "unit": "통계", "topic": "표본비율 표준편차", "ans": "④", "tc": ["STA.SMP"]}, {"no": 25, "jum": 3, "fmt": "c", "area": "확률과통계", "unit": "확률", "topic": "확률 덧셈정리", "ans": "②", "tc": ["PRB.BAS"]}, {"no": 26, "jum": 3, "fmt": "c", "area": "확률과통계", "unit": "확률", "topic": "배반+곱셈정리", "ans": "②", "tc": ["PRB.BAS"]}, {"no": 27, "jum": 3, "fmt": "c", "area": "확률과통계", "unit": "통계", "topic": "정규분포 대칭·표준화", "ans": "②", "tc": ["STA.NRM"]}, {"no": 28, "jum": 4, "fmt": "c", "area": "확률과통계", "unit": "경우의 수", "topic": "중복조합 경우분류", "ans": "⑤", "pat": "REPEAT", "tc": ["CNT.REP"]}, {"no": 29, "jum": 4, "fmt": "s", "area": "확률과통계", "unit": "통계", "topic": "이산확률변수 분산 최대", "ans": 25, "tc": ["STA.DIS"]}, {"no": 30, "jum": 4, "fmt": "s", "area": "확률과통계", "unit": "확률", "topic": "조건부확률", "ans": 43, "tc": ["PRB.CND"]}]}},
+{code:"HP26_03",title:"3월 학력평가",desc:"2026 전국연합(고3) · 공통 22 + 선택 8",data:{"gong": [{"no": 1, "jum": 2, "fmt": "c", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "지수법칙 계산", "ans": "③", "tc": ["EXP.CAL"]}, {"no": 2, "jum": 2, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "미분계수 계산", "ans": "⑤", "tc": ["DIF.DEF"]}, {"no": 3, "jum": 3, "fmt": "c", "area": "수학Ⅰ", "unit": "수열", "topic": "등차수열 항", "ans": "①", "tc": ["SEQ.AR"]}, {"no": 4, "jum": 3, "fmt": "c", "area": "수학Ⅱ", "unit": "함수의 극한과 연속", "topic": "연속조건 상수 결정", "ans": "②", "tc": ["LIM.CON"]}, {"no": 5, "jum": 3, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "곱의 미분법", "ans": "⑤", "tc": ["DIF.DEF"]}, {"no": 6, "jum": 3, "fmt": "c", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "로그의 성질 계산", "ans": "④", "tc": ["EXP.CAL"]}, {"no": 7, "jum": 3, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "정적분 넓이", "ans": "④", "tc": ["INT.AREA"]}, {"no": 8, "jum": 3, "fmt": "c", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "삼각함수의 성질", "ans": "①", "tc": ["TRI.DEF"]}, {"no": 9, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "극값·최댓값", "ans": "③", "tc": ["DIF.EXT"]}, {"no": 10, "jum": 4, "fmt": "c", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "로그 그래프·도형", "ans": "②", "tc": ["EXP.GR"]}, {"no": 11, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "위치와 움직인 거리", "ans": "⑤", "tc": ["INT.MOVE"]}, {"no": 12, "jum": 4, "fmt": "c", "area": "수학Ⅰ", "unit": "수열", "topic": "등비수열의 합", "ans": "①", "tc": ["SEQ.GEO"]}, {"no": 13, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "접선·도형 넓이", "ans": "⑤", "tc": ["DIF.TAN"]}, {"no": 14, "jum": 4, "fmt": "c", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "삼각 그래프 추론", "ans": "②", "tc": ["TRI.GR"]}, {"no": 15, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "도함수 추론", "ans": "③", "tc": ["DIF.EXT"]}, {"no": 16, "jum": 3, "fmt": "s", "area": "수학Ⅰ", "unit": "수열", "topic": "수열의 귀납적 정의 항", "ans": "30", "tc": ["SEQ.REC"]}, {"no": 17, "jum": 3, "fmt": "s", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "부정적분 함숫값", "ans": "15", "tc": ["INT.CAL"]}, {"no": 18, "jum": 3, "fmt": "s", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "코사인법칙", "ans": "124", "tc": ["TRI.LAW"]}, {"no": 19, "jum": 3, "fmt": "s", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "극대극소 상수", "ans": "14", "tc": ["DIF.EXT"]}, {"no": 20, "jum": 4, "fmt": "s", "area": "수학Ⅰ", "unit": "수열", "topic": "수열의 합 추론", "ans": "67", "tc": ["SEQ.SUM"]}, {"no": 21, "jum": 4, "fmt": "s", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "정적분 함수 추론", "ans": "48", "tc": ["INT.FUNC", "DIF.EXT"]}, {"no": 22, "jum": 4, "fmt": "s", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "지수 그래프 거리", "ans": "80", "tc": ["EXP.GR"]}], "mi": [{"no": 23, "jum": 2, "fmt": "c", "area": "미적분(선택)", "unit": "함수의 극한과 연속", "topic": "수열의 극한값 계산", "ans": "③", "tc": ["LIM.CON"]}, {"no": 24, "jum": 3, "fmt": "c", "area": "미적분(선택)", "unit": "수열의 극한", "topic": "수열의 극한 성질", "ans": "④", "tc": ["MLIM.SEQ"]}, {"no": 25, "jum": 3, "fmt": "c", "area": "미적분(선택)", "unit": "미분법", "topic": "합·일반항 관계 극한", "ans": "①", "tc": ["MDIF.CAL"]}, {"no": 26, "jum": 3, "fmt": "c", "area": "미적분(선택)", "unit": "수열의 극한", "topic": "등비 극한 조건", "ans": "②", "tc": ["MLIM.SEQ"]}, {"no": 27, "jum": 3, "fmt": "c", "area": "미적분(선택)", "unit": "수열의 극한", "topic": "수열의 극한의 대소 관계", "ans": "⑤", "tc": ["MLIM.SEQ"]}, {"no": 28, "jum": 4, "fmt": "c", "area": "미적분(선택)", "unit": "수열의 극한", "topic": "극한정의 함수 추론", "ans": "③", "tc": ["MLIM.SEQ"]}, {"no": 29, "jum": 4, "fmt": "s", "area": "미적분(선택)", "unit": "수열의 극한", "topic": "도형·수열 극한", "ans": "11", "tc": ["MLIM.GEO"]}, {"no": 30, "jum": 4, "fmt": "s", "area": "미적분(선택)", "unit": "수열", "topic": "등비 극한 활용", "ans": "57", "tc": ["SEQ.GEO"]}], "hw": [{"no": 23, "jum": 2, "fmt": "c", "area": "확률과통계", "unit": "경우의 수", "topic": "중복조합의 수 계산", "ans": "②", "tc": ["CNT.PC"]}, {"no": 24, "jum": 3, "fmt": "c", "area": "확률과통계", "unit": "경우의 수", "topic": "중복순열", "ans": "④", "tc": ["CNT.REP"]}, {"no": 25, "jum": 3, "fmt": "c", "area": "확률과통계", "unit": "경우의 수", "topic": "같은것 순열", "ans": "①", "tc": ["CNT.CIR"]}, {"no": 26, "jum": 3, "fmt": "c", "area": "확률과통계", "unit": "경우의 수", "topic": "중복조합", "ans": "③", "tc": ["CNT.REP"]}, {"no": 27, "jum": 3, "fmt": "c", "area": "확률과통계", "unit": "경우의 수", "topic": "중복순열", "ans": "⑤", "tc": ["CNT.REP"]}, {"no": 28, "jum": 4, "fmt": "c", "area": "확률과통계", "unit": "경우의 수", "topic": "같은것 순열·함수", "ans": "③", "tc": ["CNT.CIR"]}, {"no": 29, "jum": 4, "fmt": "s", "area": "확률과통계", "unit": "경우의 수", "topic": "원순열", "ans": "864", "tc": ["CNT.CIR"]}, {"no": 30, "jum": 4, "fmt": "s", "area": "확률과통계", "unit": "경우의 수", "topic": "중복조합 활용", "ans": "100", "pat": "REPEAT", "tc": ["CNT.REP"]}]}},
+{code:"HP26_05",title:"5월 학력평가",desc:"2026 전국연합(고3) · 공통 22 + 선택 8",data:{"gong": [{"no": 1, "jum": 2, "fmt": "c", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "지수법칙 계산", "ans": "④", "tc": ["EXP.CAL"]}, {"no": 2, "jum": 2, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "미분계수 계산", "ans": "⑤", "tc": ["DIF.DEF"]}, {"no": 3, "jum": 3, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "부정적분 이해", "ans": "③", "tc": ["INT.CAL"]}, {"no": 4, "jum": 3, "fmt": "c", "area": "수학Ⅱ", "unit": "함수의 극한과 연속", "topic": "함수의 극한 이해", "ans": "⑤", "tc": ["LIM.CON"]}, {"no": 5, "jum": 3, "fmt": "c", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "지수함수와 로그함수의 그래프 이해", "ans": "①", "tc": ["EXP.GR"]}, {"no": 6, "jum": 3, "fmt": "c", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "삼각함수의 그래프 이해", "ans": "①", "tc": ["TRI.GR"]}, {"no": 7, "jum": 3, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "정적분의 성질 이해", "ans": "⑤", "tc": ["INT.CAL"]}, {"no": 8, "jum": 3, "fmt": "c", "area": "수학Ⅰ", "unit": "수열", "topic": "등비수열 활용", "ans": "③", "tc": ["SEQ.GEO"]}, {"no": 9, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "곱의 미분법 이해", "ans": "①", "tc": ["DIF.DEF"]}, {"no": 10, "jum": 4, "fmt": "c", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "삼각함수 활용", "ans": "②", "tc": ["TRI.LAW"]}, {"no": 11, "jum": 4, "fmt": "c", "area": "수학Ⅰ", "unit": "수열", "topic": "귀납적 정의 추론", "ans": "④", "tc": ["SEQ.REC"]}, {"no": 12, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "정적분 활용", "ans": "②", "tc": ["INT.FUNC"]}, {"no": 13, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "평균변화율 활용", "ans": "②", "tc": ["DIF.DEF"]}, {"no": 14, "jum": 4, "fmt": "c", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "삼각함수 활용", "ans": "③", "tc": ["TRI.LAW"]}, {"no": 15, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "정적분 이해", "ans": "⑤", "tc": ["INT.FUNC"]}, {"no": 16, "jum": 3, "fmt": "s", "area": "수학Ⅱ", "unit": "삼각함수", "topic": "호도법 이해", "ans": "24", "tc": ["TRI.DEF"]}, {"no": 17, "jum": 3, "fmt": "s", "area": "수학Ⅰ", "unit": "수열", "topic": "수열의 합 이해", "ans": "140", "tc": ["SEQ.SUM"]}, {"no": 18, "jum": 3, "fmt": "s", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "로그함수의 성질 이해", "ans": "8", "tc": ["EXP.CAL"]}, {"no": 19, "jum": 3, "fmt": "s", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "도함수 활용", "ans": "10", "tc": ["DIF.EXT"]}, {"no": 20, "jum": 4, "fmt": "s", "area": "수학Ⅰ", "unit": "수열", "topic": "등차수열 활용", "ans": "155", "tc": ["SEQ.AR"]}, {"no": 21, "jum": 4, "fmt": "s", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "도함수 추론", "ans": "55", "tc": ["DIF.EXT"]}, {"no": 22, "jum": 4, "fmt": "s", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "지·로그 그래프 활용", "ans": "9", "tc": ["EXP.GR"]}], "mi": [{"no": 23, "jum": 2, "fmt": "c", "area": "미적분(선택)", "unit": "미분법", "topic": "이계도함수 계산", "ans": "①", "tc": ["MDIF.CAL"]}, {"no": 24, "jum": 3, "fmt": "c", "area": "미적분(선택)", "unit": "수열의 극한", "topic": "급수의 뜻 이해", "ans": "⑤", "tc": ["MLIM.SER"]}, {"no": 25, "jum": 3, "fmt": "c", "area": "미적분(선택)", "unit": "함수의 극한과 연속", "topic": "삼각함수의 극한 이해", "ans": "③", "tc": ["LIM.CON"]}, {"no": 26, "jum": 3, "fmt": "c", "area": "미적분(선택)", "unit": "수열의 극한", "topic": "수열의 극한 이해", "ans": "④", "tc": ["MLIM.SEQ"]}, {"no": 27, "jum": 3, "fmt": "c", "area": "미적분(선택)", "unit": "미분법", "topic": "여러 미분법 활용", "ans": "②", "tc": ["MDIF.CAL"]}, {"no": 28, "jum": 4, "fmt": "c", "area": "미적분(선택)", "unit": "수열의 극한", "topic": "등비급수 추론", "ans": "⑤", "tc": ["MLIM.SER"]}, {"no": 29, "jum": 4, "fmt": "s", "area": "미적분(선택)", "unit": "미분법", "topic": "삼각함수 미분 활용", "ans": "17", "tc": ["MDIF.GEO"]}, {"no": 30, "jum": 4, "fmt": "s", "area": "미적분(선택)", "unit": "미분법", "topic": "여러 미분법 추론", "ans": "31", "tc": ["MDIF.EXT"]}], "hw": [{"no": 23, "jum": 2, "fmt": "c", "area": "확률과통계", "unit": "경우의 수", "topic": "같은 것이 있는 순열 계산", "ans": "③", "tc": ["CNT.CIR"]}, {"no": 24, "jum": 3, "fmt": "c", "area": "확률과통계", "unit": "확률", "topic": "확률의 덧셈정리 이해", "ans": "④", "tc": ["PRB.BAS"]}, {"no": 25, "jum": 3, "fmt": "c", "area": "확률과통계", "unit": "경우의 수", "topic": "이항정리 이해", "ans": "①", "tc": ["CNT.BIN"]}, {"no": 26, "jum": 3, "fmt": "c", "area": "확률과통계", "unit": "경우의 수", "topic": "중복순열 이해", "ans": "⑤", "tc": ["CNT.REP"]}, {"no": 27, "jum": 3, "fmt": "c", "area": "확률과통계", "unit": "경우의 수", "topic": "중복조합 추론", "ans": "②", "tc": ["CNT.REP"]}, {"no": 28, "jum": 4, "fmt": "c", "area": "확률과통계", "unit": "경우의 수", "topic": "일대일대응 확률", "ans": "①", "tc": ["CNT.DIST"]}, {"no": 29, "jum": 4, "fmt": "s", "area": "확률과통계", "unit": "경우의 수", "topic": "원순열 활용", "ans": "68", "tc": ["CNT.CIR"]}, {"no": 30, "jum": 4, "fmt": "s", "area": "확률과통계", "unit": "경우의 수", "topic": "중복조합 활용", "ans": "398", "pat": "REPEAT", "tc": ["CNT.REP"]}]}},
+{code:"MP27_06",title:"6월 모의평가",desc:"2027학년도 평가원 · 공통 22 + 선택 8",data:{"gong": [{"no": 1, "jum": 2, "fmt": "c", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "지수법칙 계산", "ans": "②", "tc": ["EXP.CAL"]}, {"no": 2, "jum": 2, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "미분계수 극한정의", "ans": "⑤", "tc": ["DIF.DEF"]}, {"no": 3, "jum": 3, "fmt": "c", "area": "수학Ⅰ", "unit": "수열", "topic": "Σ 연립", "ans": "④", "tc": ["SEQ.SUM"]}, {"no": 4, "jum": 3, "fmt": "c", "area": "수학Ⅱ", "unit": "함수의 극한과 연속", "topic": "그래프 좌·우극한", "ans": "③", "tc": ["LIM.CON"]}, {"no": 5, "jum": 3, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "곱의 미분", "ans": "①", "tc": ["DIF.DEF"]}, {"no": 6, "jum": 3, "fmt": "c", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "삼각항등식·부호", "ans": "①", "tc": ["TRI.DEF"]}, {"no": 7, "jum": 3, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "극대조건→극솟값", "ans": "②", "tc": ["DIF.EXT"]}, {"no": 8, "jum": 3, "fmt": "c", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "코사인법칙", "ans": "④", "tc": ["TRI.LAW"]}, {"no": 9, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "속도적분→위치", "ans": "③", "tc": ["INT.MOVE"]}, {"no": 10, "jum": 4, "fmt": "c", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "로그 밑변환", "ans": "③", "tc": ["EXP.CAL"]}, {"no": 11, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "함수의 극한과 연속", "topic": "극한 존재/발산→함수결정", "ans": "①", "pat": "LIMIT", "tc": ["LIM.CON", "DIF.EXT"]}, {"no": 12, "jum": 4, "fmt": "c", "area": "수학Ⅰ", "unit": "수열", "topic": "등비 성질로 항곱", "ans": "①", "tc": ["SEQ.GEO"]}, {"no": 13, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "넓이함수 S'(t)", "ans": "⑤", "pat": "SIGN", "tc": ["INT.AREA"]}, {"no": 14, "jum": 4, "fmt": "c", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "삼각방정식 경우분류", "ans": "③", "pat": "CASE", "tc": ["TRI.EQ"]}, {"no": 15, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "절댓값 적분 조건→삼차결정", "ans": "④", "pat": "SIGN", "tc": ["INT.CAL"]}, {"no": 16, "jum": 3, "fmt": "s", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "지수방정식 밑통일", "ans": "2", "tc": ["EXP.EQ"]}, {"no": 17, "jum": 3, "fmt": "s", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "부정적분+초기조건", "ans": "10", "tc": ["INT.CAL"]}, {"no": 18, "jum": 3, "fmt": "s", "area": "수학Ⅰ", "unit": "수열", "topic": "등차 조건→첫째항", "ans": "15", "tc": ["SEQ.AR"]}, {"no": 19, "jum": 3, "fmt": "s", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "접선 y절편", "ans": "9", "tc": ["DIF.TAN"]}, {"no": 20, "jum": 4, "fmt": "s", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "지수로그 그래프 빈칸", "ans": "48", "tc": ["EXP.GR"]}, {"no": 21, "jum": 4, "fmt": "s", "area": "수학Ⅱ", "unit": "함수의 극한과 연속", "topic": "새로 정의된 g(t)의 불연속", "ans": "11", "tc": ["LIM.CON", "DIF.EXT"]}, {"no": 22, "jum": 4, "fmt": "s", "area": "수학Ⅰ", "unit": "수열", "topic": "귀납정의 항 추적·개수", "ans": "32", "pat": "CASE", "tc": ["SEQ.REC"]}], "mi": [{"no": 23, "jum": 2, "fmt": "c", "area": "미적분(선택)", "unit": "수열의 극한", "topic": "등비 포함 수열 극한", "ans": "④", "tc": ["MLIM.SEQ"]}, {"no": 24, "jum": 3, "fmt": "c", "area": "미적분(선택)", "unit": "미분법", "topic": "음함수 미분·접선", "ans": "③", "tc": ["MDIF.CAL"]}, {"no": 25, "jum": 3, "fmt": "c", "area": "미적분(선택)", "unit": "수열", "topic": "등차 일반항·급수 합", "ans": "②", "tc": ["SEQ.AR"]}, {"no": 26, "jum": 3, "fmt": "c", "area": "미적분(선택)", "unit": "미분법", "topic": "삼각함수 미분", "ans": "⑤", "tc": ["MDIF.GEO"]}, {"no": 27, "jum": 3, "fmt": "c", "area": "미적분(선택)", "unit": "미분법", "topic": "점의 속력", "ans": "①", "tc": ["MDIF.IMP"]}, {"no": 28, "jum": 4, "fmt": "c", "area": "미적분(선택)", "unit": "미분법", "topic": "음함수·이계도함수 극한", "ans": "③", "tc": ["MDIF.CAL"]}, {"no": 29, "jum": 4, "fmt": "s", "area": "미적분(선택)", "unit": "수열의 극한", "topic": "등비급수 최솟값", "ans": "54", "tc": ["MLIM.SER"]}, {"no": 30, "jum": 4, "fmt": "s", "area": "미적분(선택)", "unit": "미분법", "topic": "미분가능·극값 조건", "ans": "20", "tc": ["MDIF.EXT"]}], "hw": [{"no": 23, "jum": 2, "fmt": "c", "area": "확률과통계", "unit": "경우의 수", "topic": "같은것 순열", "ans": "③", "tc": ["CNT.CIR"]}, {"no": 24, "jum": 3, "fmt": "c", "area": "확률과통계", "unit": "확률", "topic": "여사건 확률", "ans": "②", "tc": ["PRB.BAS"]}, {"no": 25, "jum": 3, "fmt": "c", "area": "확률과통계", "unit": "경우의 수", "topic": "이항정리 계수", "ans": "①", "tc": ["CNT.BIN"]}, {"no": 26, "jum": 3, "fmt": "c", "area": "확률과통계", "unit": "확률", "topic": "여사건으로 배수확률", "ans": "⑤", "tc": ["PRB.BAS"]}, {"no": 27, "jum": 3, "fmt": "c", "area": "확률과통계", "unit": "경우의 수", "topic": "조건 함수 개수", "ans": "④", "tc": ["CNT.DIST"]}, {"no": 28, "jum": 4, "fmt": "c", "area": "확률과통계", "unit": "경우의 수", "topic": "같은 것이 있는 순열과 확률", "ans": "③", "pat": "CASE", "tc": ["CNT.CIR"]}, {"no": 29, "jum": 4, "fmt": "s", "area": "확률과통계", "unit": "확률", "topic": "조건부확률", "ans": "98", "pat": "REPEAT", "tc": ["PRB.CND"]}, {"no": 30, "jum": 4, "fmt": "s", "area": "확률과통계", "unit": "경우의 수", "topic": "중복조합 자리배분", "ans": "780", "pat": "REPEAT", "tc": ["CNT.REP"]}]}},
+{code:"HP26_07",title:"7월 학력평가",desc:"2026 전국연합(고3) · 공통 22 + 선택 8",data:{"gong": [{"no": 1, "jum": 2, "fmt": "c", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "지수 계산", "ans": "③", "tc": ["EXP.CAL"]}, {"no": 2, "jum": 2, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "미분계수 계산", "ans": "②", "tc": ["DIF.DEF"]}, {"no": 3, "jum": 3, "fmt": "c", "area": "수학Ⅰ", "unit": "수열", "topic": "여러 가지 수열의 합 계산", "ans": "①", "tc": ["SEQ.SUM"]}, {"no": 4, "jum": 3, "fmt": "c", "area": "수학Ⅱ", "unit": "함수의 극한과 연속", "topic": "함수의 연속 이해", "ans": "⑤", "tc": ["LIM.CON"]}, {"no": 5, "jum": 3, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "곱의 미분법 이해", "ans": "④", "tc": ["DIF.DEF"]}, {"no": 6, "jum": 3, "fmt": "c", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "로그의 성질 이해", "ans": "③", "tc": ["EXP.CAL"]}, {"no": 7, "jum": 3, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "정적분의 성질 이해", "ans": "②", "tc": ["INT.CAL"]}, {"no": 8, "jum": 3, "fmt": "c", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "삼각함수의 성질 이해", "ans": "④", "tc": ["TRI.DEF"]}, {"no": 9, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "접선의 방정식 이해", "ans": "⑤", "tc": ["DIF.TAN"]}, {"no": 10, "jum": 4, "fmt": "c", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "삼각함수의 그래프 활용", "ans": "①", "tc": ["TRI.GR"]}, {"no": 11, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "속도·거리 정적분", "ans": "③", "tc": ["INT.MOVE"]}, {"no": 12, "jum": 4, "fmt": "c", "area": "수학Ⅰ", "unit": "수열", "topic": "등비수열 활용", "ans": "①", "tc": ["SEQ.GEO"]}, {"no": 13, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "정적분 활용", "ans": "②", "tc": ["INT.AREA"]}, {"no": 14, "jum": 4, "fmt": "c", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "사인·코사인법칙", "ans": "④", "tc": ["TRI.LAW"]}, {"no": 15, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "미분가능성 활용", "ans": "①", "tc": ["DIF.SMOOTH"]}, {"no": 16, "jum": 3, "fmt": "s", "area": "수학Ⅰ", "unit": "수열", "topic": "수열의 귀납적 정의 이해", "ans": "7", "tc": ["SEQ.REC"]}, {"no": 17, "jum": 3, "fmt": "s", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "부정적분 계산", "ans": "38", "tc": ["INT.CAL"]}, {"no": 18, "jum": 3, "fmt": "s", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "로그함수의 성질 이해", "ans": "12", "tc": ["EXP.CAL"]}, {"no": 19, "jum": 3, "fmt": "s", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "극대극소 활용", "ans": "24", "tc": ["DIF.EXT"]}, {"no": 20, "jum": 4, "fmt": "s", "area": "수학Ⅰ", "unit": "수열", "topic": "수열의 합 추론", "ans": "213", "tc": ["SEQ.SUM"]}, {"no": 21, "jum": 4, "fmt": "s", "area": "수학Ⅱ", "unit": "함수의 극한과 연속", "topic": "극한 함수 추론", "ans": "320", "tc": ["LIM.CON", "DIF.EXT"]}, {"no": 22, "jum": 4, "fmt": "s", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "지수·로그 활용", "ans": "26", "tc": ["EXP.GR"]}], "mi": [{"no": 23, "jum": 2, "fmt": "c", "area": "미적분(선택)", "unit": "지수함수와 로그함수", "topic": "지수함수와 삼각함수의 극한 계산", "ans": "③", "tc": ["EXP.CAL"]}, {"no": 24, "jum": 3, "fmt": "c", "area": "미적분(선택)", "unit": "미분법", "topic": "합성함수의 미분법 이해", "ans": "②", "tc": ["MDIF.CAL"]}, {"no": 25, "jum": 3, "fmt": "c", "area": "미적분(선택)", "unit": "수열의 극한", "topic": "수열의 극한 이해", "ans": "⑤", "tc": ["MLIM.SEQ"]}, {"no": 26, "jum": 3, "fmt": "c", "area": "미적분(선택)", "unit": "적분법", "topic": "치환적분법 이해", "ans": "①", "tc": ["MINT.CAL"]}, {"no": 27, "jum": 3, "fmt": "c", "area": "미적분(선택)", "unit": "미분법", "topic": "매개변수 미분법", "ans": "④", "tc": ["MDIF.IMP"]}, {"no": 28, "jum": 4, "fmt": "c", "area": "미적분(선택)", "unit": "적분법", "topic": "부분적분 활용", "ans": "①", "tc": ["MINT.CAL"]}, {"no": 29, "jum": 4, "fmt": "s", "area": "미적분(선택)", "unit": "수열의 극한", "topic": "등비급수 활용", "ans": "30", "tc": ["MLIM.SER"]}, {"no": 30, "jum": 4, "fmt": "s", "area": "미적분(선택)", "unit": "미분법", "topic": "함수의 그래프 추론", "ans": "59", "tc": ["MDIF.EXT"]}], "hw": [{"no": 23, "jum": 2, "fmt": "c", "area": "확률과통계", "unit": "확률", "topic": "독립사건의 확률 계산", "ans": "⑤", "tc": ["PRB.BAS"]}, {"no": 24, "jum": 3, "fmt": "c", "area": "확률과통계", "unit": "경우의 수", "topic": "이항정리 계수", "ans": "④", "tc": ["CNT.BIN"]}, {"no": 25, "jum": 3, "fmt": "c", "area": "확률과통계", "unit": "확률", "topic": "확률의 덧셈정리 이해", "ans": "①", "tc": ["PRB.BAS"]}, {"no": 26, "jum": 3, "fmt": "c", "area": "확률과통계", "unit": "통계", "topic": "정규분포의 표준화 이해", "ans": "③", "tc": ["STA.NRM"]}, {"no": 27, "jum": 3, "fmt": "c", "area": "확률과통계", "unit": "경우의 수", "topic": "원순열 이해", "ans": "②", "tc": ["CNT.CIR"]}, {"no": 28, "jum": 4, "fmt": "c", "area": "확률과통계", "unit": "경우의 수", "topic": "중복조합 추론", "ans": "⑤", "pat": "REPEAT", "tc": ["CNT.REP"]}, {"no": 29, "jum": 4, "fmt": "s", "area": "확률과통계", "unit": "통계", "topic": "이산확률분포", "ans": "41", "tc": ["STA.DIS"]}, {"no": 30, "jum": 4, "fmt": "s", "area": "확률과통계", "unit": "확률", "topic": "조건부확률 활용", "ans": "725", "tc": ["PRB.CND"]}]}},
+{code:"SN26",title:"2026학년도 수능",desc:"공통 22문항 + 확통 8문항 · 2025.11. 시행 · 미적분 보강 예정",data:{"gong": [{"no": 1, "jum": 2, "fmt": "c", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "지수법칙 계산", "ans": "①", "tc": ["EXP.CAL"]}, {"no": 2, "jum": 2, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "미분계수 계산", "ans": "④", "tc": ["DIF.DEF"]}, {"no": 3, "jum": 3, "fmt": "c", "area": "수학Ⅰ", "unit": "수열", "topic": "Σ의 성질·수열의 합", "ans": "⑤", "tc": ["SEQ.SUM"]}, {"no": 4, "jum": 3, "fmt": "c", "area": "수학Ⅱ", "unit": "함수의 극한과 연속", "topic": "연속 조건 미정계수", "ans": "③", "tc": ["LIM.CON"]}, {"no": 5, "jum": 3, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "곱의 미분법", "ans": "③", "tc": ["DIF.DEF"]}, {"no": 6, "jum": 3, "fmt": "c", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "로그의 성질", "ans": "②", "tc": ["EXP.CAL"]}, {"no": 7, "jum": 3, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "두 곡선 사이 넓이", "ans": "⑤", "tc": ["INT.AREA"]}, {"no": 8, "jum": 3, "fmt": "c", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "삼각함수 사이의 관계", "ans": "①", "tc": ["TRI.DEF"]}, {"no": 9, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "삼차 그래프·극값 접선", "ans": "④", "tc": ["DIF.EXT"]}, {"no": 10, "jum": 4, "fmt": "c", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "지수 그래프 조건 상수", "ans": "③", "tc": ["EXP.GR"]}, {"no": 11, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "속도·위치·거리 합답형", "ans": "③", "tc": ["INT.MOVE"]}, {"no": 12, "jum": 4, "fmt": "c", "area": "수학Ⅰ", "unit": "수열", "topic": "등비수열 일반항", "ans": "②", "tc": ["SEQ.GEO"]}, {"no": 13, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "곱의 미분·접선과 넓이", "ans": "⑤", "tc": ["DIF.TAN"]}, {"no": 14, "jum": 4, "fmt": "c", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "사인·코사인법칙 선분", "ans": "④", "tc": ["TRI.LAW"]}, {"no": 15, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "정적분 함수·극대극소", "ans": "④", "tc": ["INT.FUNC", "DIF.EXT"]}, {"no": 16, "jum": 3, "fmt": "s", "area": "수학Ⅰ", "unit": "수열", "topic": "귀납적 정의", "ans": "9", "tc": ["SEQ.REC"]}, {"no": 17, "jum": 3, "fmt": "s", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "부정적분", "ans": "16", "tc": ["INT.CAL"]}, {"no": 18, "jum": 3, "fmt": "s", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "삼각 관계·삼각형 넓이", "ans": "12", "tc": ["TRI.LAW"]}, {"no": 19, "jum": 3, "fmt": "s", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "최댓값·최솟값", "ans": "15", "tc": ["DIF.MAX"]}, {"no": 20, "jum": 4, "fmt": "s", "area": "수학Ⅰ", "unit": "수열", "topic": "수열의 합과 일반항", "ans": "130", "tc": ["SEQ.SUM"]}, {"no": 21, "jum": 4, "fmt": "s", "area": "수학Ⅱ", "unit": "함수의 극한과 연속", "topic": "극한·미분계수 조건 함수", "ans": "65", "tc": ["LIM.CON", "DIF.EXT"]}, {"no": 22, "jum": 4, "fmt": "s", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "지수·로그 역함수 대칭", "ans": "457", "tc": ["EXP.GR"]}], "hw": [{"no": 23, "jum": 2, "fmt": "c", "area": "확률과 통계", "unit": "경우의 수", "topic": "중복순열", "ans": "③", "tc": ["CNT.REP"]}, {"no": 24, "jum": 3, "fmt": "c", "area": "확률과 통계", "unit": "확률", "topic": "덧셈정리·조건부확률", "ans": "①", "tc": ["PRB.CND"]}, {"no": 25, "jum": 3, "fmt": "c", "area": "확률과 통계", "unit": "확률", "topic": "확률의 덧셈정리", "ans": "②", "tc": ["PRB.BAS"]}, {"no": 26, "jum": 3, "fmt": "c", "area": "확률과 통계", "unit": "통계", "topic": "모평균 신뢰구간", "ans": "⑤", "tc": ["STA.SMP"]}, {"no": 27, "jum": 3, "fmt": "c", "area": "확률과 통계", "unit": "통계", "topic": "이산확률변수 분산", "ans": "④", "tc": ["STA.DIS"]}, {"no": 28, "jum": 4, "fmt": "c", "area": "확률과 통계", "unit": "확률", "topic": "조건부확률(반복시행)", "ans": "②", "tc": ["PRB.CND"]}, {"no": 29, "jum": 4, "fmt": "s", "area": "확률과 통계", "unit": "통계", "topic": "이항분포·정규 근사", "ans": "977", "tc": ["STA.BIN"]}, {"no": 30, "jum": 4, "fmt": "s", "area": "확률과 통계", "unit": "경우의 수", "topic": "중복조합(이웃 제한)", "ans": "262", "tc": ["CNT.REP"]}], "mi": []}},
+{code:"MP27_09",title:"9월 모의평가",desc:"2027학년도 평가원 · 공통 22 + 선택 8",data:{"gong": [{"no": 1, "jum": 2, "fmt": "c", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "지수법칙 계산", "ans": "④", "tc": ["EXP.CAL"]}, {"no": 2, "jum": 2, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "미분계수 극한정의", "ans": "③", "tc": ["DIF.DEF"]}, {"no": 3, "jum": 3, "fmt": "c", "area": "수학Ⅰ", "unit": "수열", "topic": "등차 항 차→공차", "ans": "②", "tc": ["SEQ.AR"]}, {"no": 4, "jum": 3, "fmt": "c", "area": "수학Ⅱ", "unit": "함수의 극한과 연속", "topic": "조각함수 연속조건", "ans": "②", "tc": ["LIM.CON"]}, {"no": 5, "jum": 3, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "다항함수 정적분", "ans": "①", "tc": ["INT.CAL"]}, {"no": 6, "jum": 3, "fmt": "c", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "진폭·주기→계수", "ans": "⑤", "tc": ["TRI.DEF"]}, {"no": 7, "jum": 3, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "극소조건→극댓값", "ans": "②", "tc": ["DIF.EXT"]}, {"no": 8, "jum": 3, "fmt": "c", "area": "수학Ⅰ", "unit": "수열", "topic": "등비 합조건→항의 비", "ans": "③", "tc": ["SEQ.GEO"]}, {"no": 9, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "위치→속도·가속도", "ans": "①", "tc": ["DIF.EQ"]}, {"no": 10, "jum": 4, "fmt": "c", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "지수 교점 가로거리", "ans": "③", "tc": ["EXP.GR"]}, {"no": 11, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "적분 항등식→함수 복원", "ans": "③", "tc": ["INT.FUNC"]}, {"no": 12, "jum": 4, "fmt": "c", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "코사인·사인법칙 외접원", "ans": "④", "tc": ["TRI.LAW"]}, {"no": 13, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "절댓값 적분 ㄱㄴㄷ", "ans": "⑤", "pat": "SIGN", "tc": ["INT.AREA"]}, {"no": 14, "jum": 4, "fmt": "c", "area": "수학Ⅰ", "unit": "수열", "topic": "세제곱 항 분리 Σ 세기", "ans": "⑤", "pat": "CASE", "tc": ["SEQ.SUM"]}, {"no": 15, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "함수의 극한과 연속", "topic": "극한 존재조건→함수 복원", "ans": "④", "pat": "LIMIT", "tc": ["LIM.CON"]}, {"no": 16, "jum": 3, "fmt": "s", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "로그방정식 진수조건", "ans": "6", "tc": ["EXP.EQ"]}, {"no": 17, "jum": 3, "fmt": "s", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "f′ 적분→함숫값", "ans": "11", "tc": ["INT.CAL"]}, {"no": 18, "jum": 3, "fmt": "s", "area": "수학Ⅰ", "unit": "수열", "topic": "홀짝 점화 항 추적", "ans": "38", "tc": ["SEQ.REC"]}, {"no": 19, "jum": 3, "fmt": "s", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "접선·절편 부호 선별", "ans": "15", "tc": ["DIF.TAN"]}, {"no": 20, "jum": 4, "fmt": "s", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "삼각 교점 대칭·넓이비", "ans": "17", "tc": ["TRI.GR"]}, {"no": 21, "jum": 4, "fmt": "s", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "절댓값 꺾임 상쇄", "ans": "12", "pat": "CASE", "tc": ["DIF.EXT"]}, {"no": 22, "jum": 4, "fmt": "s", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "지수·로그 대칭 직사각형", "ans": "97", "tc": ["EXP.GR"]}], "mi": [{"no": 23, "jum": 2, "fmt": "c", "area": "미적분(선택)", "unit": "미분법", "topic": "로그함수 기본극한", "ans": "④", "tc": ["MDIF.CAL"]}, {"no": 24, "jum": 3, "fmt": "c", "area": "미적분(선택)", "unit": "적분법", "topic": "지수함수 부분적분", "ans": "①", "tc": ["MINT.CAL"]}, {"no": 25, "jum": 3, "fmt": "c", "area": "미적분(선택)", "unit": "수열의 극한", "topic": "rⁿ 수렴 정수 세기", "ans": "③", "tc": ["MLIM.SEQ"]}, {"no": 26, "jum": 3, "fmt": "c", "area": "미적분(선택)", "unit": "적분법", "topic": "곡선·접선 사이 넓이", "ans": "②", "tc": ["MINT.AREA"]}, {"no": 27, "jum": 3, "fmt": "c", "area": "미적분(선택)", "unit": "미분법", "topic": "역함수형 합성 미분", "ans": "⑤", "tc": ["MDIF.CAL"]}, {"no": 28, "jum": 4, "fmt": "c", "area": "미적분(선택)", "unit": "미분법", "topic": "각 매개 변화율", "ans": "④", "tc": ["MDIF.IMP"]}, {"no": 29, "jum": 4, "fmt": "s", "area": "미적분(선택)", "unit": "수열의 극한", "topic": "절단 등비급수 결정", "ans": "81", "pat": "CASE", "tc": ["MLIM.SER"]}, {"no": 30, "jum": 4, "fmt": "s", "area": "미적분(선택)", "unit": "적분법", "topic": "역함수 적분 상쇄", "ans": "49", "tc": ["MINT.FUNC"]}], "hw": [{"no": 23, "jum": 2, "fmt": "c", "area": "확률과통계", "unit": "경우의 수", "topic": "같은 것 순열", "ans": "①", "tc": ["CNT.CIR"]}, {"no": 24, "jum": 3, "fmt": "c", "area": "확률과통계", "unit": "확률", "topic": "조건부확률 기본", "ans": "④", "tc": ["PRB.CND"]}, {"no": 25, "jum": 3, "fmt": "c", "area": "확률과통계", "unit": "경우의 수", "topic": "이항정리 계수", "ans": "⑤", "tc": ["CNT.BIN"]}, {"no": 26, "jum": 3, "fmt": "c", "area": "확률과통계", "unit": "확률", "topic": "포함배제 확률", "ans": "②", "tc": ["PRB.BAS"]}, {"no": 27, "jum": 3, "fmt": "c", "area": "확률과통계", "unit": "통계", "topic": "정규분포 표준화", "ans": "③", "tc": ["STA.NRM"]}, {"no": 28, "jum": 4, "fmt": "c", "area": "확률과통계", "unit": "확률", "topic": "상태 전이 조건부확률", "ans": "⑤", "pat": "CASE", "tc": ["PRB.CND"]}, {"no": 29, "jum": 4, "fmt": "s", "area": "확률과통계", "unit": "경우의 수", "topic": "분배 여사건 세기", "ans": "190", "pat": "CASE", "tc": ["CNT.REP"]}, {"no": 30, "jum": 4, "fmt": "s", "area": "확률과통계", "unit": "통계", "topic": "표본평균 이차모멘트", "ans": "170", "tc": ["STA.SMP"]}]}},
+{code:"PRV27-C10",title:"10월 사설 모의고사 C",desc:"2027학년도 · 공통 22 + 선택 8 · 자기채점 약 5분",data:{"gong": [{"no": 1, "jum": 2, "fmt": "c", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "지수법칙", "ans": "②"}, {"no": 2, "jum": 2, "fmt": "c", "area": "수학Ⅱ", "unit": "함수의 극한과 연속", "topic": "함수의 극한", "ans": "④"}, {"no": 3, "jum": 3, "fmt": "c", "area": "수학Ⅰ", "unit": "수열", "topic": "수열의 합", "ans": "⑤"}, {"no": 4, "jum": 3, "fmt": "c", "area": "수학Ⅱ", "unit": "함수의 극한과 연속", "topic": "함수의 극한", "ans": "③"}, {"no": 5, "jum": 3, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "도함수", "ans": "①"}, {"no": 6, "jum": 3, "fmt": "c", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "삼각함수", "ans": "③"}, {"no": 7, "jum": 3, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "도함수의 활용", "ans": "④"}, {"no": 8, "jum": 3, "fmt": "c", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "지수함수의 그래프", "ans": "③"}, {"no": 9, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "정적분과 넓이", "ans": "②"}, {"no": 10, "jum": 4, "fmt": "c", "area": "수학Ⅰ", "unit": "수열", "topic": "등비수열", "ans": "①"}, {"no": 11, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "속도와 거리", "ans": "①"}, {"no": 12, "jum": 4, "fmt": "c", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "삼각함수의 활용", "ans": "⑤"}, {"no": 13, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "함수의 극한과 연속", "topic": "함수의 연속", "ans": "⑤"}, {"no": 14, "jum": 4, "fmt": "c", "area": "수학Ⅰ", "unit": "수열", "topic": "등차수열의 합", "ans": "①"}, {"no": 15, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "함수의 그래프", "ans": "④"}, {"no": 16, "jum": 3, "fmt": "s", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "지수법칙", "ans": "5"}, {"no": 17, "jum": 3, "fmt": "s", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "부정적분", "ans": "12"}, {"no": 18, "jum": 3, "fmt": "s", "area": "수학Ⅰ", "unit": "수열", "topic": "수열의 귀납적 정의", "ans": "19"}, {"no": 19, "jum": 3, "fmt": "s", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "정적분으로 정의된 함수", "ans": "20"}, {"no": 20, "jum": 4, "fmt": "s", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "지수함수와 로그함수의 그래프", "ans": "10"}, {"no": 21, "jum": 4, "fmt": "s", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "정적분으로 정의된 함수", "ans": "52"}, {"no": 22, "jum": 4, "fmt": "s", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "삼각함수의 그래프", "ans": "96"}], "hw": [{"no": 23, "jum": 2, "fmt": "c", "area": "확률과 통계", "unit": "경우의 수", "topic": "중복순열", "ans": "⑤"}, {"no": 24, "jum": 3, "fmt": "c", "area": "확률과 통계", "unit": "확률", "topic": "확률의 덧셈정리", "ans": "④"}, {"no": 25, "jum": 3, "fmt": "c", "area": "확률과 통계", "unit": "경우의 수", "topic": "이항정리", "ans": "③"}, {"no": 26, "jum": 3, "fmt": "c", "area": "확률과 통계", "unit": "확률", "topic": "조건부확률", "ans": "①"}, {"no": 27, "jum": 3, "fmt": "c", "area": "확률과 통계", "unit": "통계", "topic": "이산확률변수", "ans": "②"}, {"no": 28, "jum": 4, "fmt": "c", "area": "확률과 통계", "unit": "경우의 수", "topic": "중복조합", "ans": "②"}, {"no": 29, "jum": 4, "fmt": "s", "area": "확률과 통계", "unit": "통계", "topic": "정규분포", "ans": "23"}, {"no": 30, "jum": 4, "fmt": "s", "area": "확률과 통계", "unit": "확률", "topic": "확률", "ans": "251"}], "mi": [{"no": 23, "jum": 2, "fmt": "c", "area": "미적분", "unit": "미분법", "topic": "함수의 극한", "ans": "⑤"}, {"no": 24, "jum": 3, "fmt": "c", "area": "미적분", "unit": "미분법", "topic": "음함수의 미분", "ans": "④"}, {"no": 25, "jum": 3, "fmt": "c", "area": "미적분", "unit": "수열의 극한", "topic": "급수", "ans": "②"}, {"no": 26, "jum": 3, "fmt": "c", "area": "미적분", "unit": "적분법", "topic": "정적분과 부피", "ans": "③"}, {"no": 27, "jum": 3, "fmt": "c", "area": "미적분", "unit": "미분법", "topic": "매개변수로 나타낸 함수의 미분법", "ans": "①"}, {"no": 28, "jum": 4, "fmt": "c", "area": "미적분", "unit": "적분법", "topic": "치환적분", "ans": "⑤"}, {"no": 29, "jum": 4, "fmt": "s", "area": "미적분", "unit": "수열의 극한", "topic": "수열의 극한, 등비급수", "ans": "18"}, {"no": 30, "jum": 4, "fmt": "s", "area": "미적분", "unit": "미분법", "topic": "음함수의 미분법", "ans": "31"}]}},
+{code:"PRV27-D10",title:"10월 사설 모의고사 D",desc:"2027학년도 · 공통 22 + 선택 8 · 자기채점 약 5분",data:{"gong": [{"no": 1, "jum": 2, "fmt": "c", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "지수법칙", "ans": "②"}, {"no": 2, "jum": 2, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "미분계수", "ans": "⑤"}, {"no": 3, "jum": 3, "fmt": "c", "area": "수학Ⅰ", "unit": "수열", "topic": "시그마의 성질", "ans": "④"}, {"no": 4, "jum": 3, "fmt": "c", "area": "수학Ⅱ", "unit": "함수의 극한과 연속", "topic": "함수의 연속", "ans": "①"}, {"no": 5, "jum": 3, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "정적분", "ans": "⑤"}, {"no": 6, "jum": 3, "fmt": "c", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "삼각함수 사이의 관계", "ans": "③"}, {"no": 7, "jum": 3, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "곱의 미분법", "ans": "②"}, {"no": 8, "jum": 3, "fmt": "c", "area": "수학Ⅰ", "unit": "수열", "topic": "등비수열", "ans": "③"}, {"no": 9, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "속도와 위치", "ans": "①"}, {"no": 10, "jum": 4, "fmt": "c", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "삼각함수의 그래프", "ans": "③"}, {"no": 11, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "접선의 방정식", "ans": "④"}, {"no": 12, "jum": 4, "fmt": "c", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "지수함수의 그래프", "ans": "④"}, {"no": 13, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "정적분으로 정의된 함수", "ans": "③"}, {"no": 14, "jum": 4, "fmt": "c", "area": "수학Ⅰ", "unit": "수열", "topic": "수열의 귀납적 정의", "ans": "③"}, {"no": 15, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "삼차함수의 그래프", "ans": "②"}, {"no": 16, "jum": 3, "fmt": "s", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "로그방정식", "ans": "5"}, {"no": 17, "jum": 3, "fmt": "s", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "부정적분", "ans": "38"}, {"no": 18, "jum": 3, "fmt": "s", "area": "수학Ⅰ", "unit": "수열", "topic": "등차수열", "ans": "12"}, {"no": 19, "jum": 3, "fmt": "s", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "함수의 극대와 극소", "ans": "29"}, {"no": 20, "jum": 4, "fmt": "s", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "사인법칙과 코사인법칙", "ans": "16"}, {"no": 21, "jum": 4, "fmt": "s", "area": "수학Ⅱ", "unit": "함수의 극한과 연속", "topic": "함수의 극한과 연속", "ans": "35"}, {"no": 22, "jum": 4, "fmt": "s", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "지수함수와 로그함수의 그래프", "ans": "81"}], "hw": [{"no": 23, "jum": 2, "fmt": "c", "area": "확률과 통계", "unit": "경우의 수", "topic": "같은 것이 있는 순열", "ans": "②"}, {"no": 24, "jum": 3, "fmt": "c", "area": "확률과 통계", "unit": "확률", "topic": "확률의 덧셈정리", "ans": "③"}, {"no": 25, "jum": 3, "fmt": "c", "area": "확률과 통계", "unit": "통계", "topic": "통계적 추정", "ans": "①"}, {"no": 26, "jum": 3, "fmt": "c", "area": "확률과 통계", "unit": "확률", "topic": "중복순열과 수학적 확률", "ans": "⑤"}, {"no": 27, "jum": 3, "fmt": "c", "area": "확률과 통계", "unit": "통계", "topic": "이산확률변수의 분산", "ans": "④"}, {"no": 28, "jum": 4, "fmt": "c", "area": "확률과 통계", "unit": "확률", "topic": "조건부확률", "ans": "④"}, {"no": 29, "jum": 4, "fmt": "s", "area": "확률과 통계", "unit": "통계", "topic": "정규분포", "ans": "910"}, {"no": 30, "jum": 4, "fmt": "s", "area": "확률과 통계", "unit": "경우의 수", "topic": "중복조합", "ans": "132"}], "mi": [{"no": 23, "jum": 2, "fmt": "c", "area": "미적분", "unit": "미분법", "topic": "로그함수의 극한", "ans": "②"}, {"no": 24, "jum": 3, "fmt": "c", "area": "미적분", "unit": "적분법", "topic": "치환적분법", "ans": "③"}, {"no": 25, "jum": 3, "fmt": "c", "area": "미적분", "unit": "수열의 극한", "topic": "수열의 극한", "ans": "①"}, {"no": 26, "jum": 3, "fmt": "c", "area": "미적분", "unit": "적분법", "topic": "입체도형의 부피", "ans": "④"}, {"no": 27, "jum": 3, "fmt": "c", "area": "미적분", "unit": "미분법", "topic": "합성함수의 미분법", "ans": "⑤"}, {"no": 28, "jum": 4, "fmt": "c", "area": "미적분", "unit": "적분법", "topic": "치환적분법과 주기함수", "ans": "①"}, {"no": 29, "jum": 4, "fmt": "s", "area": "미적분", "unit": "수열의 극한", "topic": "등비급수", "ans": "24"}, {"no": 30, "jum": 4, "fmt": "s", "area": "미적분", "unit": "미분법", "topic": "음함수의 미분법", "ans": "40"}]}},
+{code:"PRV27-B10",title:"10월 사설 모의고사 B",desc:"2027학년도 · 공통 22 + 선택 8 · 자기채점 약 5분",data:{"gong": [{"no": 1, "jum": 2, "fmt": "c", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "거듭제곱근과 지수법칙", "ans": "③"}, {"no": 2, "jum": 2, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "미분계수", "ans": "⑤"}, {"no": 3, "jum": 3, "fmt": "c", "area": "수학Ⅰ", "unit": "수열", "topic": "등비수열", "ans": "④"}, {"no": 4, "jum": 3, "fmt": "c", "area": "수학Ⅱ", "unit": "함수의 극한과 연속", "topic": "함수의 연속", "ans": "①"}, {"no": 5, "jum": 3, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "정적분의 성질", "ans": "④"}, {"no": 6, "jum": 3, "fmt": "c", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "삼각함수 사이의 관계", "ans": "①"}, {"no": 7, "jum": 3, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "함수의 극대와 극소", "ans": "⑤"}, {"no": 8, "jum": 3, "fmt": "c", "area": "수학Ⅰ", "unit": "수열", "topic": "수열의 합과 일반항", "ans": "②"}, {"no": 9, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "속도와 가속도", "ans": "①"}, {"no": 10, "jum": 4, "fmt": "c", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "코사인법칙", "ans": "③"}, {"no": 11, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "정적분과 넓이", "ans": "④"}, {"no": 12, "jum": 4, "fmt": "c", "area": "수학Ⅰ", "unit": "수열", "topic": "수열의 귀납적 정의", "ans": "②"}, {"no": 13, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "정적분으로 나타내어진 함수, 접선", "ans": "⑤"}, {"no": 14, "jum": 4, "fmt": "c", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "지수함수의 그래프의 평행이동", "ans": "③"}, {"no": 15, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "접선과 함수의 최댓값", "ans": "①"}, {"no": 16, "jum": 3, "fmt": "s", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "삼각함수의 값", "ans": "20"}, {"no": 17, "jum": 3, "fmt": "s", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "곱의 미분법", "ans": "108"}, {"no": 18, "jum": 3, "fmt": "s", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "로그의 성질", "ans": "10"}, {"no": 19, "jum": 3, "fmt": "s", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "부정적분", "ans": "98"}, {"no": 20, "jum": 4, "fmt": "s", "area": "수학Ⅰ", "unit": "수열", "topic": "등차수열의 활용", "ans": "63"}, {"no": 21, "jum": 4, "fmt": "s", "area": "수학Ⅱ", "unit": "함수의 극한과 연속", "topic": "함수의 극한값의 존재 조건", "ans": "88"}, {"no": 22, "jum": 4, "fmt": "s", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "삼각함수를 포함한 방정식과 부등식", "ans": "19"}], "hw": [{"no": 23, "jum": 2, "fmt": "c", "area": "확률과 통계", "unit": "경우의 수", "topic": "이항정리", "ans": "④"}, {"no": 24, "jum": 3, "fmt": "c", "area": "확률과 통계", "unit": "확률", "topic": "독립시행의 확률", "ans": "②"}, {"no": 25, "jum": 3, "fmt": "c", "area": "확률과 통계", "unit": "통계", "topic": "모평균의 추정", "ans": "②"}, {"no": 26, "jum": 3, "fmt": "c", "area": "확률과 통계", "unit": "경우의 수", "topic": "중복순열", "ans": "③"}, {"no": 27, "jum": 3, "fmt": "c", "area": "확률과 통계", "unit": "통계", "topic": "이산확률변수의 분산", "ans": "③"}, {"no": 28, "jum": 4, "fmt": "c", "area": "확률과 통계", "unit": "확률", "topic": "조건부확률", "ans": "⑤"}, {"no": 29, "jum": 4, "fmt": "s", "area": "확률과 통계", "unit": "통계", "topic": "정규분포", "ans": "96"}, {"no": 30, "jum": 4, "fmt": "s", "area": "확률과 통계", "unit": "경우의 수", "topic": "중복조합, 함수의 개수", "ans": "583"}], "mi": [{"no": 23, "jum": 2, "fmt": "c", "area": "미적분", "unit": "수열의 극한", "topic": "수열의 극한", "ans": "②"}, {"no": 24, "jum": 3, "fmt": "c", "area": "미적분", "unit": "적분법", "topic": "치환적분법", "ans": "①"}, {"no": 25, "jum": 3, "fmt": "c", "area": "미적분", "unit": "미분법", "topic": "음함수의 미분법", "ans": "②"}, {"no": 26, "jum": 3, "fmt": "c", "area": "미적분", "unit": "적분법", "topic": "입체도형의 부피", "ans": "③"}, {"no": 27, "jum": 3, "fmt": "c", "area": "미적분", "unit": "미분법", "topic": "여러 가지 함수의 극한과 미분계수", "ans": "③"}, {"no": 28, "jum": 4, "fmt": "c", "area": "미적분", "unit": "적분법", "topic": "여러 가지 적분법", "ans": "④"}, {"no": 29, "jum": 4, "fmt": "s", "area": "미적분", "unit": "수열의 극한", "topic": "등비급수", "ans": "41"}, {"no": 30, "jum": 4, "fmt": "s", "area": "미적분", "unit": "미분법", "topic": "도함수의 활용", "ans": "79"}]}},
+{code:"HP26_10",title:"10월 학력평가",desc:"2026 전국연합(고3) · 공통 22 + 선택 8",data:{"gong": [{"no": 1, "jum": 2, "fmt": "c", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "지수법칙", "ans": "②"}, {"no": 2, "jum": 2, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "미분계수", "ans": "①"}, {"no": 3, "jum": 3, "fmt": "c", "area": "수학Ⅰ", "unit": "수열", "topic": "등비수열", "ans": "②"}, {"no": 4, "jum": 3, "fmt": "c", "area": "수학Ⅱ", "unit": "함수의 극한과 연속", "topic": "함수의 연속", "ans": "⑤"}, {"no": 5, "jum": 3, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "곱의 미분법", "ans": "④"}, {"no": 6, "jum": 3, "fmt": "c", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "삼각함수의 성질", "ans": "①"}, {"no": 7, "jum": 3, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "정적분과 넓이", "ans": "③"}, {"no": 8, "jum": 3, "fmt": "c", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "로그의 성질", "ans": "④"}, {"no": 9, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "함수의 극한과 연속", "topic": "함수의 극한의 성질", "ans": "⑤"}, {"no": 10, "jum": 4, "fmt": "c", "area": "수학Ⅰ", "unit": "수열", "topic": "등차수열의 합", "ans": "③"}, {"no": 11, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "속도와 거리", "ans": "②"}, {"no": 12, "jum": 4, "fmt": "c", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "지수함수의 그래프", "ans": "④"}, {"no": 13, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "도함수와 다항함수의 결정", "ans": "③"}, {"no": 14, "jum": 4, "fmt": "c", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "사인법칙과 코사인법칙", "ans": "①"}, {"no": 15, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "접선의 방정식", "ans": "④"}, {"no": 16, "jum": 3, "fmt": "s", "area": "수학Ⅰ", "unit": "수열", "topic": "Σ의 성질", "ans": "69"}, {"no": 17, "jum": 3, "fmt": "s", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "부정적분", "ans": "15"}, {"no": 18, "jum": 3, "fmt": "s", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "삼각함수의 그래프", "ans": "7"}, {"no": 19, "jum": 3, "fmt": "s", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "삼차함수의 최대와 최소", "ans": "62"}, {"no": 20, "jum": 4, "fmt": "s", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "지수함수와 로그함수의 그래프", "ans": "27"}, {"no": 21, "jum": 4, "fmt": "s", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "정적분으로 함수 추론", "ans": "3"}, {"no": 22, "jum": 4, "fmt": "s", "area": "수학Ⅰ", "unit": "수열", "topic": "수열의 귀납적 정의", "ans": "202"}], "hw": [{"no": 23, "jum": 2, "fmt": "c", "area": "확률과 통계", "unit": "경우의 수", "topic": "이항정리", "ans": "③"}, {"no": 24, "jum": 3, "fmt": "c", "area": "확률과 통계", "unit": "통계", "topic": "이항분포", "ans": "①"}, {"no": 25, "jum": 3, "fmt": "c", "area": "확률과 통계", "unit": "경우의 수", "topic": "중복조합", "ans": "②"}, {"no": 26, "jum": 3, "fmt": "c", "area": "확률과 통계", "unit": "통계", "topic": "모평균의 추정", "ans": "④"}, {"no": 27, "jum": 3, "fmt": "c", "area": "확률과 통계", "unit": "확률", "topic": "독립시행의 확률", "ans": "⑤"}, {"no": 28, "jum": 4, "fmt": "c", "area": "확률과 통계", "unit": "경우의 수", "topic": "같은 것이 있는 순열", "ans": "③"}, {"no": 29, "jum": 4, "fmt": "s", "area": "확률과 통계", "unit": "통계", "topic": "정규분포", "ans": "345"}, {"no": 30, "jum": 4, "fmt": "s", "area": "확률과 통계", "unit": "확률", "topic": "조건부확률", "ans": "9"}], "mi": [{"no": 23, "jum": 2, "fmt": "c", "area": "미적분", "unit": "미분법", "topic": "로그함수의 극한", "ans": "⑤"}, {"no": 24, "jum": 3, "fmt": "c", "area": "미적분", "unit": "적분법", "topic": "여러 가지 함수의 정적분", "ans": "①"}, {"no": 25, "jum": 3, "fmt": "c", "area": "미적분", "unit": "수열의 극한", "topic": "수열의 극한의 대소 관계", "ans": "②"}, {"no": 26, "jum": 3, "fmt": "c", "area": "미적분", "unit": "적분법", "topic": "입체도형의 부피", "ans": "③"}, {"no": 27, "jum": 3, "fmt": "c", "area": "미적분", "unit": "미분법", "topic": "역함수의 미분법", "ans": "④"}, {"no": 28, "jum": 4, "fmt": "c", "area": "미적분", "unit": "미분법", "topic": "합성함수의 미분법", "ans": "③"}, {"no": 29, "jum": 4, "fmt": "s", "area": "미적분", "unit": "수열의 극한", "topic": "등비급수", "ans": "155"}, {"no": 30, "jum": 4, "fmt": "s", "area": "미적분", "unit": "적분법", "topic": "치환적분법", "ans": "29"}]}},
+{code:"SN27",title:"2027학년도 수능",desc:"공통 22문항 + 선택 8문항 · 2026.11.19. 시행",data:{"gong": [{"no": 1, "jum": 2, "fmt": "c", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "지수법칙 계산", "ans": "②", "tc": ["EXP.CAL"]}, {"no": 2, "jum": 2, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "미분계수 극한정의", "ans": "⑤", "tc": ["DIF.DEF"]}, {"no": 3, "jum": 3, "fmt": "c", "area": "수학Ⅰ", "unit": "수열", "topic": "등비수열 항의 비", "ans": "③", "tc": ["SEQ.GEO"]}, {"no": 4, "jum": 3, "fmt": "c", "area": "수학Ⅱ", "unit": "함수의 극한과 연속", "topic": "그래프 좌극한·우극한", "ans": "④", "tc": ["LIM.CON"]}, {"no": 5, "jum": 3, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "부정적분→정적분", "ans": "①", "tc": ["INT.CAL"]}, {"no": 6, "jum": 3, "fmt": "c", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "주기→계수·최댓값", "ans": "①", "tc": ["TRI.GR"]}, {"no": 7, "jum": 3, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "극소조건→극댓값", "ans": "②", "tc": ["DIF.EXT"]}, {"no": 8, "jum": 3, "fmt": "c", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "로그 밑변환", "ans": "③", "tc": ["EXP.CAL"]}, {"no": 9, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "속도→움직인 거리", "ans": "④", "tc": ["INT.MOVE"]}, {"no": 10, "jum": 4, "fmt": "c", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "사인·코사인법칙 외접원", "ans": "②", "tc": ["TRI.LAW"]}, {"no": 11, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "곱의 미분·접선", "ans": "⑤", "tc": ["DIF.TAN"]}, {"no": 12, "jum": 4, "fmt": "c", "area": "수학Ⅰ", "unit": "수열", "topic": "절댓값 조건 등차수열 합", "ans": "③", "tc": ["SEQ.AR"]}, {"no": 13, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "절댓값 정적분 함수 ㄱㄴㄷ", "ans": "②", "tc": ["INT.FUNC"]}, {"no": 14, "jum": 4, "fmt": "c", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "로그 그래프 평행이동·무게중심", "ans": "④", "tc": ["EXP.GR"]}, {"no": 15, "jum": 4, "fmt": "c", "area": "수학Ⅱ", "unit": "함수의 극한과 연속", "topic": "합성 g(x²) 불연속점", "ans": "③", "tc": ["LIM.CON"]}, {"no": 16, "jum": 3, "fmt": "s", "area": "수학Ⅰ", "unit": "지수함수와 로그함수", "topic": "지수방정식", "ans": "2", "tc": ["EXP.EQ"]}, {"no": 17, "jum": 3, "fmt": "s", "area": "수학Ⅱ", "unit": "다항함수의 적분법", "topic": "f′ 적분→함숫값", "ans": "20", "tc": ["INT.CAL"]}, {"no": 18, "jum": 3, "fmt": "s", "area": "수학Ⅰ", "unit": "수열", "topic": "Σ의 성질·거듭제곱의 합", "ans": "5", "tc": ["SEQ.SUM"]}, {"no": 19, "jum": 3, "fmt": "s", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "극값·직선 y=k 교점", "ans": "31", "tc": ["DIF.EQ"]}, {"no": 20, "jum": 4, "fmt": "s", "area": "수학Ⅰ", "unit": "삼각함수", "topic": "사인 그래프 대칭 빈칸추론", "ans": "169", "tc": ["TRI.GR"]}, {"no": 21, "jum": 4, "fmt": "s", "area": "수학Ⅱ", "unit": "다항함수의 미분법", "topic": "구간 최대·최소 곱 미분가능성", "ans": "135", "tc": ["DIF.SMOOTH", "DIF.EXT"]}, {"no": 22, "jum": 4, "fmt": "s", "area": "수학Ⅰ", "unit": "수열", "topic": "주기 수열 Σ", "ans": "98", "tc": ["SEQ.REC", "SEQ.SUM"]}], "hw": [{"no": 23, "jum": 2, "fmt": "c", "area": "확률과 통계", "unit": "경우의 수", "topic": "중복순열", "ans": "③", "tc": ["CNT.REP"]}, {"no": 24, "jum": 3, "fmt": "c", "area": "확률과 통계", "unit": "확률", "topic": "확률의 덧셈정리", "ans": "②", "tc": ["PRB.BAS"]}, {"no": 25, "jum": 3, "fmt": "c", "area": "확률과 통계", "unit": "통계", "topic": "이항분포 평균·표준편차", "ans": "⑤", "tc": ["STA.BIN"]}, {"no": 26, "jum": 3, "fmt": "c", "area": "확률과 통계", "unit": "확률", "topic": "주사위 수학적 확률", "ans": "⑤", "tc": ["PRB.BAS"]}, {"no": 27, "jum": 3, "fmt": "c", "area": "확률과 통계", "unit": "통계", "topic": "모평균 신뢰구간", "ans": "①", "tc": ["STA.SMP"]}, {"no": 28, "jum": 4, "fmt": "c", "area": "확률과 통계", "unit": "경우의 수", "topic": "같은 것 순열(이웃 제한)", "ans": "③", "tc": ["CNT.CIR"]}, {"no": 29, "jum": 4, "fmt": "s", "area": "확률과 통계", "unit": "통계", "topic": "이산확률분포 분산", "ans": "41", "tc": ["STA.DIS"]}, {"no": 30, "jum": 4, "fmt": "s", "area": "확률과 통계", "unit": "확률", "topic": "조건부확률", "ans": "15", "tc": ["PRB.CND"]}], "mi": [{"no": 23, "jum": 2, "fmt": "c", "area": "미적분", "unit": "미분법", "topic": "로그함수의 극한", "ans": "①", "tc": ["MDIF.CAL"]}, {"no": 24, "jum": 3, "fmt": "c", "area": "미적분", "unit": "적분법", "topic": "부분적분", "ans": "④", "tc": ["MINT.CAL"]}, {"no": 25, "jum": 3, "fmt": "c", "area": "미적분", "unit": "수열의 극한", "topic": "등비수열의 극한", "ans": "①", "tc": ["MLIM.SEQ"]}, {"no": 26, "jum": 3, "fmt": "c", "area": "미적분", "unit": "적분법", "topic": "입체도형의 부피", "ans": "⑤", "tc": ["MINT.AREA"]}, {"no": 27, "jum": 3, "fmt": "c", "area": "미적분", "unit": "미분법", "topic": "음함수 미분·접선", "ans": "③", "tc": ["MDIF.IMP"]}, {"no": 28, "jum": 4, "fmt": "c", "area": "미적분", "unit": "미분법", "topic": "역함수의 미분", "ans": "④", "tc": ["MDIF.IMP"]}, {"no": 29, "jum": 4, "fmt": "s", "area": "미적분", "unit": "수열의 극한", "topic": "등비수열 극한·급수 발산", "ans": "12", "tc": ["MLIM.SEQ", "MLIM.SER"]}, {"no": 30, "jum": 4, "fmt": "s", "area": "미적분", "unit": "적분법", "topic": "미분가능성·치환적분", "ans": "75", "tc": ["MDIF.SMOOTH", "MINT.CAL"]}], "gi": [{"no": 23, "jum": 2, "fmt": "c", "area": "기하", "unit": "평면벡터", "topic": "벡터의 성분 연산", "ans": "③"}, {"no": 24, "jum": 3, "fmt": "c", "area": "기하", "unit": "이차곡선", "topic": "포물선의 방정식", "ans": "④"}, {"no": 25, "jum": 3, "fmt": "c", "area": "기하", "unit": "공간도형과 공간좌표", "topic": "내분점·외분점", "ans": "③"}, {"no": 26, "jum": 3, "fmt": "c", "area": "기하", "unit": "이차곡선", "topic": "타원의 정의", "ans": "⑤"}, {"no": 27, "jum": 3, "fmt": "c", "area": "기하", "unit": "공간도형과 공간좌표", "topic": "삼수선의 정리", "ans": "①"}, {"no": 28, "jum": 4, "fmt": "c", "area": "기하", "unit": "평면벡터", "topic": "벡터 영역·내적 최대최소", "ans": "④"}, {"no": 29, "jum": 4, "fmt": "s", "area": "기하", "unit": "이차곡선", "topic": "포물선·쌍곡선의 정의", "ans": "45"}, {"no": 30, "jum": 4, "fmt": "s", "area": "기하", "unit": "공간도형과 공간좌표", "topic": "구·평면·정사영", "ans": "223"}]}},
+];const TIDX={};EXAMS.forEach(e=>{const d=e.data;Object.keys(d).forEach(a=>d[a].forEach(q=>{(q.tc||[]).forEach(c=>{(TIDX[c]=TIDX[c]||[]).push({e:e.code,t:e.title,a:a,no:q.no,j:q.jum});});}));});
+
+let EXAM=EXAMS[0];
+let DELTAMAP={};
+const deltamapReady=Promise.resolve();
+async function injectSteps(){try{await deltamapReady;}catch(_){}const s=DELTAMAP[EXAM.code];if(!s)return;const map={gong:"공통",mi:"미적분",hw:"확통",gi:"기하"};for(const k in map){const arr=EXAM.data[k];if(!arr)continue;for(const it of arr){const rec=s[map[k]]&&s[map[k]][it.no];if(rec&&rec.steps&&rec.steps.length)it.steps=rec.steps;if(rec&&rec.dq)it.dq=rec.dq;}}}
+const CATS=[
+ {name:"기출 모의고사 · 월별 오답노트",desc:"3·5·6·7·9·10월 학력평가·모의평가와 11월 수능",exams:[{ex:1,month:"3월",year:"2026년 시행"},{ex:2,month:"5월",year:"2026년 시행"},{ex:3,month:"6월",year:"2026년 시행"},{ex:4,month:"7월",year:"2026년 시행"},{ex:6,month:"9월",year:"2026년 시행"},{ex:10,month:"10월",year:"2026년 시행"},{ex:11,month:"11월 · 수능",year:"2026년 시행 · 2027학년도"},{ex:5,month:"11월 · 수능",year:"2025년 시행 · 2026학년도"},{ex:0,month:"델타스킬 변형 모의고사",year:"2028 예시 변형"}]},
+ {name:"사설 모의고사",desc:"2027학년도 10월 · 공통 22 + 선택 8",exams:[{ex:7},{ex:8},{ex:9}]},
+ {name:"모의고사 직접입력",desc:"내가 본 다른 모의고사 기록",custom:true,exams:[]}
+];
+const REASONS=["개념 모름","계산 실수","접근 안 떠오름","시간 부족","아는데 실수"];   /* "안 배움"은 "개념 모름"과 중복이라 제거 (기존 기록의 처방 매핑은 REASONFIX에 남겨 둔다) */
+const SOL_EXAMS={MP27_09:1};   /* 해설실(/sol/) 등재 회차 — my/의 같은 상수·/sol/ 페이지와 함께 늘린다 (0902) */
+const CHIP=["①","②","③","④","⑤"];
+const REASONFIX={"개념 모름":"개념 강의·개념서로 이해 → 기초 유형 5문항","계산 실수":"같은 유형 계산 드릴 10문항(속도·정확도)","접근 안 떠오름":"유형별 대표문항 풀이법 정리 → 유사 3문항","시간 부족":"타임어택 세트(문항당 목표시간)","아는데 실수":"오답 검토 루틴 체크리스트","안 배움":"해당 단원 진도 보강 강의"};
+const BANK={"지수함수와 로그함수":{type:"지수·로그 계산과 그래프 성질",gichul:["6평 1·10·16·20번","2028예시 1·10·22번"]},"삼각함수":{type:"삼각함수 관계·그래프, 사인·코사인법칙",gichul:["6평 8번","2028예시 7·16·19번"],up:"코사인법칙이 막히면 상류 '이차방정식 근'부터"},"수열":{type:"등차·등비 일반항, 시그마, 귀납적 정의",gichul:["6평 12·18·22번","2028예시 4·24번"]},"함수의 극한과 연속":{type:"극한값과 함숫값 구분, 연속·극한 존재조건",gichul:["6평 4·11번","2028예시 2·18번"]},"다항함수의 미분법":{type:"미분계수·곱의 미분, 극값·접선",gichul:["6평 7·13·17번","2028예시 5·11·25번"],up:"인수분해·이차방정식이 약하면 상류부터"},"다항함수의 적분법":{type:"부정적분·정적분, 넓이",gichul:["6평 9·15·19번","2028예시 8·17·23번"]},"미분법":{type:"초월함수 미분·음함수·합성함수",gichul:["(미적 심화 기출 별도 태깅 필요)"]},"적분법":{type:"치환·부분적분, 정적분 활용",gichul:["(미적 심화 기출 별도 태깅 필요)"]},"수열의 극한":{type:"수열의 극한·급수",gichul:["(미적 심화 기출 별도 태깅 필요)"]},"경우의 수":{type:"순열·조합, 중복순열·중복조합",gichul:["6평 23·25·27번","2028예시 3·21번"]},"확률":{type:"덧셈·곱셈정리, 여사건, 조건부확률",gichul:["6평 24·26·28번","2028예시 9·12·29번"]},"통계":{type:"정규분포, 표본평균·신뢰구간",gichul:["2028예시 6·13·26번"]}};
+const PATBANK={"SIGN": {"n": "부호 조각으로 자르기", "k": "f의 부호가 바뀌는 점에서 잘라 조각을 A·B·C로 두면, 정적분이 산술이 된다", "f": "조각 이름 붙이기까지만 5문항 연속으로 — 답은 내지 말 것. 그래프에 A·B·C를 쓰는 순간 끝나는 걸 체감해야 한다", "d": "6평 13·15번", "c": 2}, "LIMIT": {"n": "극한이 인수를 강제", "k": "분모→0인데 극한이 존재하면 분자도 0. 존재하지 않아야 하면 정반대", "f": "'존재한다'와 '존재하지 않는다'가 각각 무슨 식을 만드는지 문항마다 한 줄로 적어 비교", "d": "6평 11번 / 모의1회 13번", "c": 2}, "EXTREME": {"n": "극단값을 접점으로 번역", "k": "최대·최소가 되는 순간을 접선·변곡점의 위치로 바꿔 읽는다", "f": "미분해서 풀지 말고 그래프에 접선을 그어 어디서 극단이 되는지 먼저 찍어보기", "d": "모의1회 15번 / 모의1회 30번(미적)", "c": 2}, "CASE": {"n": "갈래를 끝까지 전수 대입", "k": "부호·홀짝·범위로 갈리면 하나만 보고 끝내지 말고 전부 계산해 비교", "f": "갈래를 나눈 뒤 답까지 안 가고 멈추는 습관 교정 — 케이스 표를 먼저 그리고 칸을 채우기", "d": "6평 14·22번 / 6평 28번(확통) / 모의1회 9·22번", "c": 5}, "REPEAT": {"n": "중복 허용해 세기", "k": "같은 것이 있는 순열·중복조합으로 배분과 나열을 센다", "f": "nHr을 쓸지 n!/(a!b!)를 쓸지 판단하는 지점만 5문항 연속으로 훈련", "d": "3월 30번(확통) / 5월 30번(확통) / 6평 29·30번(확통) / 7월 28번(확통) / 모의1회 28번(확통)", "c": 6}, "COMPLE": {"n": "여사건으로 뒤집기", "k": "직접 세면 폭발하는 걸 전체에서 빼기", "f": "'적어도', '아닌' 이 나오면 반사적으로 여사건을 먼저 적어보기", "d": "", "c": 0}};
+const TOPIC={"EXP.CAL":["지수·로그 계산","지수함수와 로그함수"],"EXP.GR":["지수·로그 그래프","지수함수와 로그함수"],"EXP.EQ":["지수·로그 방정식·부등식","지수함수와 로그함수"],"TRI.DEF":["삼각함수 정의·항등식","삼각함수"],"TRI.GR":["삼각함수 그래프","삼각함수"],"TRI.EQ":["삼각방정식·부등식","삼각함수"],"TRI.LAW":["사인·코사인법칙","삼각함수"],"SEQ.AR":["등차수열","수열"],"SEQ.GEO":["등비수열","수열"],"SEQ.SUM":["수열의 합(Σ)","수열"],"SEQ.REC":["귀납적 정의·역추적","수열"],"SEQ.FILL":["빈칸추론·귀납법","수열"],"LIM.CON":["함수의 극한·연속","함수의 극한과 연속"],"DIF.DEF":["미분계수·도함수 정의","다항함수의 미분법"],"DIF.TAN":["접선의 방정식","다항함수의 미분법"],"DIF.EXT":["증감·극값·개형","다항함수의 미분법"],"DIF.MAX":["최대·최소","다항함수의 미분법"],"DIF.EQ":["방정식·부등식 활용","다항함수의 미분법"],"DIF.SMOOTH":["미분가능성·절댓값","다항함수의 미분법"],"INT.CAL":["적분 계산","다항함수의 적분법"],"INT.AREA":["넓이","다항함수의 적분법"],"INT.FUNC":["정적분으로 정의된 함수","다항함수의 적분법"],"INT.MOVE":["속도·거리","다항함수의 적분법"],"MLIM.SEQ":["수열의 극한","수열의 극한"],"MLIM.SER":["급수·등비급수","수열의 극한"],"MLIM.GEO":["도형 극한","수열의 극한"],"MDIF.CAL":["여러 함수의 미분","미분법"],"MDIF.IMP":["매개변수·음함수·역함수 미분","미분법"],"MDIF.GEO":["삼각함수 미분·도형 활용","미분법"],"MDIF.EXT":["초월함수 극값·개형","미분법"],"MDIF.SMOOTH":["미분가능성(초월·절댓값)","미분법"],"MINT.CAL":["치환·부분적분","적분법"],"MINT.FUNC":["역함수·정적분 함수","적분법"],"MINT.AREA":["넓이·부피","적분법"],"MINT.MOVE":["속도·거리(초월)","적분법"],"CNT.PC":["순열·조합","경우의 수"],"CNT.REP":["중복순열·중복조합","경우의 수"],"CNT.CIR":["원순열·같은것순열","경우의 수"],"CNT.DIST":["조건 분배·함수 개수","경우의 수"],"CNT.BIN":["이항정리","경우의 수"],"PRB.BAS":["확률 계산·여사건","확률"],"PRB.CND":["조건부확률·독립","확률"],"PRB.TRIAL":["독립시행","확률"],"STA.DIS":["이산확률분포·기댓값","통계"],"STA.BIN":["이항분포","통계"],"STA.NRM":["정규분포·표준화","통계"],"STA.SMP":["표본평균·신뢰구간","통계"]};
+
+const ORDER=["지수함수와 로그함수","삼각함수","함수의 극한과 연속","다항함수의 미분법","다항함수의 적분법","수열","미분법","적분법","수열의 극한","경우의 수","확률","통계","이차곡선","평면벡터","공간도형과 공간좌표"];
+const el=id=>document.getElementById(id);
+const esc=s=>(""+(s??"")).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(16).slice(2));
+const LS={get:k=>JSON.parse(localStorage.getItem(k)||"null"),set:(k,v)=>localStorage.setItem(k,JSON.stringify(v))};
+/* 1007 옛 회차 코드 별칭 표는 공개 소스에서 삭제(형 1007 · 10/13 공개 전). 별칭이 필요하면 서버(exam_aliases) 쪽에서 바꿔 내려준다.
+   여기서는 코드를 그대로 쓴다 — 목록에 없는 옛 코드는 「지원하지 않음」으로 안내한다. */
+const normExam=c=>c;
+const normHist=a=>(a||[]).map(x=>(x&&x.exam_code)?Object.assign({},x,{exam_code:normExam(x.exam_code)}):x);
+let S={screen:"login",phone:"",profile:null,studentId:null,catSel:null,mode:null,mark:{},open:null,ans:{},reason:{},conf:{},memo:{},step:{},dq:{},photo:{},previewPath:false,attempt:1,saveMode:null,savedSubId:null,savedExam:null,_forceNew:false};
+/* 지금 화면이 쓰는 선택과목 — 회차에 들어갈 때 고른 과목(_subjOv)이 우선한다(형 1107: 가입·프로필에서는 과목을 받지 않는다 · 내년 수능부터 선택과목 폐지).
+   옛 회원의 프로필에 과목 값이 남아 있으면 그 값을 기본값으로만 쓴다. 둘 다 없으면 빈 값 — 인트로에서 고르기 전에는 문항 화면으로 가지 않는다. */
+function hasGi(){return !!(typeof EXAM!=="undefined"&&EXAM&&EXAM.data&&EXAM.data.gi&&EXAM.data.gi.length);}   /* 기하 자료가 실린 회차만 기하를 고른다(1119 SN27 부터) */
+function curSubject(){const s=S._subjOv||(S.profile&&S.profile.subject)||"";return (s==="기하"&&!hasGi())?"":s;}
+function hasProf(p){return !!(p&&(p.name||p.grade||p.subject));}   /* 「프로필이 있다」 — 옛 코드는 subject 로 쟀다 */
+function selItems(){const D=EXAM.data,s=curSubject();return s==="미적분"?D.mi:s==="기하"?(D.gi||[]):D.hw;}
+function items(){return EXAM.data.gong.concat(selItems());}
+/* 오답만 체크 모드에서 문항 표시 상태 — "x"=틀림, "g"=찍어서 맞음, 없으면 그냥 맞음 */
+function markOf(q){return (S.mark||{})[q.no]||null;}
+function noteMode(){return S.mode==="note";}
+/* 채점 모드는 입력한 답으로, 오답만 체크 모드는 표시로 정오를 판정한다 */
+function graded(q){
+ if(noteMode())return markOf(q)==="x"?"x":"o";
+ const a=S.ans[q.no];if(a==null||a==="")return null;return(""+a)===(""+q.ans)?"o":"x";}
+function markedItems(){return items().filter(q=>markOf(q));}          /* 정리 대상(틀림 + 찍맞) */
+function noteDone(){return markedItems().filter(q=>S.reason[q.no]).length;}
+function answeredCount(){return items().filter(q=>S.ans[q.no]!=null&&S.ans[q.no]!=="").length;}
+function setProg(){const m=S.screen==="note"?markedItems().length:0;
+ el("pbar").style.width=(["login","signup","profile","exam","custom"].includes(S.screen)?0:["result","cdone"].includes(S.screen)?100:
+  S.screen==="quiz"?answeredCount()/30*100:
+  S.screen==="note"?(m?20+noteDone()/m*70:15):8)+"%";}
+let focusedRequestedQuestion=false;
+function focusRequestedQuestion(){
+ if(focusedRequestedQuestion||!['quiz','note'].includes(S.screen))return;
+ const p=new URLSearchParams(location.search),no=Number(p.get('question')||p.get('q')||p.get('no'));
+ if(!Number.isInteger(no)||no<1||no>30)return;
+ requestAnimationFrame(()=>{
+  const label=[...document.querySelectorAll('.qno')].find(n=>Number(n.textContent)===no);
+  const target=label?.closest('.q,.pick')||document.querySelector('[data-n="'+no+'"]');
+  if(target){target.scrollIntoView({block:'center'});focusedRequestedQuestion=true;}
+ });
+}
+function render(){setProg();const lightScr=S.screen==='quiz'||S.screen==='note';
+ document.body.classList.toggle('qlight',lightScr);
+ /* 루트에도 같이 알려준다 — 브라우저 다크 모드가 밝은 화면을 강제로 어둡게 칠해 색이 뭉개지는 것을 막는다 */
+ document.documentElement.style.colorScheme='light';
+ const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.setAttribute('content','#F7F8FC');const custS=["custom","cdone"].includes(S.screen);el("subttl").textContent=(["login","signup","profile","exam"].includes(S.screen)?"AI 오답노트":custS?"모의고사 직접입력 · AI 오답노트":EXAM.title+" · AI 오답노트")+(S.profile&&curSubject()&&!["login","signup","profile","exam","custom","cdone"].includes(S.screen)?` · ${curSubject()}`:"");({login:login,signup:signup,profile:profileScreen,exam:examSelect,intro:intro,quiz:quiz,note:noteScreen,result:result,custom:customForm,cdone:customResult}[S.screen])();
+ /* 하단 고정 버튼이 없는 화면은 아래 여백을 줄인다 */
+ const app=document.querySelector(".app");if(app)app.classList.toggle("nofab",!el("fab").innerHTML.trim());
+ syncHist();focusRequestedQuestion();}
+
+/* ---------- 내 정보 (로컬 + 서버) ----------
+   로컬 프로필(ds_students)이 없으면 가입 화면이 뜬다. 그런데 /my/ 로그인은 이걸
+   저장하지 않았기 때문에, 마이페이지에서 '수정하기'로 넘어온 사람이 이미 가입돼
+   있는데도 가입 화면을 다시 채웠고 그때마다 같은 번호로 빈 계정이 생겼다.
+   (2026-08-12 11행 병합 · 백엔드 v8과 DB 부분 UNIQUE 인덱스로도 함께 막는다)
+   토큰이 있으면 서버(/profile)에서 받아 되살린다 — 가입 화면을 띄우지 않는다. */
+function saveProfile(p){
+ const all=LS.get("ds_students")||{};const prev=all[S.phone]||{};
+ const id=prev.id||S.studentId||("stu_"+S.phone);
+ all[S.phone]={id:id,phone:S.phone,profile:p,consent_at:prev.consent_at||new Date().toISOString()};
+ LS.set("ds_students",all);S.profile=p;S.studentId=id;
+}
+async function fetchProfile(){
+ if(!CONFIG.api||!TK.has())return null;
+ try{const j=await api("/profile");if(j&&hasProf(j.profile)){profileRecoveryFailure="";return j.profile;}profileRecoveryFailure="missing";return null;}catch(_){profileRecoveryFailure="unavailable";return null;}
+}
+async function recoverProfile(){
+ if(hasProf(S.profile))return true;
+ if(!TK.has()){profileRecoveryFailure="missing";return false;}
+ const tph=localStorage.getItem("ds_tk_ph");if(tph&&tph!==S.phone){profileRecoveryFailure="missing";return false;}
+ const p=await fetchProfile();if(!p)return false;
+ saveProfile({name:p.name||"",academy:p.academy||"",school:(typeof p.school==="string"?p.school:""),grade:p.grade||"",subject:p.subject||""});
+ return true;
+}
+
+/* ---------- 내 정보 수정 ----------
+   선택과목 칸은 없다(형 1107). 과목은 회차에 들어갈 때 고른다 — 옛 회원의 저장된 과목 값은 지우지 않고 그대로 둔다(서버에는 보내지 않는다). */
+function profileScreen(){
+ const cur=S.profile||{name:"",academy:"",school:"",grade:"",subject:""};
+ const p=S._pp||(S._pp={name:cur.name||"",academy:cur.academy||"",school:cur.school||"",grade:cur.grade||""});
+ /* 학교명(형 1106 · 학생 가입은 학교명 필수 · 학원은 선택): 이 기기 프로필에 학교명이 없으면 서버 값을 한 번 받아 채운다 — /my/ schoolLine 과 같은 읽기.
+    학교명이 없는 기존 회원은 비워 둔 채 다른 칸만 고칠 수 있다(/my/ 와 같다). */
+ if(!p._sq){p._sq=1;
+   if(!cur.school&&CONFIG.api&&TK.has())api("/profile").then(j=>{
+     const sv=(j&&j.profile&&typeof j.profile.school==="string")?j.profile.school:"";
+     if(!sv||S._pp!==p)return;
+     if(S.profile&&!S.profile.school)saveProfile(Object.assign({},S.profile,{school:sv}));
+     if(!p.school){p.school=sv;if(S.screen==="profile")render();}
+   }).catch(()=>{});}
+ el("screen").innerHTML=`<div class="pad"><div style="margin-bottom:8px"><span class="rchip" data-pback="1" style="cursor:pointer">← 돌아가기</span></div>
+ <div class="h">내 정보</div><div class="desc">선택과목은 회차를 입력할 때 그때 골라요. 이미 저장한 회차 기록은 그대로 남아요.</div>
+ <div class="field"><label>이름</label><input class="txt" id="pnm" placeholder="이름" value="${esc(p.name)}"></div>
+ <div class="field"><label>학교명</label><input class="txt" id="psc" placeholder="다니는 학교 이름" autocomplete="off" maxlength="60" value="${esc(p.school)}"></div>
+ <div class="field"><label>다니는 학원 (선택, 직접 입력)</label><input class="txt" id="pac" placeholder="학원명을 직접 입력하세요" value="${esc(p.academy)}"></div>
+ <div class="field"><label>구분</label><div class="seg"><button data-pg="재수생" class="${p.grade==='재수생'?'on':''}">재수생(N수)</button><button data-pg="고1" class="${p.grade==='고1'?'on':''}">고1</button><button data-pg="고2" class="${p.grade==='고2'?'on':''}">고2</button><button data-pg="고3" class="${p.grade==='고3'?'on':''}">고3</button></div></div>
+ <div id="perr" style="font-size:12.5px;color:var(--no);min-height:18px"></div></div>`;
+ el("pnm").oninput=e=>{p.name=e.target.value;el("psave").disabled=!pok();};
+ if(el("psc"))el("psc").oninput=e=>{p.school=e.target.value;};
+ if(el("pac"))el("pac").oninput=e=>{p.academy=e.target.value;el("psave").disabled=!pok();};
+ document.querySelectorAll("[data-pg]").forEach(b=>b.onclick=()=>{p.grade=b.dataset.pg;render();});
+ const back=()=>{S._pp=null;S.catSel=null;S.screen="exam";render();window.scrollTo(0,0);};
+ const bk=document.querySelector("[data-pback]");if(bk)bk.onclick=back;
+ function pok(){return !!(p.name&&p.grade);}
+ el("fab").innerHTML=`<button class="btn" id="psave" ${pok()?"":"disabled"}>저장하기</button>`;
+ el("psave").onclick=async()=>{if(!pok())return;
+   /* 학교명: 서버 키 school · 앞뒤 공백 떼고 60자(auth · my 와 같다). 서버는 빈 값을 지움으로 받지 않으므로 이미 있는 학교명을 비우는 저장은 막는다. 원래 없던 회원은 비워 둬도 된다. */
+   const school=String(p.school||"").trim().slice(0,60), had=String(cur.school||"");
+   el("perr").textContent="";
+   if(!school&&had){el("perr").textContent="학교명을 입력하세요.";return;}
+   const btn=el("psave");btn.disabled=true;btn.textContent="저장 중…";
+   let serverOk=true, schoolOk=true, keep=school;
+   if(CONFIG.api&&TK.has()){
+     try{const j=await api("/profile",{method:"POST",body:Object.assign({name:p.name,academy:p.academy||"비재원생"},school?{school:school}:{},{grade:p.grade})});
+       /* 학교를 모르는 서버는 학교 없이 돌려준다 — 저장된 척하지 않는다(/my/ schoolSave 와 같은 확인) */
+       if(school&&!(j&&j.profile&&j.profile.school===school)){schoolOk=false;keep=had;}}
+     catch(e){serverOk=false;}
+   }
+   saveProfile({name:p.name,academy:p.academy||"비재원생",school:keep,grade:p.grade,subject:(cur.subject||"")});   /* 옛 과목 값은 그대로 보관 */
+   if(!serverOk){el("perr").textContent="이 기기에는 저장했지만 서버 반영은 실패했어요. 잠시 뒤 다시 시도해 주세요.";btn.disabled=false;btn.textContent="저장하기";return;}
+   if(!schoolOk){el("perr").textContent="다른 정보는 저장했지만 학교명은 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.";btn.disabled=false;btn.textContent="저장하기";return;}
+   back();};
+}
+
+/* ---------- 로그인 ---------- */
+function login(){el("screen").innerHTML=`<div class="pad"><div style="margin-bottom:8px"><a href="/" style="color:#5B6678;font-size:13px;text-decoration:none">← 델타스킬 홈</a></div><div class="h">AI 오답노트 작성</div>
+ <div class="desc">모의고사 본 뒤 5분 오답노트 체크로, 나에게 맞는 학습 처방을 받아요. 휴대폰 번호로 시작하세요.</div>
+ <div class="field"><label>휴대폰 번호</label><input class="txt" id="ph" inputmode="numeric" placeholder="01000000000" value="${S.phone}"></div></div>`;
+ el("ph").oninput=e=>S.phone=e.target.value.replace(/[^0-9]/g,"");
+ el("fab").innerHTML=`<button class="btn" id="go">시작하기</button>`;
+ el("go").onclick=async()=>{if(S.phone.length<10){alert("휴대폰 번호를 정확히 입력하세요");return;}
+   localStorage.setItem("ds_phone",S.phone);
+   const st=(LS.get("ds_students")||{})[S.phone];
+   if(st&&hasProf(st.profile)){S.profile=st.profile;S.studentId=st.id;S.catSel=null;S.screen="exam";}
+   else{
+     /* 이 기기에 프로필이 없어도 이미 가입된 번호면 가입 화면을 띄우지 않는다 —
+        다시 가입시키면 같은 번호로 계정이 하나 더 생긴다 (2026-08-12 사고) */
+     S.profile=null;el("go").disabled=true;el("go").textContent="확인 중…";
+     const okp=await recoverProfile();
+     if(okp){S.catSel=null;S.screen="exam";}
+     else{ /* 로그인 · 가입은 /auth/ 에서 — 로그아웃한 기존 회원도 여기로 오므로 로그인 화면을 먼저 보인다(가입 단추는 그 화면에 있다 · 1105). 돌아오면 토큰으로 프로필을 복구한다 */
+       profileRecoveryFailed();return; }
+   }
+   render();window.scrollTo(0,0);};}
+
+/* ---------- 가입 + 동의 ---------- */
+function signup(){const p=S.profile||{name:"",academy:"",school:"",grade:""};S._p=p;S._consent=S._consent||false;S._consent2=S._consent2||false;
+ el("screen").innerHTML=`<div class="pad"><div class="h">시작 정보 입력</div><div class="desc">다음 주부터 같은 번호로 접속하면 이어서 기록돼요.</div>
+ <div class="field"><label>이름</label><input class="txt" id="nm" placeholder="이름" value="${esc(p.name)}"></div>
+ <div class="field"><label>학교명</label><input class="txt" id="sc" placeholder="다니는 학교 이름" autocomplete="off" maxlength="60" value="${esc(p.school||"")}"></div>
+ <div class="field"><label>다니는 학원 (선택, 직접 입력)</label><input class="txt" id="ac" placeholder="학원명을 직접 입력하세요" value="${esc(p.academy)}"></div>
+ <div class="field"><label>구분</label><div class="seg"><button data-g="재수생" class="${p.grade==='재수생'?'on':''}">재수생(N수)</button><button data-g="고1" class="${p.grade==='고1'?'on':''}">고1</button><button data-g="고2" class="${p.grade==='고2'?'on':''}">고2</button><button data-g="고3" class="${p.grade==='고3'?'on':''}">고3</button></div></div>
+ <div class="field"><label>비밀번호</label><input class="txt" id="pin" type="password" maxlength="64" autocomplete="new-password" placeholder="영문 + 숫자 8자 이상" value="${S._pin||''}"><div style="font-size:11.5px;color:var(--mut2);margin-top:6px;line-height:1.5">기기를 바꾸거나 앱을 지웠을 때, 그리고 <b>내 결과 페이지 로그인</b>에 쓰는 비밀번호예요.</div></div>
+ <div class="field"><label>비밀번호 확인</label><input class="txt" id="pin2" type="password" maxlength="64" autocomplete="new-password" placeholder="다시 입력" value="${S._pin2||''}"><div id="pwmsg" style="font-size:11.5px;color:var(--no);margin-top:6px"></div></div>
+ <div class="field"><label>개인정보 수집·이용 동의 (만 14세 이상 본인 동의)</label>
+   <div class="legalbox"><b>개인정보처리자</b> 델타스킬 (대표 송재형) · 문의 admin@deltaskill.co.kr<br>델타스킬은 AI 오답노트 서비스 제공을 위해 아래와 같이 개인정보를 수집·이용합니다.<br><b>[필수] 수집·이용</b><br>• 수집 항목(필수): 이름, 휴대폰번호, 회원 구분(학생·강사), 비밀번호(영문과 숫자를 섞어 8자 이상), 모의고사 문항별 응답·정오·오답 원인 입력 데이터<br>학생의 경우: 학교명, 학년<br>• 수집 항목(선택): 학원명(학생은 다니는 학원, 강사는 소속 학원 — 입력하지 않아도 가입할 수 있습니다), 풀이 사진(첨부 시 — 처방 분석 및 피드백 제공 목적으로 <b>델타스킬 담당자가 열람</b>하며, 제6항의 AI 자동 분석 시행 이후에는 <b>AI 분석 사업자에게도 전송</b>됩니다), 복습 알림 수신을 위한 연락 수단<br>• 이용 목적: 개인 맞춤 오답 분석·처방·학습 경로 제공, 학교에 맞춘 내신 자료 제공(학교명), 첨부한 풀이 사진 검토 및 피드백, AI 자동 분석을 통한 막힌 단계 판별, 서비스 개선<br>• <b>AI 자동 분석</b>: 입력한 응답 데이터와 첨부한 사진을 AI로 분석해 어느 단계에서 막혔는지 찾아 드립니다. <b>이름·휴대폰번호·학원명·PIN은 AI에 전송하지 않으며, 전송한 데이터는 AI 모델 학습에 사용되지 않습니다.</b> AI 분석을 원하지 않으시면 담당자가 직접 검토하는 방식으로 처방해 드립니다(문의: admin@deltaskill.co.kr).<br>• 국외 AI 사업자로의 전송은 <b>아직 시행 전</b>입니다. 개시하기 전에 어느 사업자에게 어느 나라로 전송하는지 알려 드리고 동의를 새로 받습니다.<br>• 사진은 <b>풀이 과정만</b> 촬영해 주세요. 이름·학교·수험번호 등 풀이와 무관한 정보는 가려 주시기 바랍니다.<br>• 개인정보는 델타스킬이 직접 관리하며, 본인 동의 없이 제3자에게 제공하지 않습니다<br>• 보유 기간: 서비스 종료 또는 동의 철회 시까지 (철회 문의: admin@deltaskill.co.kr)<br>• 법인 설립에 따른 이전: 현재 설립을 진행 중인 (주)델타스킬로 사업이 승계될 예정이며, 이 경우 수집된 개인정보도 함께 이전됩니다. 이전 전에 이전 사실·이전받는 자·이전을 원하지 않으실 때의 조치 방법을 별도로 알려 드립니다.<br>• 동의를 거부할 수 있으나, 거부 시 서비스 이용이 제한됩니다.<br><b>[선택] 복습 알림 수신</b><br>• 분석 결과에 따라 다시 봐야 할 문제를 카카오톡 또는 문자로 알려 드립니다.<br>• 알림에는 시험명·문항 번호·단원만 포함되며, <b>점수·등급은 포함되지 않습니다.</b><br>• 동의하지 않으셔도 서비스는 그대로 이용하실 수 있고, 알림은 언제든지 끄실 수 있습니다.<br><b>[선택] 홍보 활용</b><br>• 학습 결과(점수·등급 변화 등)를 개인을 알아볼 수 없도록 익명 처리하여 서비스 소개·홍보(홈페이지, SNS, 소개 자료 등)에 활용합니다.<br>• 선택 동의를 거부해도 서비스 이용에 불이익이 없습니다.</div>
+   <label class="consent ${S._consent?'on':''}" id="cs"><input type="checkbox" id="ck" ${S._consent?'checked':''}><span class="ct"><b>[필수]</b> 만 14세 이상이며 개인정보 수집·이용 및 AI 자동 분석에 동의합니다.</span></label>
+   <label class="consent ${S._consent3?'on':''}" id="cs3"><input type="checkbox" id="ck3" ${S._consent3?'checked':''}><span class="ct"><b>[선택]</b> 복습 알림(카카오톡·문자) 수신에 동의합니다.</span></label><label class="consent ${S._consent2?'on':''}" id="cs2"><input type="checkbox" id="ck2" ${S._consent2?'checked':''}><span class="ct"><b>[선택]</b> 익명 처리된 학습 결과의 홍보 활용에 동의합니다.</span></label></div>
+ </div>`;
+ el("nm").oninput=e=>p.name=e.target.value;
+ el("pin").oninput=e=>{S._pin=e.target.value;pwChk();el("done").disabled=!ok();};
+ el("pin2").oninput=e=>{S._pin2=e.target.value;pwChk();el("done").disabled=!ok();};
+ function pwChk(){const m=el("pwmsg");if(!m)return;m.textContent=(S._pin2&&S._pin!==S._pin2)?"비밀번호가 일치하지 않아요.":((S._pin||"").length>0&&!pwNew(S._pin)?"영문과 숫자를 섞어 8자 이상으로 정해 주세요.":"");}
+ if(el("sc"))el("sc").oninput=e=>{p.school=e.target.value;el("done").disabled=!ok();};
+ if(el("ac"))el("ac").oninput=e=>{p.academy=e.target.value;S._acEtc=e.target.value;el("done").disabled=!ok();};
+ document.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{p.grade=b.dataset.g;render();});
+ el("ck").onchange=e=>{S._consent=e.target.checked;el("cs").classList.toggle("on",e.target.checked);el("done").disabled=!ok();};
+ el("ck2").onchange=e=>{S._consent2=e.target.checked;el("cs2").classList.toggle("on",e.target.checked);};
+ el("ck3").onchange=e=>{S._consent3=e.target.checked;el("cs3").classList.toggle("on",e.target.checked);};
+ S.profile=p;
+ function pwNew(p){return /^[\x21-\x7e]{8,64}$/.test(p)&&/[A-Za-z]/.test(p)&&/\d/.test(p);}   /* 서버 api_v11 pwNew 와 같다 */
+ function validPin(){return pwNew(S._pin||"") && S._pin===S._pin2;}
+ function ok(){return p.name&&String(p.school||"").trim()&&p.grade&&S._consent&&validPin();}   /* 형 1106: 학생 가입은 학교명 필수 · 학원은 선택 */
+ el("nm").addEventListener("input",()=>{el("done").disabled=!ok();});
+ /* 학원은 버튼 선택 — 직접입력 모드에서만 ac 입력창 존재 (oninput에서 처리) */
+ el("fab").innerHTML=`<button class="btn" id="done" ${ok()?"":"disabled"}>입력 완료 · 오답노트 시작</button>`;
+ el("done").onclick=()=>{if(!ok())return;
+   p.school=String(p.school||"").trim().slice(0,60);
+   const all=LS.get("ds_students")||{};S.studentId=S.studentId||("stu_"+S.phone);
+   all[S.phone]={id:S.studentId,phone:S.phone,profile:p,consent_at:new Date().toISOString()};LS.set("ds_students",all);
+   S.catSel=null;S.screen="exam";render();window.scrollTo(0,0);};}
+
+/* ---------- 시험 선택 ---------- */
+function examSelect(){
+ if(S.catSel==null){
+  el("screen").innerHTML=`<div class="pad"><div style="margin-bottom:8px"><a href="/" style="color:#5B6678;font-size:13px;text-decoration:none">← 델타스킬 홈</a> · <span class="rchip" onclick="window.parent.location.href='/my/notes/'" style="cursor:pointer">내 오답노트</span> · <span class="rchip" data-prof="1" style="cursor:pointer">⚙︎ 내 정보</span> · <span class="rchip" data-relogin="1" style="cursor:pointer">다른 번호로 로그인</span></div><div class="h">어떤 시험인가요?</div>
+ <div class="desc">응시한 모의고사의 분류를 먼저 선택하세요. 이전에 본 시험도 입력할 수 있어요.</div>`+
+  CATS.map((c,i)=>{const n=c.exams.filter(e=>e.ex!=null).length;const sub=c.custom?"내가 본 다른 모의고사를 직접 기록해요":`${c.desc} · 입력 가능 ${n}개${n<c.exams.length?` / 준비 중 ${c.exams.length-n}개`:''}`;return `<button class="q" style="width:100%;text-align:left;cursor:pointer" data-cat="${i}"><div class="qh" style="margin-bottom:2px"><span style="font-weight:800;font-size:15.5px">${c.name}</span><span style="margin-left:auto;color:var(--mut2)">${c.custom?'✏️':'→'}</span></div><div style="font-size:12px;color:var(--mut)">${sub}</div></button>`;}).join("")+`</div>`;
+  const pf=document.querySelector("[data-prof]");if(pf)pf.onclick=()=>{S._pp=null;S.screen="profile";render();window.scrollTo(0,0);};
+  const rl=document.querySelector("[data-relogin]");if(rl)rl.onclick=()=>{localStorage.removeItem("ds_phone");localStorage.removeItem("ds_pw_old");localStorage.removeItem("ds_pin_short");memberNotesAuth();};
+  document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{const i=+b.dataset.cat;if(CATS[i].custom){S._cName="";S._cDate=(new Date()).toISOString().slice(0,10);S._cSub=curSubject()==="미적분"?"미적분":curSubject()==="확통"?"확률과통계":curSubject()==="기하"?"기하":"";S._cScore="";S._cWrong={};S.photo={};S.savedSubId=null;S.savedExam=null;S.saveMode=null;S._forceNew=false;S._updWarn=null;S._editMode=false;S._subjOv=null;S.mode=null;S.mark={};S.open=null;S.screen="custom";render();window.scrollTo(0,0);return;}S.catSel=i;render();window.scrollTo(0,0);});
+  el("fab").innerHTML="";return;
+ }
+ const c=CATS[S.catSel];
+ el("screen").innerHTML=`<div class="pad"><div style="margin-bottom:10px"><span class="rchip" data-back="1" style="cursor:pointer">← 분류 다시 선택</span></div><div class="h">${c.name}</div>
+ <div class="desc">${c.desc} — 회차를 선택하세요.</div>`+
+ c.exams.map((e,j)=>{
+  if(e.ex!=null){const ex=EXAMS[e.ex];return `${e.month?`<h2 style="font-size:16px;margin:22px 0 10px">${esc(e.month)} <span style="font-size:12px;font-weight:400;color:var(--mut)">${esc(e.year||"")}</span></h2>`:""}<button class="q" style="width:100%;text-align:left;cursor:pointer" data-ex="${e.ex}"><div class="qh" style="margin-bottom:2px"><span style="font-weight:800;font-size:15.5px">${ex.title}</span><span style="margin-left:auto;color:var(--mut2)">→</span></div><div style="font-size:12px;color:var(--mut)">${ex.desc}</div></button>`;}
+  return `${e.month?`<h2 style="font-size:16px;margin:22px 0 10px">${esc(e.month)} <span style="font-size:12px;font-weight:400;color:var(--mut)">${esc(e.year||"")}</span></h2>`:""}<div class="q" style="width:100%;opacity:.55"><div class="qh" style="margin-bottom:2px"><span style="font-weight:800;font-size:15.5px;color:var(--mut)">${e.title}</span><span class="badge" style="margin-left:auto;background:rgba(23,43,67,.06);color:var(--mut2)">준비 중</span></div><div style="font-size:12px;color:var(--mut)">${e.note||"준비 중 — 곧 열려요"}</div></div>`;
+ }).join("")+`</div>`;
+ document.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>{history.back();});
+ document.querySelectorAll("[data-ex]").forEach(b=>b.onclick=async()=>{EXAM=EXAMS[+b.dataset.ex];await injectSteps();S.attempt=await calcAttempt(EXAM.code);S.savedSubId=null;S.savedExam=null;S.saveMode=null;S._forceNew=false;S._updWarn=null;S._editMode=false;S._subjOv=null;S.mode=null;S.mark={};S.open=null;S.ans={};S.reason={};S.conf={};S.memo={};S.step={};S.dq={};S.photo={};S.screen="intro";render();window.scrollTo(0,0);});
+ el("fab").innerHTML="";}
+
+/* ---------- 진단 인트로 ---------- */
+function intro(){el("screen").innerHTML=`<div class="pad"><div class="h">${esc(S.profile.name)}님, 반가워요</div>
+ <div class="desc">${EXAM.title} (${S.attempt}회차) — 어떻게 시작할지 <b>골라서 눌러 주세요.</b></div>
+ <button class="pick" id="st" type="button"><span class="pt">채점부터 하기</span>
+   <span class="pd">30문항 답을 입력하면 자동 채점 → 틀린 문항은 그 자리에서 원인까지</span><span class="pa">›</span></button>
+ <button class="pick" id="stn" type="button"><span class="pt">채점은 했어요 · 오답만 체크</span>
+   <span class="pd">틀린 번호만 탭하면 점수가 자동 계산돼요. 답 입력 없이 원인만 정리</span><span class="pa">›</span></button>
+ <div class="field" style="margin-top:14px"><label>이 시험에서 본 선택과목</label><div class="seg"><button data-is="확통" class="${curSubject()==='확통'?'on':''}">확률과통계</button><button data-is="미적분" class="${curSubject()==='미적분'?'on':''}">미적분</button>${hasGi()?`<button data-is="기하" class="${curSubject()==='기하'?'on':''}">기하</button>`:''}</div></div>
+ <div class="metaline">공통 22문항 + <b>${curSubject()?esc(curSubject()):"선택과목"}</b> 8문항 · 약 5분${curSubject()?"":" — 먼저 선택과목을 골라 주세요"}</div>
+ <div id="prevBox"></div></div>`;
+ el("fab").innerHTML="";   /* 선택은 위 카드에서 — 하단 버튼 없음 */
+ /* 과목은 가입·프로필이 아니라 여기서 고른다(형 1107). 고르기 전에는 두 카드가 잠긴다. */
+ document.querySelectorAll("[data-is]").forEach(b=>b.onclick=()=>{S._subjOv=b.dataset.is;render();});
+ el("st").disabled=el("stn").disabled=!curSubject();
+ el("st").onclick=()=>{if(!curSubject())return;S.mode="grade";S.screen="quiz";render();window.scrollTo(0,0);};
+ el("stn").onclick=()=>{if(!curSubject())return;S.mode="note";S.screen="note";render();window.scrollTo(0,0);};
+ /* 이 시험을 전에 저장한 적이 있으면, 새 회차 대신 그 회차를 불러와 수정할 수 있게 한다 */
+ (async()=>{try{
+   const items=await histItems();if(!items||!items.length)return;
+   const prev=items.filter(x=>x&&x.exam_code===EXAM.code).sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")))[0];
+   if(!prev||!idOf(prev))return;const box=el("prevBox");if(!box||S.screen!=="intro")return;
+   box.innerHTML=`<div class="bar" style="margin-top:10px"><div class="pl"><span class="ic">✏️</span><div><b>이전에 저장한 기록이 있어요</b><br><span style="font-size:12px;color:var(--mut)">${esc(prev.attempt_no||1)}회차 · ${esc((prev.created_at||"").slice(0,10))} · 자기채점 ${esc(prev.score??"-")}</span></div></div>
+     <button class="btn ghost" id="loadPrev" style="margin-top:8px">그 회차 불러와 수정하기</button>
+     <div style="font-size:11.5px;color:var(--mut2);margin-top:6px">불러와 고치면 <b>새 회차가 생기지 않고</b> 그 기록이 갱신돼요.</div></div>`;
+   const lp=el("loadPrev");if(lp)lp.onclick=async()=>{lp.disabled=true;lp.textContent="불러오는 중...";
+     try{
+       const n=await loadSubmission(idOf(prev));
+       S.attempt=+prev.attempt_no||1;S.savedSubId=idOf(prev);S.savedExam=EXAM.code;S.saveMode="server";S._forceNew=false;S._updWarn=null;S._editMode=true;
+       rememberSubId(EXAM.code,S.attempt,S.savedSubId);
+       if(!n){lp.disabled=false;lp.textContent="그 회차 불러와 수정하기";
+         const w=document.createElement("div");w.style.cssText="font-size:12px;color:var(--no);margin-top:6px";
+         w.textContent="저장된 답안이 없는 회차예요. 답을 입력하면 이 회차에 덮어써져요.";
+         lp.parentNode.appendChild(w);}
+       S.screen=noteMode()?"note":"quiz";render();window.scrollTo(0,0);
+     }catch(e){lp.disabled=false;lp.textContent="불러오기 실패 — 다시 시도";}
+   };
+ }catch(_){ }})();}
+
+/* ---------- 진단 ---------- */
+/* 진단질의(원장 A2 추출, deltamap dq) — 원본은 정답이 항상 (A)라 화면에서만 문항번호 기반
+   고정 순열로 섞는다. why 문장이 원본 라벨(B는/C는)을 참조하므로 표시 기호로 함께 번역한다. */
+const DQP=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]],DQS=["①","②","③"];
+function dqUI(q){if(!q.dq||!q.dq.ch||q.dq.ch.length!==3)return "";
+ const P=DQP[q.no%6],aIdx="ABC".indexOf(q.dq.a),sel=S.dq[q.no],done=sel!=null;
+ const posOf=i=>DQS[P.indexOf(i)];
+ const chips=P.map((oi,pos)=>{let cls="rchip";
+  if(done){if(oi===aIdx)cls+=" dqok";else if(oi===sel)cls+=" dqno";}
+  return `<span class="${cls}" data-dq="${oi}">${DQS[pos]} ${esc(q.dq.ch[oi])}</span>`;}).join("");
+ const why=done?`<div class="dqwhy"><b>${sel===aIdx?"맞아요.":"정답은 "+posOf(aIdx)+"."}</b> ${esc(q.dq.why).replace(/([ABC])(?=는)/g,m=>posOf("ABC".indexOf(m)))}</div>`:"";
+ return `<div class="dlab">${esc(q.dq.q)} (하나 탭 — 스스로 확인)</div><div class="rchips" style="margin-bottom:9px">${chips}</div>${why}`;}
+function card(q){const g=graded(q);
+ let ansUI=q.fmt==="c"?`<div class="chips">`+CHIP.map(c=>`<button class="chip ${S.ans[q.no]===c?'on':''}" data-a="${c}">${c}</button>`).join("")+`</div>`:`<div class="numrow"><input class="numin" inputmode="numeric" placeholder="답 입력 (숫자)" value="${S.ans[q.no]??''}" data-num="1"><button class="numgo${(S.ans[q.no]!=null&&S.ans[q.no]!=='')?' done':''}" data-go="1" ${(S.ans[q.no]!=null&&S.ans[q.no]!=='')?'':'disabled'}>${(S.ans[q.no]!=null&&S.ans[q.no]!=='')?'입력됨':'입력'}</button></div>`;
+ let badge=g?`<span class="badge ${g}">${g==='o'?'정답':'오답'}</span>`:"";
+ let dqB=dqUI(q);
+ let diag=(S.ans[q.no]!=null&&S.ans[q.no]!=="")?`<div class="diag">${g==='x'?`${q.steps?`<div class="dlab">어디까지 갔나요?</div><div class="rchips" style="margin-bottom:9px">`+["손도 못 댐"].concat(q.steps.map((s,i)=>(i+1)+". "+s)).concat(["다 풀었는데 답 틀림"]).map(s=>`<span class="rchip ${S.step[q.no]===s?'on':''}" data-st="${esc(s)}">${esc(s)}</span>`).join("")+`</div>`:""}${dqB}<div class="dlab">${q.steps?'막힌 이유는?':'왜 틀렸나요?'} (한 번 탭)</div><div class="rchips">`+REASONS.map(r=>`<span class="rchip ${S.reason[q.no]===r?'on':''}" data-r="${r}">${r}</span>`).join("")+`</div><input class="memo" placeholder="막힌 지점 한 줄 (선택)" value="${esc(S.memo[q.no])}" data-memo="1"><div style="margin-top:8px">${S.photo[q.no]?`<span class="rchip on" data-phx="1">풀이 사진 첨부됨 · 탭하면 제거</span>`:`<span class="rchip" data-ph="1">풀이 사진 첨부 (선택)</span><div style="font-size:11px;color:var(--mut2);margin-top:5px;line-height:1.5">풀이 과정만 나오게 찍어 주세요 · 이름·학교는 가려 주세요</div>`}</div>`:`<div class="dlab">확신도</div><div class="rchips">`+["확신함","애매함","찍음"].map(r=>`<span class="rchip ${S.conf[q.no]===r?'on':''}" data-c="${r}">${r}</span>`).join("")+`</div>`}</div>`:"";
+ const d=document.createElement("div");d.className="q";d.innerHTML=`<div class="qh"><span class="qno">${q.no}</span><span class="qmeta"><b>${q.unit}</b> · ${q.topic} · ${q.jum}점 · ${q.fmt==='c'?'객관식':'단답'}</span>${badge}</div>${ansUI}${diag}`;
+ d.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{S.ans[q.no]=b.dataset.a;refresh();});
+ const num=d.querySelector("[data-num]");const go=d.querySelector("[data-go]");
+ if(num){const commit=()=>{const v=num.value.trim();if(v==="")return;S.ans[q.no]=v;refresh();};
+  num.oninput=e=>{const v=e.target.value.trim();if(go){go.disabled=(v==="");go.classList.remove("done");go.textContent="입력";}};
+  num.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();commit();}};
+  if(go)go.onclick=commit;}
+ d.querySelectorAll("[data-r]").forEach(c=>c.onclick=()=>{S.reason[q.no]=c.dataset.r;refresh();});
+ d.querySelectorAll("[data-st]").forEach(c=>c.onclick=()=>{S.step[q.no]=c.dataset.st;refresh();});
+ d.querySelectorAll("[data-dq]").forEach(c=>c.onclick=()=>{if(S.dq[q.no]!=null)return;S.dq[q.no]=+c.dataset.dq;refresh();});
+ const ph=d.querySelector("[data-ph]");if(ph)ph.onclick=()=>pickPhoto(q);
+ const phx=d.querySelector("[data-phx]");if(phx)phx.onclick=()=>{delete S.photo[q.no];refresh();};
+ d.querySelectorAll("[data-c]").forEach(c=>c.onclick=()=>{S.conf[q.no]=c.dataset.c;refresh();});
+ const m=d.querySelector("[data-memo]");if(m)m.oninput=e=>S.memo[q.no]=e.target.value;return d;}
+function refresh(){const y=window.scrollY;quiz();window.scrollTo(0,y);setProg();updFab();}
+function quiz(){const wrap=document.createElement("div");wrap.className="pad";
+ wrap.innerHTML=`<div class="h" style="font-size:16px">답을 입력하세요</div><div class="desc">객관식은 번호 탭, 단답은 숫자 입력. 채점은 자동이에요.</div><div class="sechd">공통과목 (1–22)</div>`;
+ const g1=document.createElement("div");EXAM.data.gong.forEach(q=>g1.appendChild(card(q)));wrap.appendChild(g1);
+ wrap.insertAdjacentHTML("beforeend",`<div class="sechd">선택과목 · ${esc(curSubject())} (23–30)</div>`);
+ const g2=document.createElement("div");selItems().forEach(q=>g2.appendChild(card(q)));wrap.appendChild(g2);
+ el("screen").innerHTML="";el("screen").appendChild(wrap);updFab();}
+function updFab(){const n=answeredCount();el("fab").innerHTML=`<button class="btn" id="sub" ${n>=1?"":"disabled"}>저장하고 결과 보기 (${n}/30)</button>`;if(n>=1)el("sub").onclick=submitDiag;}
+
+/* ---------- 오답만 체크 (채점을 이미 마친 학생용) ---------- */
+function noteFab(){const m=markedItems().length,d=noteDone();
+ el("fab").innerHTML=`<button class="btn" id="sub">저장하고 결과 보기${m?` (원인 ${d}/${m})`:""}</button>`;
+ el("sub").onclick=submitDiag;}
+/* 상단 고정 영역(헤더+점수)에 가리지 않도록 그만큼 띄워서 스크롤한다 */
+function nscroll(t){if(!t)return;
+ const top=document.querySelector(".top"),sc=document.querySelector(".scoretop");
+ const off=(top?top.offsetHeight:85)+(sc?sc.offsetHeight:60)+12;
+ const y=window.scrollY+t.getBoundingClientRect().top-off;
+ window.scrollTo({top:Math.max(0,y),behavior:"smooth"});}
+function nrefresh(scroll){const y=window.scrollY;noteScreen();window.scrollTo(0,y);setProg();
+ if(scroll==="card"&&S.open!=null)nscroll(el("nc"+S.open));
+ else if(scroll==="grid")nscroll(el("gridTop"));}
+/* 입력이 끝난(=완료를 누른) 문항은 요약 한 줄로 접는다 */
+function noteSummary(q){const guess=markOf(q)==="g",r=S.reason[q.no];
+ const d=document.createElement("div");d.className="nsum"+(guess?" gs":"");d.id="nc"+q.no;
+ d.innerHTML=`<b>${q.no}</b><span class="t">${esc(q.unit)} · ${guess?"찍어서 맞음":"오답"}${r?` · ${esc(r)}`:""}</span>
+  <span class="ck${r?"":" wait"}">${r?"✓ 입력됨":"원인 미입력"}</span>`;
+ d.onclick=()=>{S.open=q.no;nrefresh("card");};
+ return d;}
+function noteCard(q){const guess=markOf(q)==="g";
+ const d=document.createElement("div");d.className="q"+(guess?" gs":"");d.id="nc"+q.no;
+ const stepUI=q.steps?`<div class="dlab">어디까지 갔나요?</div><div class="rchips" style="margin-bottom:11px">`+
+   ["손도 못 댐"].concat(q.steps.map((s,i)=>(i+1)+". "+s)).concat([guess?"다 풀었는데 확신은 없었음":"다 풀었는데 답 틀림"])
+   .map(s=>`<span class="rchip ${S.step[q.no]===s?'on':''}" data-st="${esc(s)}">${esc(s)}</span>`).join("")+`</div>`:"";
+ d.innerHTML=`<div class="qh"><span class="qno">${q.no}</span><span class="qmeta"><b>${esc(q.unit)}</b> · ${esc(q.topic)} · ${q.jum}점 · ${q.fmt==='c'?'객관식':'단답'}</span></div>
+  <div class="stat"><button data-mk="x" class="${guess?'':'on'}">틀렸어요</button><button data-mk="g" class="${guess?'gon':''}">찍어서 맞았어요</button></div>
+  ${guess?`<div class="hint" style="margin:-6px 2px 10px">점수에는 <b style="color:var(--ok)">맞은 것으로</b> 반영되고, 다시 볼 문항으로만 담겨요.</div>`:``}
+  <div class="diag" style="border-top:0;padding-top:0;margin-top:0">${stepUI}${dqUI(q)}
+  <div class="dlab">${guess?"무엇이 확실하지 않았나요? (한 번 탭)":"왜 틀렸나요? (한 번 탭)"}</div>
+  <div class="rchips">`+REASONS.map(r=>`<span class="rchip ${S.reason[q.no]===r?'on':''}" data-r="${r}">${r}</span>`).join("")+`</div>
+  <input class="memo" placeholder="막힌 지점 한 줄 (선택)" value="${esc(S.memo[q.no]||'')}" data-memo="1">
+  <div style="margin-top:8px">${S.photo[q.no]?`<span class="rchip on" data-phx="1">풀이 사진 첨부됨 · 탭하면 제거</span>`:`<span class="rchip" data-ph="1">풀이 사진 첨부 (선택)</span>`}</div>
+  <div class="ndone"><button class="ib" data-in="1">입력 완료 · 다음 문항</button><button class="rm" data-rm="1">빼기</button></div></div>`;
+ d.querySelectorAll("[data-mk]").forEach(b=>b.onclick=()=>{S.mark[q.no]=b.dataset.mk;nrefresh();});
+ d.querySelectorAll("[data-r]").forEach(c=>c.onclick=()=>{S.reason[q.no]=c.dataset.r;nrefresh();});
+ d.querySelectorAll("[data-st]").forEach(c=>c.onclick=()=>{S.step[q.no]=c.dataset.st;nrefresh();});
+ d.querySelectorAll("[data-dq]").forEach(c=>c.onclick=()=>{if(S.dq[q.no]!=null)return;S.dq[q.no]=+c.dataset.dq;nrefresh();});
+ const ph=d.querySelector("[data-ph]");if(ph)ph.onclick=()=>pickPhoto(q);
+ const phx=d.querySelector("[data-phx]");if(phx)phx.onclick=()=>{delete S.photo[q.no];nrefresh();};
+ const m=d.querySelector("[data-memo]");if(m)m.oninput=e=>S.memo[q.no]=e.target.value;
+ d.querySelector("[data-in]").onclick=()=>{S.open=null;nrefresh("grid");};
+ d.querySelector("[data-rm]").onclick=()=>{delete S.mark[q.no];delete S.reason[q.no];delete S.step[q.no];delete S.dq[q.no];delete S.memo[q.no];delete S.photo[q.no];
+   S.open=null;nrefresh("grid");};
+ return d;}
+function noteScreen(){
+ const its=items();
+ const wrong=its.filter(q=>markOf(q)==="x"), guess=its.filter(q=>markOf(q)==="g");
+ const lost=wrong.reduce((s,q)=>s+q.jum,0), score=100-lost;
+ const grid=arr=>`<div class="gwrap">`+arr.map(q=>{const mk=markOf(q)||"";
+   return `<button class="gn ${mk}" data-n="${q.no}"><b>${q.no}</b><s>${q.jum}점</s></button>`;}).join("")+`</div>`;
+ const wrap=document.createElement("div");wrap.className="pad";
+ wrap.innerHTML=`<div class="h" style="font-size:16px">오답노트 작성이 시작됩니다</div>
+  <div class="desc">틀린 문항과 <b>찍어서 맞춘 문항</b>을 체크하세요.<br><b>실수로 틀린 문항도</b> 같은 실수를 반복하지 않도록 꼭 작성해 주세요.</div>
+  <div class="scoretop"><div class="sc">${score}<span>점</span></div>
+    <div class="sd">${wrong.length?`틀림 <b>${wrong.length}문항</b> · ${lost}점 감점`:"아직 고른 문항이 없어요"}${guess.length?` · 찍어서 맞음 <i>${guess.length}문항</i>`:""}</div></div>
+  <div class="hint" id="gridTop">번호를 탭하면 아래에 입력칸이 열려요. 입력 완료를 누르면 다음 문항을 고를 수 있고, 번호를 다시 탭하면 언제든 고칠 수 있어요.<br>
+   <i class="x"></i>틀림 <i class="g"></i>찍어서 맞음 <span style="opacity:.8">— 카드 안에서 고르면 점수에 바로 반영돼요</span></div>
+  <div class="sechd">공통과목 (1–22)</div>${grid(EXAM.data.gong)}
+  <div class="sechd">선택과목 · ${esc(curSubject())} (23–30)</div>${grid(selItems())}
+  <div class="sechd">정리할 문항 <span style="color:var(--mut2);font-weight:400">— 고른 문항이 여기 열려요</span></div>
+  <div id="ncards"></div>`;
+ el("screen").innerHTML="";el("screen").appendChild(wrap);
+ const box=el("ncards");
+ const picked=its.filter(q=>markOf(q));
+ if(!picked.length)box.innerHTML=`<div class="empty">위에서 틀린 번호를 탭하면<br>여기에 입력칸이 열립니다</div>`;
+ else picked.forEach(q=>box.appendChild(q.no===S.open?noteCard(q):noteSummary(q)));
+ /* 번호 탭 — 처음이면 새로 열고, 이미 고른 문항이면 다시 열어 수정한다 */
+ wrap.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{
+   const no=+b.dataset.n;
+   if(!S.mark[no])S.mark[no]="x";
+   S.open=(S.open===no)?null:no;
+   nrefresh(S.open===no?"card":null);});
+ noteFab();}
+
+async function pickPhoto(q){const inp=document.createElement("input");inp.type="file";inp.accept="image/*";
+ inp.onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;
+  try{const img=await createImageBitmap(f);const MAX=1280;const sc=Math.min(1,MAX/Math.max(img.width,img.height));
+   const c=document.createElement("canvas");c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
+   c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+   const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",0.72));
+   S.photo[q.no]=blob||f;}
+  catch(err){if(f.size<2097152)S.photo[q.no]=f;else{alert("사진 용량이 너무 커요. 밝은 곳에서 다시 찍어주세요.");return;}}
+  (S.screen==="custom"?cf:refresh)();};
+ inp.click();}
+
+async function submitDiag(){el("sub").disabled=true;el("sub").textContent="저장 중...";
+ const res=buildResult();let mode="demo";
+ try{ mode=await saveAll(res); }catch(e){ mode="error:"+(e&&e.message||e); }
+ S.saveMode=mode;noteTry(mode);S.screen="result";render();window.scrollTo(0,0);}
+
+/* 오답만 체크 모드에서도 맞은 문항까지 전부 보낸다 — 영역별 정답률·리포트가 그대로 동작하도록 */
+function buildResult(){const nm=noteMode();
+ const its=items().filter(q=>nm?true:graded(q)!=null);
+ const correct=its.filter(q=>graded(q)==="o");const score=correct.reduce((s,q)=>s+q.jum,0);
+ return {score,total:its.length,correct:correct.length,
+   responses:its.map(q=>({item_no:q.no,area:q.area,unit:q.unit,
+     my_answer:nm?"":(""+S.ans[q.no]),correct_answer:""+q.ans,result:graded(q),
+     reached_step:S.step[q.no]||null,reason:S.reason[q.no]||null,
+     confidence:(nm&&markOf(q)==="g")?"찍음":(S.conf[q.no]||null),
+     memo:S.memo[q.no]||null}))};}
+
+/* ---- 저장 상태 UI · 재저장/수정 (실패해도 입력 유지) ---- */
+/* ---- 회차 id 확보: 메모리 → localStorage → 서버 이력 순으로 조회 ----
+   (메모리에만 두면 새로고침·기기변경 시 id를 잃어 같은 회차가 새로 쌓인다) */
+let HISTC=null;
+async function histItems(force){if(HISTC&&!force)return HISTC;try{const h=await api("/history");HISTC=normHist(h&&h.items);}catch(_){HISTC=null;}return HISTC;}
+function subIdMap(){const m=LS.get("ds_subid")||{},o={};for(const k in m){const p=k.split("|");if(p.length===3)p[1]=normExam(p[1]);o[p.join("|")]=m[k];}return o;}
+function subIdKey(exam,att){return (S.phone||"")+"|"+exam+"|"+att;}
+function rememberSubId(exam,att,id){if(!id)return;const m=subIdMap();m[subIdKey(exam,att)]=id;LS.set("ds_subid",m);}
+function idOf(x){return (x&&(x.submission_id||x.submissionId||x.id))||null;}
+async function resolveSubId(examCode){
+ if(S.savedSubId&&S.savedExam===examCode)return S.savedSubId;
+ const m=subIdMap(),k=subIdKey(examCode,S.attempt);if(m[k])return m[k];
+ const items=await histItems(true);
+ if(items&&items.length){
+   const same=items.filter(x=>x&&x.exam_code===examCode&&(x.attempt_no==null||+x.attempt_no===+S.attempt));
+   if(same.length){same.sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));return idOf(same[0]);}
+ }
+ return null;
+}
+/* 저장된 회차의 답·오답이유를 불러와 화면 상태로 복원. 복원한 문항 수를 돌려준다. */
+async function loadSubmission(subId){
+ const j=await api("/submission?id="+encodeURIComponent(subId));
+ const rs=(j&&(j.responses||j.items))||[];
+ /* 저장된 응답의 area 로 이 회차의 선택과목을 되살린다 */
+ const A=rs.map(r=>String((r&&r.area)||""));
+ const nMi=A.filter(a=>a.indexOf("미적")>=0).length, nHw=A.filter(a=>a.indexOf("확률")>=0||a.indexOf("확통")>=0).length, nGi=A.filter(a=>a.indexOf("기하")>=0).length;
+ S._subjOv=(nGi&&nGi>nMi&&nGi>nHw)?"기하":(nMi||nHw)?(nMi>=nHw?"미적분":"확통"):null;
+ S.ans={};S.reason={};S.conf={};S.memo={};S.step={};S.dq={};S.mark={};S.open=null;
+ let n=0,marks=0;
+ rs.forEach(r=>{const no=r&&r.item_no;if(no==null)return;
+   const a=r.my_answer;
+   if(a!=null&&a!==""){S.ans[no]=a;n++;}
+   /* 오답만 체크로 저장한 회차 복원 — 틀림/찍어서 맞음 표시를 되살린다 */
+   if(r.result==="x"){S.mark[no]="x";marks++;}
+   else if(r.confidence==="찍음"){S.mark[no]="g";marks++;}
+   if(r.reason)S.reason[no]=r.reason;if(r.confidence)S.conf[no]=r.confidence;
+   if(r.memo)S.memo[no]=r.memo;if(r.reached_step)S.step[no]=r.reached_step;});
+ /* 답이 하나도 없으면 오답만 체크로 쓴 회차 — 같은 화면으로 다시 연다 */
+ S.mode=n>0?"grade":"note";
+ if(S.mode==="grade")S.mark={};
+ return n||marks;
+}
+/* 마이페이지 등에서 특정 회차를 지정해 수정 모드로 진입 */
+async function enterEditMode(subId){
+ const items=await histItems(true);if(!items)return "no_history";
+ const rec=items.filter(x=>idOf(x)===subId)[0];if(!rec)return "not_found";
+ const ex=EXAMS.filter(x=>x.code===rec.exam_code)[0];
+ if(!ex)return "custom_exam";   /* 직접입력 회차는 문항 화면이 없다 */
+ EXAM=ex;await injectSteps();
+ const n=await loadSubmission(subId);
+ S.attempt=+rec.attempt_no||1;S.savedSubId=subId;S.savedExam=rec.exam_code;S.saveMode="server";S._forceNew=false;S._updWarn=null;S._editMode=true;
+ rememberSubId(rec.exam_code,S.attempt,subId);
+ S.catSel=null;S.screen=curSubject()?(noteMode()?"note":"quiz"):"intro";render();window.scrollTo(0,0);   /* 과목을 모르면 인트로에서 고른 뒤 들어간다 */
+ return n>0?"ok":"empty";
+}
+/* 회차 번호는 서버 이력 기준 — 로컬 데모기록으로 세면 저장할 때마다 번호가 부풀어 중복처럼 쌓인다 */
+async function calcAttempt(examCode){
+ const items=await histItems(true);
+ if(items){const a=items.filter(x=>x&&x.exam_code===examCode).map(x=>+x.attempt_no||0);return (a.length?Math.max.apply(null,a):0)+1;}
+ return ((LS.get("ds_subs")||[]).filter(x=>x.phone===S.phone&&normExam(x.exam)===examCode).length)+1;
+}
+function resetApp(){S={screen:"login",phone:"",profile:null,studentId:null,catSel:null,mode:null,mark:{},open:null,ans:{},reason:{},conf:{},memo:{},step:{},dq:{},photo:{},previewPath:false,attempt:1,saveMode:null,savedSubId:null,savedExam:null,_forceNew:false};
+ /* 저장된 번호·프로필이 있으면 첫 접속과 똑같이 자동 로그인 — 전화번호 화면으로 떨어뜨리지 않는다 */
+ var ph=localStorage.getItem("ds_phone");if(ph){S.phone=ph;var st=(LS.get("ds_students")||{})[ph];if(st&&st.profile){S.profile=st.profile;S.studentId=st.id;S.catSel=null;S.screen="exam";}}
+ render();window.scrollTo(0,0);}
+function grabSavePin(){const pe=el("savePin");if(pe){const v=pe.value;if(v)S._pin=v;}}
+/* 서버·내부 오류코드를 사람이 읽는 말로 — 화면에 need_pin 같은 코드가 그대로 뜨지 않게 한다 */
+function errMsg(code){const c=(""+(code||"")).trim();
+ const M={need_pin:"저장하려면 아래에 비밀번호를 입력해 주세요.",bad_pw_format:"비밀번호는 영문과 숫자를 섞어 8자 이상으로 정해 주세요.",invalid:"비밀번호가 맞지 않아요. 다시 입력해 주세요.",login_or_signup:"비밀번호가 맞지 않거나 아직 가입 전이에요. 다시 입력해 보시고, 처음이면 로그인 페이지(/auth/)에서 가입해 주세요.",
+  locked:"시도가 많아 잠시 잠겼어요. 15분 뒤에 다시 시도해 주세요.",no_answers:"입력된 답이 없어요. 문항을 입력한 뒤 저장해 주세요.",
+  no_token:"로그인이 풀렸어요. 아래에 비밀번호를 입력해 주세요.",
+  verify_required:"휴대폰 인증이 필요해요. 로그인 페이지(/auth/)에서 가입을 마친 뒤 다시 저장해 주세요.",unauthorized:"로그인이 풀렸어요. 다시 로그인해 주세요.",timeout:"서버 응답이 없어요. 잠시 뒤 다시 시도해 주세요.",
+  "Failed to fetch":"인터넷 연결이 불안정해요. 연결을 확인한 뒤 다시 시도해 주세요."};
+ for(const k in M){if(c===k||c.indexOf(k)===0)return M[k];}
+ return c;}
+function saveStatusUI(){const apiOn=!!CONFIG.api,saved=S.saveMode==="server",failed=apiOn&&S.saveMode&&!saved,needPin=failed&&!TK.has();
+ if(saved)return{html:`<div class="saved">✅ 델타스킬 서버에 저장됐어요 · 매주 쌓여 학습 경로가 됩니다${S._updWarn?`<div style="font-size:11.5px;color:var(--mut2);margin-top:4px">(수정 반영은 실패해 새 회차로 저장했어요 · ${esc(S._updWarn)})</div>`:``}${S._syncWarn?`<div style="font-size:11.5px;color:var(--no);margin-top:4px">⚠ 저장은 됐지만 ${esc(S._syncWarn)}</div>`:``}</div>`,saved:true};
+ if(failed)return{html:`<div class="saved demo" style="border-color:rgba(180,35,24,.6);align-items:flex-start"><div style="flex:1;line-height:1.6">⚠️ <b>${S.savedSubId?"수정 내용이 반영되지 않았어요.":"아직 저장되지 않았어요."}</b> ${S.savedSubId?"아래 <b>저장하기</b>로 다시 시도해 주세요. (중복 회차는 생기지 않아요)":"아래 <b>저장하기</b> 버튼을 눌러 주세요."}${(S.saveMode&&(""+S.saveMode).indexOf("error:")===0)?`<div style="font-size:11.5px;color:var(--mut2);margin-top:4px">${esc(errMsg((""+S.saveMode).slice(6)))}${S._saveTries?` · ${S._saveTries}번째 시도 실패 ${esc(S._lastTry||"")}`:``}</div>`:``}${needPin?`<div style="margin-top:8px;font-size:12.5px">저장 확인용 <b>비밀번호</b>를 입력하세요<input class="txt" id="savePin" type="password" maxlength="64" placeholder="비밀번호" value="${esc(S._pin||'')}" style="margin-top:6px;width:100%"></div>`:``}</div></div>`,saved:false};
+ return{html:`<div class="saved demo">저장 완료(데모=브라우저)</div>`,saved:false};}
+function saveFab(saved,onSave,onEdit){
+ if(saved&&S._editMode){/* 수정 모드 저장 완료 — 완료 버튼만. 마이페이지에서 온 경우 마이페이지로 복귀 */
+  if(S._fromMy){el("fab").innerHTML=`<button class="btn ghost" id="home">완료 · 내 오답노트로</button>`;const hbm=el("home");if(hbm)hbm.onclick=()=>{window.parent.location.href="/my/notes/";};}
+  else{el("fab").innerHTML=`<button class="btn ghost" id="home">완료 · 처음으로</button>`;const hb0=el("home");if(hb0)hb0.onclick=resetApp;}
+  return;}
+ if(saved){el("fab").innerHTML=`<div style="display:flex;gap:8px"><button class="btn ghost" id="home" style="flex:2">완료 · 처음으로</button><button class="btn ghost" id="editBtn" style="flex:1">수정하기</button></div>`;const hb=el("home");if(hb)hb.onclick=resetApp;const eb2=el("editBtn");if(eb2)eb2.onclick=onEdit;return;}
+ const updFailed=!!S.savedSubId;  /* 이미 저장된 회차의 덮어쓰기가 실패한 상황 */
+ if(S._editMode){ /* 마이페이지·이전회차에서 불러온 수정 모드 — 저장하기만 둔다 */
+   const stuck=(S._saveTries||0)>=3;   /* 계속 실패하면 유실 방지용 탈출구만 추가 */
+   el("fab").innerHTML=`<div style="display:flex;flex-direction:column;gap:8px"><button class="btn" id="saveBtn">저장하기</button>${stuck?`<button class="btn ghost" id="newBtn" style="font-size:12.5px">계속 실패해요 — 새 회차로라도 저장</button>`:``}</div>`;
+   const s1=el("saveBtn");if(s1)s1.onclick=onSave;
+   const n1=el("newBtn");if(n1)n1.onclick=()=>{S._forceNew=true;onSave();};return;}
+ el("fab").innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="saveBtn" style="flex:2">저장하기${updFailed?" (덮어쓰기 재시도)":""}</button><button class="btn ghost" id="editBtn" style="flex:1">수정하기</button>${updFailed?`<button class="btn ghost" id="newBtn" style="flex:1 1 100%;font-size:13px">새 회차로 따로 저장</button>`:``}</div>`;
+ const sb=el("saveBtn");if(sb)sb.onclick=onSave;const eb=el("editBtn");if(eb)eb.onclick=onEdit;
+ const nb=el("newBtn");if(nb)nb.onclick=()=>{S._forceNew=true;onSave();};}
+/* 재시도 결과가 눈에 보이도록 시도 횟수·시각을 남긴다 (같은 화면이 다시 그려져 '반응 없음'처럼 보이던 문제) */
+function noteTry(mode){if((""+mode).indexOf("error")===0){S._saveTries=(S._saveTries||0)+1;try{S._lastTry=new Date().toLocaleTimeString("ko-KR",{hour12:false});}catch(_){S._lastTry="";}}else{S._saveTries=0;S._lastTry=null;}}
+async function retrySaveDiag(){grabSavePin();
+ /* 비밀번호 칸이 떠 있는데 비어 있으면 — 서버에 보내기 전에 입력부터 요청(헛된 '시도 실패' 방지) */
+ if(CONFIG.api&&!TK.has()&&(S._pin||"").length<4){const pe=el("savePin");
+   if(pe){pe.focus();pe.placeholder="비밀번호를 입력해 주세요";pe.style.borderColor="rgba(180,35,24,.85)";}
+   return;}
+ const b=el("saveBtn");if(b){b.disabled=true;b.textContent="저장 중...";}
+ const t0=Date.now();let mode="demo";try{mode=await saveAll(buildResult());}catch(e){mode="error:"+(e&&e.message||e);}
+ const rest=450-(Date.now()-t0);if(rest>0)await new Promise(r=>setTimeout(r,rest));   /* 처리 중임이 보이도록 */
+ S.saveMode=mode;noteTry(mode);result();window.scrollTo(0,0);
+ const pe2=el("savePin");if(pe2)pe2.focus();}
+async function retrySaveCustom(){grabSavePin();const b=el("saveBtn");if(b){b.disabled=true;b.textContent="저장 중...";}await saveCustom();}
+
+async function saveAll(res,examCode){examCode=examCode||EXAM.code;
+ const demoSave=()=>{const subs=LS.get("ds_subs")||[];subs.push({phone:S.phone,exam:examCode,attempt:S.attempt,score:res.score,mode:"demo",responses:res.responses});LS.set("ds_subs",subs);};
+ if(!CONFIG.api){demoSave();return "demo";}
+ const ensureToken=async()=>{
+   if(TK.has()){const tph=localStorage.getItem("ds_tk_ph");if(tph&&tph!==S.phone)TK.clear();}
+   if(TK.has())return;
+   const pin=S._pin||"";
+   if(pin.length<4)throw new Error("need_pin");
+   /* 1105: 로그인 먼저. 예전엔 /enroll 부터 불러 기존 회원이 가입 규칙(bad_pw_format · verify_required)에 막혀 비밀번호가 맞아도 저장을 못 했다. 서버는 없는 번호와 틀린 비밀번호를 구별해 주지 않는다. */
+   try{
+     const j=await api("/login",{method:"POST",auth:false,body:{phone:S.phone,pin:pin}});TK.set(j.token);
+     try{if(j.pw_upgrade)localStorage.setItem("ds_pw_old","1");}catch(_){}
+     /* 토큰 없이 시작하면 회차가 1로 잡힌다. 그대로 저장하면 전에 본 1회차를 덮어쓰므로 서버 이력으로 다시 센다(수정 중인 회차는 그대로). */
+     if(!S.savedSubId){HISTC=null;S.attempt=await calcAttempt(examCode);}
+     return;
+   }catch(e){if(!/^invalid/.test(""+(e&&e.message||e)))throw e;}
+   /* 형 1106: 학생 가입은 학교명 필수(서버는 필수를 재지 않는다). 이 기기 프로필에 학교명이 없으면 이 길로 가입시키지 않고 /auth/ 가입으로 안내한다. */
+   const school=String((S.profile&&S.profile.school)||"").trim().slice(0,60);
+   if(!school)throw new Error("login_or_signup");
+   try{
+     const consents=[{doc:"privacy",version:DOC_VER.privacy,granted:true},{doc:"notify",version:DOC_VER.privacy,granted:S._consent3===true}];
+     const j=await api("/enroll",{method:"POST",auth:false,body:{phone:S.phone,pin:pin,name:S.profile.name,academy:S.profile.academy||"비재원생",school:school,grade:S.profile.grade,consent:true,consent_marketing:S._consent2===true,consent_notify:S._consent3===true,consents,privacy_version:DOC_VER.privacy}});
+     TK.set(j.token);
+     /* 1106 나-28: 동의 기록을 서버가 못 썼으면(consents_ok:false · 옛 서버는 칸 없음) /consent 로 한 번 다시 보낸다. 그래도 못 쓰면 콘솔에 남기고 저장은 이어 간다. */
+     if(j.consents_ok===false){const pend=Array.isArray(j.consents_pending)?j.consents_pending:[];let ok=false;
+       try{if(pend.length){const r=await api("/consent",{method:"POST",body:{source:"enroll",consents:pend}});ok=(r&&r.saved|0)>=pend.length;}}catch(_){}
+       if(!ok)console.error("consent_save_failed","enroll");}
+   }catch(e){
+     const m=""+(e&&e.message||e);
+     if(/already_enrolled/.test(m))throw new Error("invalid");
+     if(/^(verify_required|bad_pw_format|weak_pin)/.test(m))throw new Error("login_or_signup");
+     throw e;
+   }
+ };
+ /* 서버가 submission_id·id·submissionId 중 무엇으로 주든 회차 id를 찾아낸다 */
+ const pickSubId=o=>{if(!o||typeof o!=="object")return null;const d=o.data&&typeof o.data==="object"?o.data:{};const s=o.submission&&typeof o.submission==="object"?o.submission:{};
+   return o.submission_id||o.submissionId||o.id||d.submission_id||d.submissionId||d.id||s.submission_id||s.id||null;};
+ const doSubmitNew=async()=>{const sub=await api("/submit",{method:"POST",body:{exam_code:examCode,attempt_no:S.attempt,score:res.score,responses:res.responses}});return pickSubId(sub);};
+ try{
+   await ensureToken();
+   localStorage.setItem("ds_tk_ph",S.phone);
+   let subId;
+   if(!res||!res.responses||!res.responses.length)throw new Error("no_answers");  /* 빈 응답은 서버가 거부(bad_payload) */
+   /* 메모리·localStorage·서버 이력에서 이 회차의 id를 찾는다 (없으면 새로 만든다) */
+   const target=S._forceNew?null:await resolveSubId(examCode);
+   if(target){
+     /* 이미 서버에 저장된 회차 — 새 회차를 만들지 않고 덮어쓴다.
+        실패하면 조용히 새 회차를 만들지 않는다(중복 방지) — 사유를 보여주고 사용자가 선택. */
+     S.savedSubId=target;S.savedExam=examCode;
+     const uj=await api("/submit-update",{method:"POST",body:{submission_id:target,score:res.score,responses:res.responses}});
+     subId=target;S._updWarn=null;
+     /* 새 핸들러의 검산 결과 — 정리 실패나 개수 불일치(유령 응답)는 성공으로 위장하지 않고 표시한다.
+        구 핸들러는 이 필드가 없으므로 둘 다 숫자일 때만 비교. */
+     S._syncWarn=null;
+     if(uj&&uj.stale_cleanup==="failed")S._syncWarn="예전 답안 일부가 서버에 함께 남았을 수 있어요 (운영자에게 알려주세요)";
+     else if(uj&&typeof uj.saved==="number"&&typeof uj.stored==="number"&&uj.saved!==uj.stored)S._syncWarn="보낸 "+uj.saved+"문항과 서버에 남은 "+uj.stored+"문항이 달라요 (운영자에게 알려주세요)";
+   }else{
+     subId=await doSubmitNew();S._syncWarn=null;
+     if(S._forceNew){S._forceNew=false;S._updWarn=null;}
+   }
+   rememberSubId(examCode,S.attempt,subId);HISTC=null;
+   S.savedSubId=subId;S.savedExam=examCode;S.studentId=subId;
+   const failed=[];
+   for(const no of Object.keys(S.photo||{})){
+     try{const s=await api("/photo-upload",{method:"POST",body:{submission_id:subId,item_no:+no}});
+       const pac=(typeof AbortController!=="undefined")?new AbortController():null;const ptid=pac?setTimeout(()=>{try{pac.abort();}catch(_){}} ,30000):null;
+       let r;try{r=await fetch((()=>{const u=new URL(s.url);const c=window.SiteEnvironment.config;
+      if(c.environment!=='preview'||u.protocol!=='https:'||u.username||u.password||u.origin!==c.storageOrigin)throw Error('upload_target_unavailable');
+      return u.href;})(),{redirect:'error',credentials:'omit',method:"PUT",headers:{"Content-Type":"image/jpeg","x-upsert":"true"},body:S.photo[no],signal:pac?pac.signal:undefined});}finally{if(ptid)clearTimeout(ptid);}
+       if(!r.ok)throw 0;}
+     catch(_){failed.push(+no);}
+   }
+   S._photoFailed=failed;
+   const subs=LS.get("ds_subs")||[];
+   const li=subs.findIndex(x=>x.sid===subId);
+   const rec={phone:S.phone,exam:examCode,attempt:S.attempt,score:res.score,mode:"server",sid:subId};
+   if(li>=0)subs[li]=rec;else subs.push(rec);   /* 덮어쓰기면 이력도 갱신(중복 X) */
+   LS.set("ds_subs",subs);
+   return "server";
+ }catch(e){ demoSave(); throw e; }
+}
+
+/* ---------- 결과 ---------- */
+function pathLocked(){const on=Math.min(S.attempt,3);return `<div class="lock"><div class="lg">🗺️</div><h4>학습 경로는 ${3-on>0?`${3-on}회 더 응시하면`:'곧'} 열려요</h4><p>한 번의 시험은 그날 컨디션이 섞여요. 3회가 쌓이면 <b>반복되는 결손</b>만 골라 개인 학습 경로를 만들어드려요.</p><div class="dots">${[0,1,2].map(i=>`<i class="${i<on?'on':''}"></i>`).join("")}</div><div style="font-size:12px;color:var(--mut2);margin-bottom:12px">현재 ${on}/3회</div><button class="btn ghost" id="pv" style="max-width:280px;margin:0 auto">3회 누적됐다고 가정하고 미리보기</button></div>`;}
+function pathUnlocked(weak){const steps=weak.map(w=>w[0]).sort((a,b)=>ORDER.indexOf(a)-ORDER.indexOf(b));const body=steps.map((u,i)=>{const b=BANK[u]||{};return `<div class="step"><div class="stepn">${i+1}</div><div><div class="st"><b>${u}</b></div><div class="stt">${b.up?'상류 먼저 · ':''}${b.type||''}</div></div></div>`;}).join("");return `<div class="bar"><div style="font-size:11.5px;color:var(--ok);font-weight:700;margin-bottom:6px;letter-spacing:.03em">3회 누적 가정 · 반복 결손 기준</div><h4 style="margin-bottom:4px">${esc(S.profile.name)}님 학습 경로</h4><div style="font-size:12px;color:var(--mut);margin-bottom:8px">상류(기초)부터 순서대로.</div>${body||'<div class="stt">약점이 뚜렷하지 않아요 — 유지 학습!</div>'}<div style="font-size:11px;color:var(--mut);margin-top:10px">* 예시 화면. 실제로는 여러 주간 반복 결손으로 자동 생성·매주 갱신됩니다.</div></div>`;}
+function result(){const its=items();const done=its.filter(q=>graded(q)!=null);const correct=done.filter(q=>graded(q)==="o");const score=correct.reduce((s,q)=>s+q.jum,0);
+ const areas={};its.forEach(q=>{const g=graded(q);if(g==null)return;areas[q.area]=areas[q.area]||{o:0,n:0};areas[q.area].n++;if(g==="o")areas[q.area].o++;});
+ const areaRows=Object.entries(areas).map(([k,v])=>{const p=Math.round(v.o/v.n*100);const col=p>=70?"linear-gradient(90deg,#245BD6,#245BD6)":p>=45?"linear-gradient(90deg,#B42318,#B42318)":"linear-gradient(90deg,#B42318,#B42318)";return `<div class="row"><span class="nm">${k}</span><span class="tr"><i style="width:${p}%;background:${col}"></i></span><span class="pc">${p}%</span></div>`;}).join("");
+ const uinfo={};its.forEach(q=>{const g=graded(q);if(g==null)return;const u=uinfo[q.unit]=uinfo[q.unit]||{n:0,wrong:[],reasons:{}};u.n++;if(g==="x"){u.wrong.push(q.no);const r=S.reason[q.no];if(r)u.reasons[r]=(u.reasons[r]||0)+1;}});
+ const weak=Object.entries(uinfo).filter(([k,v])=>v.wrong.length>0).sort((a,b)=>(b[1].wrong.length-a[1].wrong.length)||(ORDER.indexOf(a[0])-ORDER.indexOf(b[0]))).slice(0,3);
+ const presc=weak.map(([u,v])=>{const tr=Object.entries(v.reasons).sort((a,b)=>b[1]-a[1])[0];const rl=tr?tr[0]:null;const fix=rl?REASONFIX[rl]:"유형별 대표문항으로 감 잡기";const b=BANK[u]||{type:u,gichul:[]};return `<div class="presc"><div class="pu">${u}<span class="pw">${v.wrong.length}문항 틀림</span></div>${rl?`<div class="pr">주 원인: <b>${rl}</b></div>`:''}<div class="pl"><span class="ic">🎯</span><div><b>유형 학습</b> · ${b.type}<br>→ ${fix}</div></div><div class="pl"><span class="ic">🔁</span><div><b>이번 시험 다시 풀 문제</b><br>${EXAM.title} ${v.wrong.map(n=>n+'번').join(', ')}</div></div><div class="pl"><span class="ic">📚</span><div><b>기출 복습</b><br>${b.gichul.join(' / ')}</div></div>${b.up?`<div class="pl up"><span class="ic">⬆️</span><div><b>먼저 볼 것(상류 결손)</b><br>${b.up}</div></div>`:''}</div>`;}).join("")||`<div class="presc"><div class="pl"><span class="ic">🎉</span><div>틀린 문항이 거의 없어요! 유지 학습으로 충분해요.</div></div></div>`;
+ const ss=saveStatusUI();const savedUI=ss.html;
+ const pinfo={};its.forEach(q=>{const g=graded(q);if(g==null||!q.pat)return;const o=pinfo[q.pat]=pinfo[q.pat]||{n:0,wrong:[]};o.n++;if(g==="x")o.wrong.push(q.no);});
+ const pweak=Object.entries(pinfo).filter(([k,v])=>v.wrong.length>0).sort((a,b)=>b[1].wrong.length-a[1].wrong.length).slice(0,2);
+ const patSec=pweak.map(([k,v])=>{const b=PATBANK[k];if(!b)return"";return `<div class="presc"><div class="pu">${b.n}<span class="pw">이번 회차 ${v.wrong.length}문항</span></div><div class="pr">핵심 기술: <b>${b.k}</b></div>${b.c>0?`<div class="pl"><span class="ic">🧩</span><div><b>같은 기술을 쓰는 문항 ${b.c}개</b><br>${b.d}</div></div>`:""}<div class="pl"><span class="ic">🎯</span><div><b>묶어서 연습</b><br>${b.f}</div></div></div>`;}).join("");
+   const tinfo={};its.forEach(q=>{const g=graded(q);if(g==null||!q.tc)return;q.tc.forEach(c=>{const o=tinfo[c]=tinfo[c]||{n:0,w:[]};o.n++;if(g==="x")o.w.push(q.no);});});
+  const tweak=Object.entries(tinfo).filter(([c,v])=>v.w.length>0).sort((a,b)=>b[1].w.length-a[1].w.length).slice(0,3);
+  const myArea=curSubject()==="미적분"?"mi":curSubject()==="기하"?"gi":"hw";
+  const cWrong=its.filter(q=>graded(q)==="x"&&q.tc&&q.tc.length>1);
+  const cCnt={};cWrong.forEach(q=>{const k=q.tc.slice().sort().join("+");cCnt[k]=(cCnt[k]||0)+1;});
+  const topicSec=tweak.map(([c,v])=>{const tp=TOPIC[c];if(!tp)return"";
+    const pr=(TIDX[c]||[]).filter(x=>x.e!==EXAM.code&&(x.a==="gong"||x.a===myArea)).sort((a,b)=>b.j-a.j).slice(0,5);
+    const chips=pr.map(x=>`<span class="rchip">${x.t} ${x.no}번·${x.j}점</span>`).join("");
+    return `<div class="presc"><div class="pu">${tp[0]}<span class="pw">${v.w.length}문항 틀림</span></div><div class="pr">이번 시험: ${v.w.join("·")}번 · 단원 ${tp[1]}</div>${chips?`<div class="pr" style="margin-top:6px">같은 주제 연습</div><div class="rchips">${chips}</div>`:""}</div>`;}).join("");
+  const comboLine=cWrong.length?`<div class="presc"><div class="pu">결합 문항 약점</div>${cWrong.map(q=>{const k=q.tc.slice().sort().join("+");return `<div class="pr">${cCnt[k]>=2?"★ ":""}${q.no}번 — ${q.tc.map(c=>TOPIC[c]?TOPIC[c][0]:c).join(" × ")}</div>`;}).join("")}${Object.values(cCnt).some(n=>n>=2)?`<div class="pr" style="margin-top:6px">★ 같은 결합이 반복해서 뚫렸어요 — 이 조합부터 잡아야 해요.</div>`:""}</div>`:"";
+  const pathSec=S.previewPath?pathUnlocked(weak):pathLocked();
+  /* 찍어서 맞은 문항 — 점수엔 반영되지 않지만 다시 볼 문항으로 따로 모은다 */
+  const guessed=its.filter(q=>markOf(q)==="g");
+  const guessSec=guessed.length?`<div class="seclabel">다시 볼 문항 <span style="color:var(--mut2);font-weight:400">— 찍어서 맞았어요</span></div>
+   <div class="presc"><div class="pu">${guessed.length}문항<span class="pw">점수엔 반영 안 됨</span></div>
+   ${guessed.map(q=>`<div class="pr">${q.no}번 · <b>${esc(q.unit)}</b>${S.reason[q.no]?` — ${esc(S.reason[q.no])}`:""}</div>`).join("")}
+   <div class="pr" style="margin-top:6px;color:var(--mut2)">운으로 맞은 문항은 다음에 틀릴 문항입니다. 오답과 같은 무게로 다시 풀어 보세요.</div></div>`:"";
+ el("screen").innerHTML=`<div class="pad">${savedUI}<div class="h">${esc(S.profile.name)}님 오답노트 결과</div><div class="desc">${EXAM.title} · ${esc(curSubject())} · ${S.attempt}회차</div>
+  <div class="kpirow"><div class="kpi"><div class="v">${score}<span style="font-size:14px;color:var(--mut2)">점</span></div><div class="l">자기채점 원점수 (100)</div></div><div class="kpi"><div class="v">${correct.length}<span style="font-size:14px;color:var(--mut2)">/${done.length}</span></div><div class="l">맞은 문항</div></div></div>
+  <div class="bar"><h4>영역별 정답률</h4>${areaRows}</div>
+  ${SOL_EXAMS[EXAM.code]?`<div class="bar" style="text-align:center"><div style="margin-bottom:10px"><b>이 시험의 해설이 열려 있어요</b> — 틀린 문항 풀이를 바로 확인하세요.</div><a href="/sol/" style="display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 26px;border-radius:13px;background:var(--brand);color:#fff;font-weight:800;font-size:15px;text-decoration:none">📖 문제·해설 보기</a></div>`:""}
+  <div class="seclabel">이번 주 나의 처방</div>${presc}
+  ${guessSec}
+  ${patSec?`<div class="seclabel">묶어서 연습할 기술</div>`+patSec:""}
+  ${topicSec?`<div class="seclabel">주제별 약점 · 같은 주제 이어서 연습</div>`+topicSec+comboLine:""}
+  <div class="seclabel">나의 학습 경로</div>${pathSec}
+  <div class="note">AI 오답노트 · www.deltaskill.co.kr</div></div>`;
+ const pv=el("pv");if(pv)pv.onclick=()=>{S.previewPath=true;result();window.scrollTo(0,el("screen").scrollHeight);};
+ saveFab(ss.saved,retrySaveDiag,()=>{S.screen=noteMode()?"note":"quiz";render();window.scrollTo(0,0);});}
+/* ---------- 모의고사 직접입력 (간단 기록형) ---------- */
+function cf(){const y=window.scrollY;customForm();window.scrollTo(0,y);setProg();}
+function customForm(){
+ const W=S._cWrong||{};const wl=Object.keys(W).filter(n=>W[n]).map(Number).sort((a,b)=>a-b);
+ const cell=n=>`<span class="rchip ${W[n]?'on':''}" data-w="${n}" style="min-width:30px;text-align:center">${n}${S.photo[n]?'·📷':''}</span>`;
+ const grid=(a,b)=>{let s='';for(let n=a;n<=b;n++)s+=cell(n);return s;};
+ el("screen").innerHTML=`<div class="pad"><div style="margin-bottom:10px"><span class="rchip" data-back="1" style="cursor:pointer">← 분류 다시 선택</span></div>
+ <div class="h">모의고사 직접입력</div>
+ <div class="desc">프리셋에 없는, 내가 본 모의고사를 기록해요. 점수와 틀린 문항만 남겨도 이력이 쌓여요.</div>
+ <div class="bar">
+  <div class="dlab">시험 이름</div><input class="memo" id="cnm" placeholder="예: 8월 사설 모의고사 3회" value="${esc(S._cName)}" style="width:100%;box-sizing:border-box">
+  <div class="dlab" style="margin-top:10px">응시 날짜</div><input class="memo" id="cdt" type="date" value="${esc(S._cDate)}" style="width:100%;box-sizing:border-box">
+  <div class="dlab" style="margin-top:10px">선택과목</div><div class="rchips">${["미적분","확률과통계","기하"].map(x=>`<span class="rchip ${S._cSub===x?'on':''}" data-sub="${x}">${x}</span>`).join("")}</div>
+  <div class="dlab" style="margin-top:10px">원점수 (100점 만점)</div><input class="memo" id="csc" inputmode="numeric" placeholder="예: 84" value="${S._cScore??''}" style="width:100%;box-sizing:border-box">
+ </div>
+ <div class="seclabel">틀린 문항 (탭해서 표시)</div>
+ <div class="bar"><div class="dlab">공통 (1–22)</div><div class="rchips" style="gap:6px">${grid(1,22)}</div>
+  <div class="dlab" style="margin-top:12px">선택 · ${S._cSub||''} (23–30)</div><div class="rchips" style="gap:6px">${grid(23,30)}</div>
+  <div style="font-size:11.5px;color:var(--mut);margin-top:10px">틀린 문항을 탭한 뒤, 아래에서 그 문항에 <b>풀이 사진</b>을 붙일 수 있어요.</div></div>
+ ${wl.length?`<div class="seclabel">오답 사진 (선택)</div><div class="bar">${wl.map(n=>`<div class="pl"><span class="ic">${n}번</span><div>${S.photo[n]?`<span class="rchip on" data-phx="${n}">첨부됨 · 탭하면 제거</span>`:`<span class="rchip" data-ph="${n}">사진 첨부</span>`}</div></div>`).join("")}</div>`:''}
+ <div class="note">AI 오답노트 · www.deltaskill.co.kr</div></div>`;
+ el("cnm").oninput=e=>{S._cName=e.target.value;};
+ el("cdt").oninput=e=>{S._cDate=e.target.value;};
+ el("csc").oninput=e=>{S._cScore=e.target.value.replace(/[^0-9]/g,"").slice(0,3);e.target.value=S._cScore;};
+ document.querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>{S._cSub=b.dataset.sub;cf();});
+ document.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{const n=+b.dataset.w;if(S._cWrong[n]){delete S._cWrong[n];delete S.photo[n];}else S._cWrong[n]=1;cf();});
+ document.querySelectorAll("[data-ph]").forEach(b=>b.onclick=()=>pickPhoto({no:+b.dataset.ph}));
+ document.querySelectorAll("[data-phx]").forEach(b=>b.onclick=()=>{delete S.photo[+b.dataset.phx];cf();});
+ document.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>{history.back();});
+ el("fab").innerHTML=`<button class="btn" id="csub">저장하기</button>`;el("csub").onclick=saveCustom;}
+async function saveCustom(){
+ const name=(S._cName||"").trim();if(!name){alert("시험 이름을 입력해주세요.");return;}
+ const sc=parseInt(S._cScore,10);if(!(sc>=0&&sc<=100)){alert("원점수를 0~100 사이로 입력해주세요.");return;}
+ const wrongs=Object.keys(S._cWrong||{}).filter(n=>S._cWrong[n]).map(Number).sort((a,b)=>a-b);
+ const subject=S._cSub||"";if(!subject){alert("선택과목을 골라주세요.");return;}const date=S._cDate||"";
+ const btn=el("csub");if(btn){btn.disabled=true;btn.textContent="저장 중...";}
+ const examCode=("자유:"+name).slice(0,40);
+ S.attempt=await calcAttempt(examCode);
+ const responses=[{item_no:0,area:null,unit:null,my_answer:"",correct_answer:"",result:"o",reason:null,confidence:null,memo:`[직접입력] 과목:${subject} · 날짜:${date} · 시험:${name}`}].concat(wrongs.map(w=>({item_no:w,area:null,unit:null,my_answer:"",correct_answer:"",result:"x",reason:null,confidence:null,memo:null})));
+ const res={score:sc,total:0,correct:0,responses};
+ let mode="demo";try{mode=await saveAll(res,examCode);}catch(e){mode="error:"+(e&&e.message||e);}
+ S.saveMode=mode;noteTry(mode);S._cWrongList=wrongs;S._cSaved={name,date,subject,score:sc};S.screen="cdone";render();window.scrollTo(0,0);}
+function customResult(){
+ const d=S._cSaved||{};const wrongs=S._cWrongList||[];const np=S.photo?Object.keys(S.photo).length:0;const pf=(S._photoFailed||[]);
+ const ss=saveStatusUI();const savedUI=ss.html;
+ el("screen").innerHTML=`<div class="pad">${savedUI}<div class="h">기록 완료</div>
+ <div class="desc">${esc(d.name)} · ${esc(d.date)} · ${esc(d.subject)}</div>
+ <div class="kpirow"><div class="kpi"><div class="v">${d.score??0}<span style="font-size:14px;color:var(--mut2)">점</span></div><div class="l">원점수 (100)</div></div><div class="kpi"><div class="v">${wrongs.length}<span style="font-size:14px;color:var(--mut2)">문항</span></div><div class="l">틀린 문항</div></div></div>
+ ${wrongs.length?`<div class="bar"><h4>다시 풀 문항</h4><div class="rchips">${wrongs.map(n=>`<span class="rchip">${n}번</span>`).join("")}</div>${np?`<div style="font-size:12px;color:var(--mut);margin-top:8px">오답 사진 ${np}장 첨부${pf.length?` · ${pf.length}장 실패`:''}</div>`:''}</div>`:`<div class="bar"><div class="pl"><span class="ic">🎉</span><div>틀린 문항이 없네요! 기록만 저장했어요.</div></div></div>`}
+ <div class="bar"><div class="pl"><span class="ic">📌</span><div><b>단원별 약점·예상등급</b>은 프리셋 시험(기출·사설 모의고사 등)에서 자동으로 나와요. 직접입력은 점수·오답 이력 기록용이에요.</div></div></div>
+ <div class="note">AI 오답노트 · www.deltaskill.co.kr</div></div>`;
+ saveFab(ss.saved,retrySaveCustom,()=>{S.screen="custom";render();window.scrollTo(0,0);});}
+/* ---------- 브라우저 뒤로/앞으로: 화면별 히스토리로 정상 처리 ---------- */
+/* 각 화면 위치를 history에 한 칸씩 쌓아, 보통 사이트처럼 뒤로/앞으로가 한 화면씩 이동한다.
+   (기존 '트랩 1개' 방식은 뒤로가면 앱 위로 튀고 앞으로가기가 안 돼서 교체) */
+let NAVPOP=false;   // popstate(뒤로/앞으로) 복원 중이면 render의 push를 막는다
+function _pos(){return {s:S.screen, c:(S.catSel==null?null:S.catSel), e:(typeof EXAM!=="undefined"&&EXAM)?EXAM.code:null};}
+function _samePos(a,b){return !!a&&!!b&&a.s===b.s&&a.c===b.c&&a.e===b.e;}
+function syncHist(){
+ if(NAVPOP){NAVPOP=false;return;}                     // 뒤로/앞으로로 온 렌더면 새 기록 안 남김
+ var st=history.state, p=_pos();
+ if(st&&st.p&&_samePos(st.p,p))return;                // 위치 그대로면 skip(같은 화면 리렌더)
+ try{history.pushState({p:p},"");}catch(e){}           // 앞으로 진행 → 히스토리 한 칸 쌓기
+}
+window.addEventListener("popstate",function(e){
+ var p=e.state&&e.state.p;
+ if(!p)return;                                         // 시작점보다 앞이면 브라우저가 메인으로 이동
+ NAVPOP=true;
+ S.screen=p.s; S.catSel=p.c;
+ if(p.e){var ex=EXAMS.filter(function(x){return x.code===p.e;})[0]; if(ex)EXAM=ex;}
+ render(); window.scrollTo(0,0);
+});
+/* /my/ 로그인(또는 이전 방문)에서 저장된 번호가 있으면 로그인 화면을 건너뛴다 — 전화번호 재입력 제거 */
+(function(){var ph=localStorage.getItem("ds_phone");if(!ph)return;S.phone=ph;var st=(LS.get("ds_students")||{})[ph];if(st){S.profile=st.profile;S.studentId=st.id;S.catSel=null;S.screen="exam";}})();
+try{history.replaceState({p:_pos()},"");}catch(e){}     // 초기 위치를 히스토리 시작점으로
+/* 자동 로그인 — 이 브라우저에 번호·프로필이 저장돼 있으면 시작 화면을 건너뛴다 */
+(function(){try{const ph=localStorage.getItem("ds_phone")||"";if(!ph)return;S.phone=ph;
+ const st=(LS.get("ds_students")||{})[ph];
+ if(st&&st.profile){S.profile=st.profile;S.studentId=st.id;S.catSel=null;S.screen="exam";}
+}catch(_){}})();
+render();
+/* 이 기기에 프로필이 없어도 토큰이 살아 있으면 서버에서 받아 자동 로그인한다.
+   (예전에는 여기서 전화번호 화면에 멈췄고, 사용자가 가입을 다시 해 계정이 하나 더 생겼다) */
+(async function(){try{
+ if(/[?&](edit|profile|exam)=/.test(location.search))return;   /* 아래 딥링크 처리기가 맡는다 */
+ if(S.screen!=="login")return;
+ if(!S.phone||!TK.has()){memberNotesAuth();return;}
+ if(await recoverProfile()){S.catSel=null;S.screen="exam";render();}else profileRecoveryFailed();
+}catch(_){}})();
+/* 접근성 — onclick만 달린 span(rchip 등)을 키보드로도 조작 가능하게 (Tab 포커스 + Enter/Space) */
+(function(){
+ function isInteractive(el){if(el.hasAttribute("onclick"))return true;for(var i=0;i<el.attributes.length;i++){if(el.attributes[i].name.indexOf("data-")===0)return true;}return false;}
+ function stamp(){document.querySelectorAll(".rchip").forEach(function(el){if(el.getAttribute("tabindex")===null&&isInteractive(el)){el.tabIndex=0;el.setAttribute("role","button");}});}
+ ["screen","fab"].forEach(function(id){var n=document.getElementById(id);if(n)new MutationObserver(stamp).observe(n,{childList:true,subtree:true});});
+ document.addEventListener("keydown",function(e){var t=e.target;if((e.key==="Enter"||e.key===" ")&&t&&t.classList&&t.classList.contains("rchip")&&t.getAttribute("role")==="button"){e.preventDefault();t.click();}});
+ stamp();
+})();
+/* 마이페이지 '내 정보'에서 넘어온 경우: /pilot/?profile=1 */
+(async function(){try{
+ if(!/[?&]profile=1/.test(location.search))return;
+ try{history.replaceState(history.state,"",location.href);}catch(_){}
+ S.phone=localStorage.getItem("ds_phone")||S.phone;
+ if(!hasProf(S.profile))await recoverProfile();
+ if(!S.phone||!hasProf(S.profile)){profileRecoveryFailed();return;}
+ S._pp=null;S.screen="profile";render();window.scrollTo(0,0);
+}catch(e){try{render();}catch(_){}}})();
+/* 마이페이지에서 '수정하기'로 넘어온 경우: /pilot/?edit=<submission_id> */
+(async function(){try{
+ const m=location.search.match(/[?&]edit=([^&]+)/);if(!m)return;
+ const sid=decodeURIComponent(m[1]);
+ try{history.replaceState(history.state,"",location.href);}catch(_){}
+ if(!TK.has()){memberNotesAuth();return;}
+ if(!hasProf(S.profile)){
+   /* /my/ 에서 넘어오면 이 기기에 프로필이 없을 수 있다. 서버에서 받아 되살린다. */
+   S.phone=localStorage.getItem("ds_phone")||S.phone;
+   if(!await recoverProfile()){profileRecoveryFailed();return;}
+ }
+ S._fromMy=true;   /* 마이페이지에서 넘어온 수정 — 완료 시 마이페이지로 복귀 */
+ el("screen").innerHTML='<div class="center">저장된 회차를 불러오는 중…</div>';el("fab").innerHTML="";
+ const r=await enterEditMode(sid);
+ if(r==="custom_exam"){alert("직접입력으로 기록한 회차는 문항 화면에서 수정할 수 없어요.");render();}
+ else if(r!=="ok"&&r!=="empty"){alert("회차를 불러오지 못했어요. 다시 시도해 주세요.");render();}
+}catch(e){try{render();}catch(_){}}})();
+/* 회차 허브에서 넘어온 경우: /pilot/?exam=<code>&mode=grade|note (0902) —
+   data-ex 선택 핸들러와 같은 초기화를 그대로 밟은 뒤, mode 가 있으면 인트로의 두 카드와 같은 진입을 한다 */
+(async function(){try{
+ const m=location.search.match(/[?&]exam=([^&]+)/);if(!m)return;
+ const code=normExam(decodeURIComponent(m[1]));
+ const mode=(location.search.match(/[?&]mode=(grade|note)/)||[])[1]||null;
+ try{history.replaceState(history.state,"",location.href);}catch(_){}
+ const idx=EXAMS.findIndex(e=>e.code===code);if(idx<0){render();if(code)setTimeout(()=>alert("옛 회차 코드 입력은 지원하지 않습니다. 목록에서 회차를 골라 주세요."),0);return;}
+ if(!hasProf(S.profile)){
+   S.phone=localStorage.getItem("ds_phone")||S.phone;
+   const st=(LS.get("ds_students")||{})[S.phone];
+   if(st&&hasProf(st.profile)){S.profile=st.profile;S.studentId=st.id;}
+   else if(TK.has()){await recoverProfile();}
+ }
+ if(!hasProf(S.profile)){profileRecoveryFailed();return;}
+ EXAM=EXAMS[idx];await injectSteps();S.attempt=await calcAttempt(EXAM.code);
+ S.savedSubId=null;S.savedExam=null;S.saveMode=null;S._forceNew=false;S._updWarn=null;S._editMode=false;S._subjOv=null;S.mode=null;S.mark={};S.open=null;S.ans={};S.reason={};S.conf={};S.memo={};S.step={};S.dq={};S.photo={};
+ if(mode==="grade"&&curSubject()){S.mode="grade";S.screen="quiz";}
+ else if(mode==="note"&&curSubject()){S.mode="note";S.screen="note";}   /* 과목을 모르면 인트로에서 고른다 */
+ else{S.screen="intro";}
+ const requestedSubject=new URLSearchParams(location.search).get('subject');
+ if(['미적분','확통','기하'].includes(requestedSubject)){S._subjOv=requestedSubject;if(mode){S.mode=mode;S.screen=mode==='note'?'note':'quiz';}}
+ render();window.scrollTo(0,0);
+
+}catch(e){try{render();}catch(_){}}})();
+</script><script>
+document.addEventListener('click',event=>{
+ const a=event.target.closest('a[href]'); if(!a)return;
+ const u=new URL(a.href,location.href);
+ if(u.origin===location.origin && !u.pathname.startsWith('/pilot/')) a.target='_parent';
+});
+</script></body></html>

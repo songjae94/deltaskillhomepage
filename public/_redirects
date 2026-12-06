@@ -1,0 +1,16 @@
+/sol /app/?csatMode=downloads 301
+/sol/ /app/?csatMode=downloads 301
+/sol/* /app/?csatMode=downloads 301
+/composer /naesin/ 301
+/composer/ /naesin/ 301
+/composer/* /naesin/ 301
+/custom /app/#teacher 301
+/custom/ /app/#teacher 301
+/custom/* /app/#teacher 301
+/assets/sample-picker.html /naesin/ 301
+/features/academy-plan.html /partners/ 301
+/materials/sample.html /naesin/ 301
+/materials/layout-demo.html /app/#teacher 301
+/next-58c3 /app/ 301
+/next-58c3/* /app/ 301
+/app/deltaskill-next.html /app/ 301

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko" data-purchase="b">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; frame-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; form-action 'self'; base-uri 'self'"><script src="/site-environment.js"></script><meta charset="utf-8"><script async src="/assets/wait-status.js?v=1b06e0f0187b"></script><link rel="icon" href="/favicon-32.png" sizes="32x32" /><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>변형문항 이용권 | 델타스킬</title>
+<style>
+:root{font:16px/1.75 system-ui,sans-serif;color:#172b43;background:#f4f7fb;word-break:keep-all}*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0}.wrap{width:min(720px,calc(100% - 32px));margin:auto}
+header{background:#fff;border-block:1px solid #d6dfeb;padding:16px 0}header a{font-weight:850;letter-spacing:.1em;text-decoration:none}header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px}
+main{padding:28px 0 48px;min-height:67vh}.flag{background:#eaf0ff;padding:9px 12px;border-radius:6px;margin-bottom:16px;font-size:14px}
+section{background:#fff;border:1px solid #d6dfeb;border-radius:12px;padding:clamp(16px,4vw,32px)}h1{margin:0;font-size:clamp(32px,5vw,46px);letter-spacing:-.045em;line-height:1.2}h2{font-size:20px;margin:24px 0 6px}p{margin:8px 0}
+dl div{display:grid;grid-template-columns:minmax(92px,130px) 1fr;gap:8px;border-bottom:1px solid #d6dfeb;padding:7px 0}dt{font-weight:750}dd{margin:0}a{color:#19449f}a:focus-visible,button:focus-visible{outline:3px solid #407aff;outline-offset:4px}
+.action{min-height:46px;display:inline-flex;align-items:center;padding:9px 15px;border-radius:6px;background:#245bd6;color:#fff;text-decoration:none;font:inherit;font-weight:700;border:0}.action[disabled]{background:#dce3ee;color:#344760}.pass-agree{border:1px solid #d6dfeb;border-radius:8px;margin:18px 0 0;padding:10px 14px}.pass-agree legend{font-weight:750;padding:0 4px}.chk{display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-size:15px}.chk input{width:18px;height:18px;margin-top:5px;flex:none}.chk.all{font-weight:750;border-bottom:1px solid #d6dfeb;padding-bottom:8px}
+.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px}
+/* 결제 간결 — 첫 화면에 핵심 · 결제 확인은 일괄 동의 + 펼침 · 긴 글은 접기(지우지 않음) */
+details.more>summary::-webkit-details-marker,details.agd>summary::-webkit-details-marker{display:none}
+details.more>summary::after,details.agd>summary::after{content:"펼치기 ▾";margin-left:auto;padding-left:10px;font-size:12.5px;font-weight:650;opacity:.75}
+details.more[open]>summary::after,details.agd[open]>summary::after{content:"접기 ▴"}
+details.more>summary,details.agd>summary{list-style:none}
+.big{margin:10px 0 0}.big strong{font-size:30px;letter-spacing:-.03em;color:#172b43}
+.core{margin:10px 0 0;padding-left:20px}.core li{margin:2px 0}
+details.more{margin:14px 0 0;border-top:1px solid #d6dfeb}details.more>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;font-size:15px}
+details.agd>summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-size:14px;font-weight:650;padding-left:26px}
+.chk.all small{display:block;font-weight:500;font-size:13px;color:#44607f}
+</style><link rel="stylesheet" href="/assets/business-footer.css"><link rel="stylesheet" href="/assets/account-header.css?v=02-9-slot"><script defer src="/auth.js?v=h32-86"></script><link rel="stylesheet" href="/assets/payment-flow.css"><link rel="stylesheet" href="./price.css?v=billing-release-r1">
+<link rel="stylesheet" href="/assets/site-unify.css?v=36">
+<link rel="stylesheet" href="/assets/purchase-b.css?v=r4-1123">
+</head>
+<body class="payment-flow payment-pass">
+<header class="ds-head"><div class="ds-head-in">
+  <a class="ds-logo" href="/" aria-label="델타스킬 메인"><span class="d">DELTA</span><span class="s">SKILL</span></a>
+  <nav class="ds-menu" aria-label="주요 메뉴"><a href="/app/#student">공부</a><a href="/app/#teacher">수업 자료</a><a href="/naesin/">내신 자료</a><a href="/pass/" aria-current="page">이용권</a><a href="/orders/">주문 조회</a></nav>
+  <nav id="authnav" class="ds-acct" data-logout-next="/" aria-label="계정"><a href="/auth/" data-account-primary>로그인</a><a href="/auth/?mode=signup" data-account-secondary>회원가입</a></nav>
+</div></header>
+<main class="wrap"><p class="flag" data-test-flag hidden>지금은 테스트 결제 환경입니다 · 실제 결제는 일어나지 않습니다.</p>
+<section id="login" data-step>
+<h1>변형문항 이용권</h1><p>이용권 서비스를 준비하고 있습니다. 이용 시작 일정은 확정되는 대로 이곳에서 안내합니다.</p>
+<div class="actions"><a class="action" href="/my/">내 이용권 관리</a><a href="#product">기존 이용권 안내</a></div>
+</section>
+<section id="product" data-step hidden>
+<nav class="pb-flow" aria-label="구매 순서"><ol><li aria-current="step"><b>01</b>고르기</li><li><b>02</b>주문서</li><li><b>03</b>결제</li><li><b>04</b>받기</li></ol></nav>
+<h1>변형문항 이용권</h1><div data-price-offer></div><p>같은 표현 변형문항과 같은 개념 표현변형 문항을 골라 프린트로 받는 1개월 이용권입니다. 월 <span data-new-price>15,000원</span>에 한 달 30벌까지 받을 수 있습니다. 받지 않은 벌은 다음 달로 이월되지 않습니다. 매월 결제일에 새로 30벌이 주어지고, 이용 기간이 끝날 때 남은 벌은 소멸합니다.</p>
+<dl><div><dt>제공 범위</dt><dd>같은 표현 변형문항 · 같은 개념 표현변형 문항</dd></div><div><dt>이용 기간</dt><dd>1개월 · 매월 자동 갱신</dd></div><div><dt>이용 한도</dt><dd data-pass-limits>한 달 30벌 · 하루 제한 없음 · 한 벌 20문항</dd></div><div><dt>남은 벌</dt><dd>받지 않은 벌은 다음 달로 이월되지 않습니다. 매월 결제일에 새로 30벌이 주어지고, 이용 기간이 끝날 때 남은 벌은 소멸합니다.</dd></div><div><dt>상품 가격</dt><dd><strong data-confirmed-price>월 15,000원 · 정가 30,000원에서 50% 할인 (종료 시 2주 전 안내)</strong></dd></div></dl>
+<h2>제공 방식</h2><p>결제 승인 후 한 달 동안 이용권 제공 범위 안에서 문제와 정답·해설이 포함된 디지털 프린트를 구성해 준비되는 대로 마이페이지 자료함에서 받습니다. 한글 파일은 한컴 확인 후 제공합니다.</p><p>단원 묶음도 이용권으로 받을 수 있으며, 묶음에 든 벌 수만큼 월 한도에서 차감됩니다.</p>
+<h2>구독 해지와 환불</h2><p><a href="/my/">마이페이지</a> &gt; 이용권에서 자동 갱신을 해지할 수 있습니다. 해지할 때 두 가지 가운데 하나를 고릅니다. ① 이번 이용권 종료일까지 쓰고 해지: 다음 결제가 중지되고 환불은 없습니다. ② 지금 해지하고 남은 금액 환불: 이용권이 바로 끝나고 남은 금액을 결제 취소로 바로 환불합니다.</p><p>환불액은 실제 결제금액에서 이번 이용 기간에 받은 벌의 1벌 값을 모두 더한 금액을 뺀 금액입니다. 1벌 값은 마이페이지 이용권 프린트 목록에 벌마다 표시한 금액으로 하며, 같은 벌을 다시 받으면 한 번만 계산합니다. 받은 벌의 1벌 값 합계가 결제금액 이상이면 환불액은 없습니다. 한 벌도 받지 않았다면 전액 환불합니다.</p>
+<div class="actions"><a class="action" href="/my/">내 이용권 관리</a></div>
+</section>
+
+</main>
+<footer class="sitefoot">
+<div class="biz" id="bizinfo">
+  <nav class="policy" aria-label="정책">
+    <a href="/terms/">이용약관</a>
+    <a class="pp" href="/privacy/"><b>개인정보처리방침</b></a>
+    <a href="/refund/">환불·청약철회 안내</a>
+    <a href="/minor/">미성년자 구매 안내</a>
+    <a href="/naesin/">내신 자료</a>
+  </nav>
+  <p>상호 델타스킬 · 대표 송재형 · 사업자등록번호 345-62-00876 <a href="https://www.ftc.go.kr/bizCommPop.do?wrkr_no=3456200876" target="_blank" rel="noopener">사업자정보확인</a> · 통신판매업신고 제2026-서울서초-3410호</p>
+  <p>주소 서울특별시 서초구 마방로10길 18-16, 4층(양재동, 진우빌딩) · 전화 070-8065-2468 · 이메일 <a href="mailto:admin@deltaskill.co.kr">admin@deltaskill.co.kr</a></p>
+  <p>개인정보보호책임자 송재형 · 호스팅 제공자 GitHub, Inc.(GitHub Pages) · Supabase, Inc.(결제·다운로드 서버)</p>
+  <p class="src">자료 출처: 평가원 공개 자료 + EBSi 공개 채점 자료 · 판매 PDF는 델타스킬이 직접 제작한 콘텐츠입니다 · 디지털콘텐츠 환불(받기 전이면 결제일부터 7일 안 전액 환불 · 일부 받았으면 받은 파일 값을 뺀 만큼 7일 안 환불 · 받은 파일은 청약철회 제한) · 변형문항 이용권은 매월 자동 갱신(정기결제) · 그 밖의 상품은 단건 결제</p>
+  <p class="copy">© 2026 델타스킬. All rights reserved.</p>
+</div>
+</footer>
+<script src="./price-policy.js?v=billing-release-r1"></script><script>
+const steps=[...document.querySelectorAll("[data-step]")];
+function renderStep(event){if(location.hash==="#single"||location.hash==="#checkout-single"){location.replace("/naesin/");return;} /* 낱개 시험 상품(600원) 닫음 — 옛 주소는 내신 파일로 */const next=steps.find(step=>"#"+step.id===location.hash)||steps[0];for(const step of steps)step.hidden=step!==next;if(event){const heading=next.querySelector("h1");heading.tabIndex=-1;heading.focus();}}
+window.addEventListener("hashchange",renderStep);renderStep();
+</script></body></html>

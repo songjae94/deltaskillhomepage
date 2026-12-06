@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="ko" data-purchase="b">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; frame-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; form-action 'self'; base-uri 'self'"><script src="/site-environment.js"></script>
+<meta charset="utf-8"><script async src="/assets/wait-status.js?v=1b06e0f0187b"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>마이페이지 | 델타스킬</title>
+<meta name="description" content="델타스킬 마이페이지 — 이용권 상태 · 다음 결제일 · 자동 갱신 해지 · 결제 내역 · 회원 자료함." />
+<meta name="robots" content="noindex,nofollow" />
+<link rel="canonical" href="/my/" />
+<link rel="icon" href="/favicon-32.png" sizes="32x32" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<meta name="theme-color" content="#FFFFFF" />
+
+<link rel="stylesheet" href="/assets/fonts/pretendard/pretendardvariable-dynamic-subset.min.css" />
+<style>
+:root{--red:#D8281C;--ink:#0B2A4F;--ink2:#2C4A6E;--sub:#44607F;--line:rgba(11,42,79,.12);--line2:rgba(11,42,79,.2);--sky0:#CFE8F9;--sky1:#E6F3FC;--sky2:#F4F9FE;--card:#fff;--r:18px}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;background:var(--sky2)}
+body{margin:0;font-family:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;color:var(--ink);background:linear-gradient(180deg,var(--sky0) 0,var(--sky1) 260px,var(--sky2) 520px);-webkit-font-smoothing:antialiased;letter-spacing:-.018em;word-break:keep-all;overflow-wrap:anywhere;line-height:1.6}
+a{color:inherit}
+[hidden]{display:none!important}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;max-width:1080px;margin:0 auto}
+.logo{display:flex;gap:9px;align-items:center;font-weight:760;font-size:16.5px;text-decoration:none;color:var(--ink);min-height:44px}
+.mark{width:26px;height:26px;border-radius:8px;background:var(--red);display:grid;place-items:center;flex:none}
+.mark svg{width:17px;height:17px}
+.gnav{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.gnav a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:999px;font-size:14px;font-weight:620;color:var(--ink2);text-decoration:none}
+.gnav a.on{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.logo{white-space:nowrap}
+@media(max-width:480px){.top{flex-wrap:wrap;row-gap:0}.gnav{flex:1 1 100%;flex-wrap:nowrap;justify-content:flex-start;margin-left:-8px}.gnav a{padding:0 8px;font-size:13.5px;white-space:nowrap}}
+main{max-width:720px;margin:0 auto;padding:0 20px 56px}
+.crumb{font-size:13px;font-weight:600;color:var(--ink2);margin:14px 0 10px}
+.crumb a{text-decoration:none;opacity:.8}
+h1{font-size:clamp(26px,5vw,36px);line-height:1.2;letter-spacing:-.04em;font-weight:760;margin:6px 0 0}
+.lede{font-size:15px;color:var(--ink2);margin:10px 0 0}
+.band{margin:16px 0 4px;padding:14px 16px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 2px var(--red);color:var(--ink);font-size:14.5px;font-weight:650;line-height:1.6}
+.card{background:var(--card);border-radius:var(--r);box-shadow:inset 0 0 0 1px var(--line),0 10px 28px -22px rgba(26,86,160,.5);padding:18px;margin:14px 0}
+.card h2{font-size:17px;letter-spacing:-.02em;margin:0 0 8px}
+.pname{font-size:18px;font-weight:760;margin:0}
+.price{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin:6px 0 0}
+.price b{font-size:24px;font-weight:800;color:var(--red)}
+.price small{font-size:12.5px;color:var(--sub)}
+dl{margin:10px 0 0}
+dl div{display:flex;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line)}
+dt{flex:none;width:72px;font-size:13px;font-weight:700;color:var(--sub)}
+dd{margin:0;font-size:14.5px;min-width:0}
+.course{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--sky1);font-size:13.5px;font-weight:600}
+.fix{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.65;color:var(--ink2)}
+.fix p{margin:0 0 6px}.fix a{color:var(--ink);font-weight:650;text-decoration:underline}
+label.f{display:block;font-size:13.5px;font-weight:700;color:var(--ink2);margin:12px 0 0}
+.in{display:block;width:100%;margin-top:6px;min-height:48px;padding:0 12px;border-radius:12px;border:1px solid var(--line2);font:inherit;font-size:16px;color:var(--ink);background:#fff}
+.in:focus{outline:3px solid var(--ink);outline-offset:1px}
+.hint{font-size:12.5px;color:var(--sub);margin:4px 0 0}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-bottom:1px dashed var(--line);font-size:14px;line-height:1.55;cursor:pointer;min-height:44px}
+.chk:last-of-type{border-bottom:0}
+.chk input{flex:none;width:22px;height:22px;margin:1px 0 0;accent-color:var(--red)}
+.chk a{color:var(--ink);font-weight:650;text-decoration:underline;text-underline-offset:2px}
+.chk.all{font-weight:750;border-bottom:1px solid var(--line2)}
+.pi{font-size:12.5px;color:var(--sub);margin:2px 0 0 32px;line-height:1.6}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;font-size:14.5px;font-weight:700;text-decoration:none;font-family:inherit;border:0;cursor:pointer}
+.btn.pri{background:var(--red);color:#fff;width:100%;min-height:52px;font-size:16px}
+.btn.pri:disabled{background:#E3E8EF;color:#3A4A5F;cursor:not-allowed}
+.btn.ghost{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.btn.sm{min-height:44px;padding:0 14px;font-size:14px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.msg{font-size:14px;color:var(--ink2);margin:10px 0 0}
+.msg.err{color:var(--red);font-weight:650}
+.notice{padding:14px 16px;border-radius:14px;background:var(--sky1);font-size:14px;color:var(--ink);margin:12px 0 0}
+#payment-method,#agreement{min-height:0}
+.files{list-style:none;margin:10px 0 0;padding:0}
+.files li{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px dashed var(--line);font-size:14.5px}
+.files li span{min-width:0}
+.files li.bk{display:block;padding:12px 0 4px;border-bottom:1px solid var(--line);font-size:14.5px;font-weight:700} /* 여러 권 주문은 책마다 한 줄 */
+.files small{display:block;font-size:12.5px;color:var(--sub)}
+.tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:700;background:var(--sky1);color:var(--ink)}
+.fn{margin-top:22px;font-size:13px;color:var(--sub)}
+.fn a{color:var(--ink);text-decoration:underline}
+a:focus-visible,.btn:focus-visible,.chk input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media(max-width:560px){.top{padding:10px 14px}main{padding:0 14px 40px}.card{padding:16px 14px}dt{width:60px}}
+</style>
+<style id="my-css">
+.jump{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0}.jump a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1px var(--line2);font-size:14px;font-weight:650;text-decoration:none}
+.prow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:4px 0}.prow .grow{flex:1;min-width:200px}.prow b{font-size:16px}
+.sub,.card small{display:block;font-size:13px;color:var(--sub);margin-top:2px}.tag.off{background:#EEF1F5;color:#3A4A5F}
+.k{font-size:12.5px;color:var(--sub)}.err{color:var(--red);font-weight:650}
+.tbl{overflow-x:auto;margin:6px 0 0}table{border-collapse:collapse;width:100%;font-size:14px;min-width:460px}th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:12.5px;color:var(--sub);font-weight:700}td.num{white-space:nowrap;font-weight:700}
+@media (max-width:640px){#payBody .tbl{overflow:visible}#payBody table{min-width:0}#payBody thead{display:none}#payBody table,#payBody tbody,#payBody tr,#payBody td{display:block;width:auto}#payBody tr{padding:12px 0;border-bottom:1px solid var(--line)}#payBody td{border:0;padding:2px 0}#payBody td:first-child{font-size:12.5px;color:var(--sub)}}
+.lib{padding:10px 0;border-top:1px dashed var(--line)}.lib:first-child{border-top:0}.lname{font-weight:750;margin:0}.fmt{font-size:11.5px;font-weight:700;color:var(--sub)}
+.links{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 18px}.links a{display:inline-flex;align-items:center;min-height:44px;font-weight:650;text-decoration:underline;text-underline-offset:3px}
+dialog#passDlg{max-width:440px;width:calc(100% - 28px);border:0;border-radius:18px;padding:22px 20px;color:var(--ink);box-shadow:0 20px 60px -20px rgba(11,42,79,.5)}dialog#passDlg::backdrop{background:rgba(11,20,37,.55)}
+dialog#passDlg h3{margin:0 0 8px;font-size:18px}dialog#passDlg p{margin:6px 0;font-size:14px}dialog#passDlg .btns{display:flex;gap:8px;margin-top:16px}dialog#passDlg .btns .btn{flex:1;width:auto;min-height:48px;font-size:15px}
+dialog#passDlg .opt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line2);border-radius:12px;padding:12px;margin:8px 0;font-size:14px;cursor:pointer}dialog#passDlg .opt input{width:20px;height:20px;flex:0 0 20px;margin:2px 0 0;accent-color:var(--red)}
+dialog#passDlg .opt[hidden]{display:none}dialog#passDlg .opt.off{opacity:.55;cursor:default}
+.pp{padding:4px 0 14px;margin:0 0 6px;border-bottom:1px solid var(--line)}.pp h3{margin:4px 0 4px;font-size:16px}.ppn{font-size:15px;font-weight:750}
+.ppsel{display:flex;flex-wrap:wrap;gap:8px 14px;margin:10px 0 0}.ppsel label{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:650}
+.ppsel select{min-height:44px;border:1px solid var(--line2);border-radius:10px;padding:0 10px;font:inherit;font-weight:500;background:#fff;color:var(--ink);max-width:240px}
+</style>
+<style id="biz-css">
+.biz{display:block;box-sizing:border-box;background:#05060f;color:#aab7ca;font:400 13px/1.8 "Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;letter-spacing:0;text-align:left;padding:24px 16px 36px;border-top:1px solid rgba(186,215,247,.16)}
+.biz>*{max-width:1080px;margin-left:auto;margin-right:auto}
+.biz p{margin:0 auto 6px;font-size:13px;line-height:1.8;color:#aab7ca;word-break:keep-all;overflow-wrap:anywhere}
+.biz a{color:#EEF3FF;text-decoration:underline;text-underline-offset:2px}
+.biz .policy{display:flex;flex-wrap:wrap;gap:4px 6px;margin-bottom:12px}
+.biz .policy a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;font-size:14px;text-decoration:none;border-radius:8px}
+.biz .policy a.pp{background:transparent;color:#fff}
+.biz b{color:inherit}
+.biz .policy a.pp b{font-weight:700;color:#fff}
+.biz .copy{color:#aab7ca}
+footer.sitefoot{display:block;margin:0;padding:0;border:0;background:#05060f}
+</style>
+<link rel="stylesheet" href="/assets/account-header.css?v=home-logout-1118">
+<link rel="stylesheet" href="/assets/payment-flow.css">
+<link rel="stylesheet" href="/assets/site-unify.css?v=36">
+<link rel="stylesheet" href="/assets/my-b.css?v=r4-1123">
+<link rel="stylesheet" href="/welcome-points.css?v=account-native-1124"><script src="/welcome-points.js?v=pts61-1125"></script><link rel="stylesheet" href="/assets/point-pdf.css?v=account-native-1124"></head>
+<body class="payment-flow" data-logout-next="/">
+<header class="ds-head"><div class="ds-head-in">
+  <a class="ds-logo" href="/" aria-label="델타스킬 메인"><span class="d">DELTA</span><span class="s">SKILL</span></a>
+  <nav class="ds-menu" aria-label="주요 메뉴"><a href="/app/#student">공부</a><a href="/app/#teacher">수업 자료</a><a href="/naesin/">내신 자료</a><a href="/pass/">이용권</a><a href="/orders/">주문 조회</a></nav>
+  <nav id="authnav" class="ds-acct" data-logout-next="/" aria-label="계정"><a href="/auth/" data-account-primary>로그인</a><a href="/auth/?mode=signup" data-account-secondary>회원가입</a></nav>
+</div></header>
+<div class="my-guest" role="status">
+  <h1>마이페이지</h1>
+  <p>마이페이지는 로그인한 회원만 볼 수 있습니다. 로그인하면 이용권 상태와 다음 결제일, 결제 내역, 구매한 자료를 한곳에서 확인합니다.</p>
+  <div class="acts"><a class="btn pri" href="/auth/?next=%2Fmy%2F">로그인</a><a href="/app/">델타스킬 첫 화면으로 돌아가기</a></div>
+</div>
+<main id="app" hidden>
+  <p class="crumb"><a href="/">메인</a> › 마이페이지</p>
+  <h1 id="hello">마이페이지</h1>
+  <p class="lede">이용권 상태와 다음 결제일, 결제 내역, 구매한 자료를 한곳에서 확인합니다.</p>
+  <nav class="jump" aria-label="마이페이지 바로가기"><a href="#welcome">포인트</a><a href="#pass">이용권</a><a href="#payments">결제 내역</a><a href="#library">회원 자료함</a><a href="#account">계정</a><a class="my-out" href="/my/notes/">AI 오답노트</a></nav>
+
+  <div id="welcome" aria-live="polite"></div>
+  <div class="my-grid">
+  <div class="my-main">
+  <section class="card" id="pass" aria-labelledby="passH">
+    <h2 id="passH">이용권</h2>
+    <div id="passBody"><p class="msg">불러오는 중…</p></div>
+    <details class="more">
+      <summary>받는 벌 · 해지 방법</summary>
+      <p class="hint">받지 않은 벌은 다음 달로 이월되지 않습니다. 매월 결제일에 새로 30벌이 주어지고, 이용 기간이 끝날 때 남은 벌은 소멸합니다.</p>
+      <p class="hint">해지 방법: 이 칸의 「자동 갱신 해지」 단추를 누르고 「이번 이용권 종료일까지 쓰고 해지」 또는 「지금 해지하고 남은 금액 환불」 가운데 하나를 고릅니다. <a href="/refund/">환불·청약철회 안내</a></p>
+    </details>
+  </section>
+  <dialog id="passDlg" aria-labelledby="passDlgH">
+    <h3 id="passDlgH">자동 갱신 해지</h3>
+    <p>해지 방법을 고르세요.</p>
+    <label class="opt" id="passOptA"><input type="radio" name="passMode" value="end_of_term"><span><b>이번 이용권 종료일까지 쓰고 해지</b><br><span class="k"><b id="passDlgEnd"></b>까지 이용하고 다음 자동 결제는 하지 않습니다. 환불은 없습니다.</span></span></label>
+    <label class="opt" id="passOptB"><input type="radio" name="passMode" value="refund_now"><span><b>지금 해지하고 남은 금액 환불</b><br><span class="k">이용권이 바로 끝나고 남은 금액을 결제 취소로 바로 환불합니다.</span><br><span id="passDlgQuote"></span></span></label>
+    <p class="k">환불액은 실제 결제금액에서 이번 이용 기간에 받은 벌의 1벌 값 합계(사용한 금액)를 뺀 금액입니다. 1벌 값은 이용권 프린트 목록에 벌마다 표시한 금액입니다. 같은 벌을 다시 받으면 한 번만 계산하고, 사용한 금액이 결제금액 이상이면 환불액은 없습니다. 한 벌도 받지 않았다면 전액 환불합니다.</p>
+    <p class="err" id="passDlgErr" role="alert"></p>
+    <div class="btns"><button type="button" class="btn ghost" id="passDlgNo">닫기</button><button type="button" class="btn pri" id="passDlgYes" disabled>해지하기</button></div>
+  </dialog>
+
+  <section class="card" id="payments" aria-labelledby="payH">
+    <h2 id="payH">결제 내역</h2>
+    <div id="payBody"><p class="msg">불러오는 중…</p></div>
+  </section>
+
+  <section class="card" id="library" aria-labelledby="libH">
+    <h2 id="libH">회원 자료함</h2>
+    <div class="pp" id="pprint" aria-labelledby="ppH">
+      <h3 id="ppH">이용권 프린트 · 월 30벌</h3><p class="hint">같은 프린트 다시 받기는 추가 차감이 없습니다. 구성·인쇄 미리보기만으로 파일이 보관되지는 않습니다.</p>
+      <div id="ppHead"><p class="msg">불러오는 중…</p></div>
+      <div class="ppsel" id="ppSel" hidden>
+        <label>과목 <select id="ppSubj"></select></label>
+        <label>단원 <select id="ppUnit"></select></label>
+      </div>
+      <ul class="files" id="ppList"></ul>
+      <p class="msg" id="ppMsg" role="status"></p>
+      <div id="ppGot" hidden><p class="lname">받은 프린트</p><ul class="files" id="ppGotList"></ul></div>
+    </div>
+    <h3 class="my-h3">구매한 자료</h3>
+    <p class="hint my-note warn">로그인한 상태에서 결제한 자료가 여기에 담깁니다. 구매일로부터 12개월 동안 다시 받을 수 있습니다. 내려받기(열람)를 시작한 파일은 청약철회(환불)가 제한됩니다.</p>
+    <div id="libBody"><p class="msg">불러오는 중…</p></div>
+    <p class="msg" id="libMsg" role="status"></p>
+    <p class="hint">예전에 로그인 없이 결제한 주문은 <a href="/orders/">주문 조회</a>에서 이메일과 주문번호로 받습니다.</p>
+  </section>
+  </div>
+
+  <aside class="my-side" aria-label="계정과 문의">
+  <section class="card" id="account" aria-labelledby="accH">
+    <h2 id="accH">계정</h2>
+    <ul class="links">
+      <li><a href="/my/notes/" id="notesLink">AI 오답노트 · 분석 리포트</a></li>
+      <li><a href="/pilot/?profile=1">내 정보</a></li>
+      <li><a href="/auth/?mode=phone">휴대폰 번호 바꾸기</a></li>
+      <li><a href="/auth/?mode=password">비밀번호 변경</a></li>
+      <li class="my-quiet"><a href="/auth/?mode=withdraw">회원 탈퇴</a></li>
+    </ul>
+    <details class="more">
+      <summary>탈퇴하기 전에 확인</summary>
+      <p class="hint">회원 탈퇴: 탈퇴하면 이용권의 다음 자동 결제는 하지 않습니다. 남은 금액을 환불받으려면 탈퇴하기 전에 이용권 칸의 「자동 갱신 해지」에서 「지금 해지하고 남은 금액 환불」을 고르세요.</p>
+    </details>
+  </section>
+  <section class="my-help" aria-labelledby="helpH">
+    <h2 id="helpH">환불 · 문의</h2>
+    <p class="hint">환불 신청 · 문의: admin@deltaskill.co.kr 또는 070-8065-2468 (상품명 · 주문번호 · 결제수단). <a href="/refund/">환불·청약철회 안내</a></p>
+  </section>
+  </aside>
+  </div>
+  <p class="my-back pb-help"><a href="/app/">← 델타스킬 첫 화면으로 돌아가기</a></p>
+</main>
+<footer class="sitefoot">
+<div class="biz" id="bizinfo">
+  <nav class="policy" aria-label="정책">
+    <a href="/terms/">이용약관</a>
+    <a class="pp" href="/privacy/"><b>개인정보처리방침</b></a>
+    <a href="/refund/">환불·청약철회 안내</a>
+    <a href="/minor/">미성년자 구매 안내</a>
+    <a href="/naesin/">내신 자료</a>
+  </nav>
+  <p>상호 델타스킬 · 대표 송재형 · 사업자등록번호 345-62-00876 <a href="https://www.ftc.go.kr/bizCommPop.do?wrkr_no=3456200876" target="_blank" rel="noopener">사업자정보확인</a> · 통신판매업신고 제2026-서울서초-3410호</p>
+  <p>주소 서울특별시 서초구 마방로10길 18-16, 4층(양재동, 진우빌딩) · 전화 070-8065-2468 · 이메일 <a href="mailto:admin@deltaskill.co.kr">admin@deltaskill.co.kr</a></p>
+  <p>개인정보보호책임자 송재형 · 호스팅 제공자 GitHub, Inc.(GitHub Pages) · Supabase, Inc.(결제·다운로드 서버)</p>
+  <p class="src">자료 출처: 평가원 공개 자료 + EBSi 공개 채점 자료 · 판매 PDF는 델타스킬이 직접 제작한 콘텐츠입니다 · 디지털콘텐츠 환불(받기 전이면 결제일부터 7일 안 전액 환불 · 일부 받았으면 받은 파일 값을 뺀 만큼 7일 안 환불 · 받은 파일은 청약철회 제한) · 변형문항 이용권은 매월 자동 갱신(정기결제) · 그 밖의 상품은 단건 결제</p>
+  <p class="copy">© 2026 델타스킬. All rights reserved.</p>
+</div>
+</footer>
+<script src="/auth.js?v=h32-86"></script>
+<script src="/assets/textbook-name.js?v=38-1119"></script>
+<script src="/assets/member-prints.js?v=1"></script><script>
+"use strict";
+/* 마이페이지 — 이용권(billing-test) · 결제 내역 · 회원 자료함(member-library). 서버가 로그인 회원 것만 돌려준다. */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const won = n => Number(n).toLocaleString("ko-KR") + "원";
+const FN = '/functions/v1/';
+const tok = () => (window.DSAuth ? DSAuth.get() : (localStorage.getItem("ds_tk") || ""));
+const day = v => { const d = new Date(v); return isNaN(d) ? "" : new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",year:"numeric",month:"long",day:"numeric"}).format(d); };
+const passDay = v => { const d = new Date(v); return isNaN(d) ? "" : new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",month:"long",day:"numeric"}).format(d); };
+const passTime = v => { const d = new Date(v); return isNaN(d) ? "" : new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",month:"long",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).format(d); };
+function goLogin(){ location.replace(window.DSAuth ? DSAuth.loginUrl("/my/") : "/auth/?next=%2Fmy%2F"); }
+async function fnCall(name, body){
+  const t = tok(); if(!t){ goLogin(); throw new Error("login_required"); }
+  let r, j = null;
+  try{ r = await window.SiteEnvironment.request(FN + name, {method:"POST", credentials:"omit", headers:{"Content-Type":"application/json","Authorization":"Bearer "+t}, body:JSON.stringify(body)}); }
+  catch(_){ throw new Error("network"); }
+  try{ j = await r.json(); }catch(_){}
+  /* H32(관문 86): 401 하나로 지우지 않음 — 한도 밖 길(DSAuth.clearIfLost)로 한 번 더 묻고 잃었을 때만 지우고 로그인으로 */
+  if(r.status === 401){ const gone = window.DSAuth && DSAuth.clearIfLost ? await DSAuth.clearIfLost(t) : (window.DSAuth && DSAuth.clear(), true); if(gone){ goLogin(); throw new Error("login_required"); } throw new Error("too_many"); }
+  if(!r.ok || !j) throw new Error((j && j.error) || ("HTTP " + r.status));
+  return j;
+}
+
+/* ---- 이용권 · 자동 갱신 해지 ---- */
+const passCall = (action, extra) => fnCall("billing-test", {action, ...(extra||{})});
+let membershipPass = null, welcomeRead = false, welcomeBalance = null;
+function showMembershipOverview(){
+  if (welcomeRead) $("welcome").innerHTML = DSWelcomePoints.panel(welcomeBalance, {legacy:true, pass:membershipPass});
+}
+function passView(p){
+  membershipPass = p;
+  showMembershipOverview();
+  const box = $("passBody");
+  const end = p && passDay(p.endsAt), row = (tag, off, line) => `<div class="prow"><div class="grow"><b>변형문항 이용권</b><span class="tag${off?" off":""}">${tag}</span><div class="sub">${line}</div></div>`;
+  if(p && p.status === "ACTIVE" && end){
+    box.innerHTML = row("이용 중", false, `${esc(end)}까지 이용 · 매월 자동 갱신 · 다음 결제 ${esc(passDay(p.nextChargeAt))}${p.amount ? " · " + esc(won(p.amount)) : ""}`) + `<button type="button" class="btn ghost sm" id="passCancel">자동 갱신 해지</button></div>`;
+    $("passCancel").onclick = () => passAsk(p);
+  }else if(p && p.status === "CANCEL_SCHEDULED" && end){
+    box.innerHTML = row("해지 예약", true, `${esc(end)}까지 이용 · 다음 결제 없음`) + (p.refundAmount > 0 || p.quoteProblem ? `<button type="button" class="btn ghost sm" id="passCancel">지금 해지하고 남은 금액 환불</button>` : ``) + `</div>`;
+    const b = $("passCancel"); if(b) b.onclick = () => passAsk(p);
+  }else if(p && p.status === "REFUNDED"){
+    box.innerHTML = row("해지 · 환불됨", true, `환불 ${esc(won(p.refundAmount))} · ${esc(passTime(p.refundedAt))}`) + `</div>`;
+  }else if(p && p.status === "RENEW_RETRY"){
+    box.innerHTML = row("결제 다시 시도 중", true, `${esc(end)}에 이용 기간이 끝났고 이번 달 자동 결제가 되지 않았습니다 · 다음 시도 ${esc(passTime(p.nextChargeAt))} · 등록한 카드를 확인해 주세요`) + `<button type="button" class="btn ghost sm" id="passStop">자동 결제 멈추기</button></div>`;
+    $("passStop").onclick = async () => {
+      if(!confirm("자동 결제 다시 시도를 멈춥니다. 이용권은 다시 결제하기 전까지 쓸 수 없습니다. 계속할까요?")) return;
+      try{ await passCall("cancel", {mode:"end_of_term"}); }catch(e){ if(e.message === "login_required") return; alert("멈추지 못했어요. 잠시 뒤 다시 시도해 주세요."); }
+      passLine(); libLine();
+    };
+  }else if(p && p.status === "RENEW_FAILED"){
+    box.innerHTML = row("자동 결제 안 됨 · 끝남", true, `자동 결제가 되지 않아 ${esc(end)}에 이용권이 끝났습니다 · 다시 이용하려면 새로 결제해 주세요`) + `</div><p class="msg"><a href="/pass/#product">변형문항 이용권 보기 →</a></p>`;
+  }else if(p && p.status === "RENEWING"){
+    box.innerHTML = `<p class="msg">이번 달 자동 결제를 처리하고 있습니다. 잠시 뒤 새로 고쳐 확인해 주세요.</p>`;
+  }else if(p && p.status === "REFUNDING"){
+    box.innerHTML = `<p class="msg">환불을 확인하고 있습니다. 잠시 뒤 다시 확인해 주세요.</p>`;
+  }else if(p && p.status === "NONE"){
+    box.innerHTML = `<p class="msg">이용 중인 이용권이 없습니다. <a href="/pass/#product">변형문항 이용권 보기 →</a></p>`;
+  }else{
+    box.innerHTML = `<p class="msg err">이용권 상태를 불러오지 못했어요.</p> <button type="button" class="btn ghost sm" onclick="location.reload()">다시 불러오기</button>`;
+  }
+}
+async function passLine(){ try{ passView(await passCall("status")); }catch(e){ if(e.message !== "login_required") passView(null); } }
+function passAsk(p){
+  const dlg = $("passDlg"), yes = $("passDlgYes"), no = $("passDlgNo"), err = $("passDlgErr");
+  const optA = $("passOptA"), optB = $("passOptB"), radios = [...dlg.querySelectorAll('input[name="passMode"]')];
+  $("passDlgEnd").textContent = passDay(p.endsAt);
+  const used = p.usedAmount == null ? "" : `사용한 금액(받은 벌의 1벌 값 합계) ${esc(won(p.usedAmount))}${p.usedAmountAtLeast ? " 이상" : ""} · `;
+  const sets = `받은 벌 ${esc(p.setsReceived)} / ${esc(p.setsTotal)}`;
+  $("passDlgQuote").innerHTML = p.refundAmount > 0
+    ? `결제금액 ${esc(won(p.amount))} · ${used}환불 예정 금액 <b>${esc(won(p.refundAmount))}</b> · ${sets}`
+    : p.refundAmount === 0
+      ? `<span class="err">사용한 금액이 결제금액 이상이어서 환불할 금액이 없습니다.</span> 결제금액 ${esc(won(p.amount))} · ${used}${sets}`
+      : `<span class="err">환불 예정 금액을 확인하지 못했습니다. admin@deltaskill.co.kr 로 문의해 주세요.</span> ${sets}`;
+  optA.hidden = p.status !== "ACTIVE";
+  radios.forEach(r => { r.checked = false; r.disabled = r.value === "refund_now" && !(p.refundAmount > 0); });
+  optB.classList.toggle("off", !(p.refundAmount > 0));
+  err.textContent = ""; yes.disabled = true; yes.textContent = "해지하기";
+  radios.forEach(r => r.onchange = () => { yes.disabled = false; yes.textContent = r.value === "refund_now" ? `해지하고 ${won(p.refundAmount)} 환불` : "해지하기"; });
+  no.onclick = () => dlg.close();
+  yes.onclick = async () => {
+    const pick = radios.find(r => r.checked); if(!pick || yes.disabled) return;
+    const mode = pick.value, label = yes.textContent; yes.disabled = true; yes.textContent = mode === "refund_now" ? "환불하는 중…" : "해지하는 중…"; err.textContent = "";
+    try{
+      const r = await passCall("cancel", {mode});
+      if(mode === "end_of_term" ? r.status !== "CANCEL_SCHEDULED" : r.status !== "REFUNDED") throw new Error(r.status === "REFUNDING" ? "refund_in_progress" : "unverified");
+      dlg.close(); passView(r); libLine();
+    }catch(e){
+      if(e.message === "login_required"){ dlg.close(); return; }
+      if(e.message === "no_active_pass"){ dlg.close(); passLine(); return; }
+      yes.disabled = false; yes.textContent = label;
+      err.textContent = mode === "refund_now"
+        ? (e.message === "refund_in_progress" ? "환불을 처리하고 있습니다. 잠시 뒤 이 화면을 새로 고쳐 확인해 주세요."
+          : e.message === "no_refund_due" ? "사용한 금액이 결제금액 이상이어서 환불할 금액이 없습니다. 이용권은 그대로입니다."
+          : "환불하지 못했어요. 이용권은 그대로입니다. 잠시 뒤 다시 시도하시거나 admin@deltaskill.co.kr 로 문의해 주세요.")
+        : "해지하지 못했어요. 자동 갱신은 아직 켜져 있습니다. 잠시 뒤 다시 시도해 주세요.";
+    }
+  };
+  dlg.showModal();
+}
+
+/* ---- 결제 내역 · 회원 자료함 ---- */
+const PAY_STATUS = { paid:"결제 완료", waiting:"입금 대기", canceled:"취소 · 환불", review:"확인 중",
+  active:"이용 중 · 자동 갱신", cancel_scheduled:"해지 예약", refunding:"환불 처리 중", refunded:"해지 · 환불",
+  renewing:"자동 결제 처리 중", renewed:"결제 완료 · 다음 달로 갱신됨", renew_failed:"자동 결제 안 됨 · 끝남" };
+const LIB_ERR = { not_found:"이 주문을 찾을 수 없습니다.", not_paid:"결제가 끝나지 않은 주문입니다.", test_mode:"테스트 결제 주문이라 이 파일은 제공되지 않습니다.",
+  expired:"다시 받을 수 있는 기간(구매일로부터 12개월)이 지났습니다.", not_yet:"아직 제공 전인 파일입니다.", canceled:"취소 · 환불된 결제입니다.",
+  bad_file:"이 주문에 없는 파일입니다.", file_not_ready:"파일을 준비하고 있습니다. 잠시 뒤 다시 시도해 주세요.", network:"서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요." };
+function payView(list){
+  const box = $("payBody");
+  if(!list.length){ box.innerHTML = `<p class="msg">아직 결제 내역이 없습니다.</p>`; return; }
+  box.innerHTML = `<div class="tbl"><table><thead><tr><th>결제일</th><th>상품</th><th>금액</th><th>상태</th></tr></thead><tbody>` + list.map(p => {
+    let st = esc(p.retrying ? "결제 다시 시도 중" : (PAY_STATUS[p.status] || p.status));
+    if(p.kind === "pass" && p.status === "active" && p.nextChargeAt) st += `<small>${p.retrying ? "다음 시도" : "다음 결제"} ${esc(day(p.nextChargeAt))}</small>`;
+    if(p.kind === "pass" && p.status === "cancel_scheduled" && p.endsAt) st += `<small>${esc(day(p.endsAt))}까지 이용</small>`;
+    if(p.refundAmount) st += `<small>환불 ${esc(won(p.refundAmount))}${p.refundedAt ? " · " + esc(day(p.refundedAt)) : ""}</small>`;
+    return `<tr><td>${esc(day(p.at))}</td><td>${esc(p.name)}${p.mode === "test" ? ` <span class="tag off">테스트 결제</span>` : ``}<small>주문번호 ${esc(p.orderId)}${p.method ? " · " + esc(p.method) : ""}</small></td><td class="num">${esc(won(p.amount))}</td><td>${st}</td></tr>`;
+  }).join("") + `</tbody></table></div>`;
+}
+function libView(list){
+  const box = $("libBody");
+  if(!list.length){ box.innerHTML = `<p class="msg">자료함이 비어 있습니다. 결제가 끝난 자료가 여기에 담깁니다.</p>`; return; }
+  box.textContent = "";
+  list.forEach(o => {
+    const d = document.createElement("div"); d.className = "lib";
+    d.innerHTML = `<p class="lname">${esc(o.orderName)}${o.mode === "test" ? ` <span class="tag off">테스트 결제</span>` : ``}</p>`
+      + `<p class="sub">결제 ${esc(day(o.approvedAt))} · ${o.redownloadUntil ? esc(day(o.redownloadUntil)) + "까지 다시 받기" : ""}${o.reason ? " · " + esc(LIB_ERR[o.reason] || "") : ""}</p>`;
+    { const m = !o.isMultiUnit && /^(NS-[A-Z0-9]+-\d\d)-/.exec(((o.files || [])[0] || {}).id || ""); /* 원 교재 이름은 로그인 뒤에만 */
+      if(m && window.DSTextbook) d.querySelector(".lname").after(DSTextbook.line(m[1])); }
+    const ul = document.createElement("ul"); ul.className = "files";
+    let lastBk = null;
+    (o.files || []).forEach(f => {
+      const bk = o.isMultiUnit && /^(NS-[A-Z0-9]+-\d\d)-/.exec(f.id || ""); /* 여러 권 주문은 책 이름 한 줄 + 그 책 파일 */
+      if(bk && bk[1] !== lastBk){ lastBk = bk[1]; const hb = document.createElement("li"); hb.className = "bk"; hb.textContent = String(f.title || bk[1]).replace(/ · [^·]*$/, ""); ul.appendChild(hb);
+        if(window.DSTextbook){ const tl = DSTextbook.line(bk[1]); if(tl) hb.appendChild(tl); } }
+      const li = document.createElement("li"), s = document.createElement("span");
+      s.innerHTML = `${esc(f.title)} <span class="fmt">${esc(String(f.fmt || "").toUpperCase())}</span>${f.downloaded ? ` <span class="tag">내려받음</span>` : ``}<small>${f.ready ? "제공 중" : esc(passTime(f.from)) + "부터 제공"}</small>`;
+      li.appendChild(s);
+      if(f.downloadable){
+        const b = document.createElement("button"); b.type = "button"; b.className = "btn ghost sm"; b.textContent = "내려받기";
+        b.onclick = async () => {
+          if(!f.downloaded && !confirm("내려받기를 시작하면 이 파일은 청약철회(환불)가 제한됩니다. 계속할까요?")) return;
+          b.disabled = true; $("libMsg").className = "msg"; $("libMsg").textContent = "내려받기 주소를 받는 중…";
+          try{
+            const r = await fnCall("member-library", {action:"download", orderId:o.orderId, fileId:f.id});
+            if(!r.url) throw new Error("server");
+            $("libMsg").textContent = "내려받기를 시작합니다."; location.href = r.url;
+            setTimeout(libLine, 1500);
+          }catch(e){
+            if(e.message === "login_required") return;
+            $("libMsg").className = "msg err"; $("libMsg").textContent = (LIB_ERR[e.message] || "받지 못했습니다.") + " 계속되면 admin@deltaskill.co.kr 또는 070-8065-2468로 알려 주세요.";
+          }finally{ b.disabled = false; }
+        };
+        li.appendChild(b);
+      }
+      ul.appendChild(li);
+    });
+    d.appendChild(ul); box.appendChild(d);
+  });
+}
+async function libLine(){
+  try{ const r = await fnCall("member-library", {action:"list"}); payView(r.payments || []); libView(r.library || []); }
+  catch(e){ if(e.message === "login_required") return;
+    $("payBody").innerHTML = $("libBody").innerHTML = `<p class="msg err">불러오지 못했어요.</p> <button type="button" class="btn ghost sm" onclick="location.reload()">다시 불러오기</button>`; }
+}
+/* ---- 이용권 프린트(벌) 받기 — member-library pass_sets · pass_download ---- */
+const PP_ERR = { no_active_pass:"이용 중인 이용권이 없어 새 프린트를 받을 수 없습니다. 받은 프린트는 다시 받을 수 있습니다.", sets_full:"이번 달 받을 수 있는 30벌을 모두 받았습니다. 다음 결제일부터 다시 받을 수 있습니다.",
+  renew_in_progress:"자동 결제를 처리하고 있습니다. 잠시 뒤 다시 시도해 주세요.", test_mode:"이 이용권으로는 지금 프린트를 받을 수 없습니다.", not_yet:"아직 제공 전인 프린트입니다.",
+  bad_set:"이 프린트를 찾을 수 없습니다.", file_not_ready:"파일을 준비하고 있습니다. 잠시 뒤 다시 시도해 주세요.", network:"서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요." };
+let ppData = null;
+function ppView(d){
+  d = DSMemberPrints.snapshot(d); ppData = d; const p = d.pass || {}, live = p.state === "live", head = $("ppHead");
+  const left = live ? Math.max(0, p.setsTotal - p.setsReceived) : 0;
+  if(live) head.innerHTML = `<p class="ppn">이번 결제 기간 남은 프린트 ${esc(left)} / ${esc(p.setsTotal)}벌</p><p class="sub">1벌 = 우리 변형문항 20문항 프린트(PDF · 문제와 정답 · 해설) · ${esc(passDay(p.endsAt))}까지 · 받지 않은 벌은 다음 달로 넘어가지 않습니다.</p>`;
+  else if(p.state === "renewing") head.innerHTML = `<p class="msg">자동 결제를 처리하고 있습니다. 잠시 뒤 새로고침해 주세요.</p>`;
+  else if(p.state === "mode") head.innerHTML = `<p class="msg">이 이용권으로는 지금 프린트를 받을 수 없습니다. admin@deltaskill.co.kr 또는 070-8065-2468로 알려 주세요.</p>`;
+  else head.innerHTML = `<p class="msg">이용 중인 이용권이 없습니다. <a href="/pass/#product">변형문항 이용권 보기 →</a></p>`;
+  const sets = live ? (d.sets || []) : [];
+  $("ppSel").hidden = !sets.length;
+  if(live && !sets.length) $("ppList").innerHTML = `<li><span>지금 받을 수 있는 프린트를 준비하고 있습니다.</span></li>`;
+  const subj = $("ppSubj"), unit = $("ppUnit"), keepS = subj.value, keepU = unit.value;
+  const subjects = [...new Set(sets.map(s => s.subject))];
+  subj.innerHTML = subjects.map(s => `<option>${esc(s)}</option>`).join("");
+  if(subjects.includes(keepS)) subj.value = keepS;
+  const fillUnits = () => { const us = [...new Map(sets.filter(s => s.subject === subj.value).map(s => [s.unitCode, s.unitName])).entries()];
+    unit.innerHTML = `<option value="">전체 단원</option>` + us.map(([c, n]) => `<option value="${esc(c)}">${esc(n)}</option>`).join(""); };
+  fillUnits(); if([...unit.options].some(o => o.value === keepU)) unit.value = keepU;
+  subj.onchange = () => { fillUnits(); ppList(); }; unit.onchange = ppList;
+  if(sets.length) ppList();
+  else if(!live) $("ppList").textContent = "";
+  const got = d.received || [];
+  $("ppGot").hidden = !got.length; $("ppGotList").textContent = "";
+  got.forEach(g => $("ppGotList").appendChild(ppRow(g, true)));
+}
+function ppList(){
+  const s = $("ppSubj").value, u = $("ppUnit").value, ul = $("ppList"); ul.textContent = "";
+  (ppData.sets || []).filter(x => x.subject === s && (!u || x.unitCode === u)).forEach(x => ul.appendChild(ppRow(x, false)));
+}
+function ppRow(x, got){
+  const li = document.createElement("li"), sp = document.createElement("span");li.dataset.memberPassSet=String(x.setId);
+  const meta = [x.unitName, x.typeRange, x.items ? x.items + "문항" : "", x.pages ? x.pages + "쪽" : "", x.price > 0 ? "1벌 값 " + won(x.price) : ""].filter(Boolean).map(esc).join(" · ");
+  sp.innerHTML = `${esc(x.title || x.setId)}${!got && x.received ? ` <span class="tag">받음</span>` : ``}<small>${meta}${got ? (meta ? " · " : "") + "받은 날 " + esc(day(x.firstAt)) + " · " + (x.redownloadable ? esc(day(x.redownloadUntil)) + "까지 다시 받기" : "다시 받기 기간 지남") : ""}</small>`;
+  li.appendChild(sp);
+  const again = got || x.received;
+  if(x.fileStored === true){const note=document.createElement("small");note.textContent="내 자료 보관 확인";li.appendChild(note);}
+  else if(x.fileStored === false){const note=document.createElement("small");note.textContent="개인 보관 확인 필요 · 다시 받기로 재확인";li.appendChild(note);}
+  if(!x.fileReady){const note=document.createElement("small");note.textContent="파일 준비 중 · 수령 완료 아님";li.appendChild(note);}
+  if(x.fileReady && (got ? x.redownloadable === true : true)){
+    const b = document.createElement("button"); b.type = "button"; b.className = "btn ghost sm"; b.textContent = again ? "다시 받기" : "받기";
+    if(!again && ppData.pass.setsReceived>=ppData.pass.setsTotal){b.disabled=true;b.dataset.quotaDisabled="1";b.textContent="30벌 모두 수령";}
+    else b.onclick = () => ppTake(x.setId, again, b, x.price); li.appendChild(b);
+  }
+  return li;
+}
+let ppBusy = false;
+async function ppTake(setId, again, b, price){
+  if(ppBusy) return;
+  if(!again && !confirm(`받으면 1벌이 차감되고 지금 해지할 때 환불액이 ${price > 0 ? "이 벌의 1벌 값 " + won(price) + "만큼" : "이 벌의 1벌 값만큼"} 줄어듭니다. 내려받은 벌은 청약철회가 제한됩니다. 받을까요?`)) return;
+  const token=tok(), m=$("ppMsg");ppBusy=true;
+  document.querySelectorAll('#pprint button').forEach(x=>x.disabled=true);
+  m.className="msg";m.textContent="서버 수령 기록과 파일 주소를 확인하는 중…";
+  try{
+    const r=DSMemberPrints.receipt(await fnCall("member-library",{action:"pass_download",setId}),again);
+    if(tok()!==token) return;
+    m.textContent=DSMemberPrints.notice(r);m.appendChild(document.createTextNode(' '));m.appendChild(DSMemberPrints.fileLink(r.url));
+    await Promise.allSettled([ppLine(),passLine()]);
+  }catch(e){
+    if(e.message==='login_required'||tok()!==token) return;
+    m.className="msg err";m.textContent=DSMemberPrints.message(e);
+    await ppLine();
+  }finally{
+    ppBusy=false;document.querySelectorAll('#pprint button').forEach(x=>x.disabled=x.dataset.quotaDisabled==='1');
+  }
+}
+async function ppLine(){
+  try{ ppView(await fnCall("member-library", {action:"pass_sets"}));const wanted=new URLSearchParams(location.search).get("passSet");if(wanted){const row=[...document.querySelectorAll("[data-member-pass-set]")].find(x=>x.dataset.memberPassSet===wanted);if(row){row.tabIndex=-1;row.scrollIntoView({block:"center"});row.focus({preventScroll:true});}} }
+  catch(e){ ppData=null;$("ppList").textContent="";$("ppGotList").textContent="";$("ppGot").hidden=true;$("ppSel").hidden=true;if(e.message !== "login_required") $("ppHead").innerHTML = `<p class="msg err">불러오지 못했어요.</p> <button type="button" class="btn ghost sm" onclick="location.reload()">다시 불러오기</button>`; }
+}
+async function roleLine(){
+  try{
+    const r = await window.SiteEnvironment.request("/functions/v1/api/me", {headers:{"Authorization":"Bearer " + tok()}});
+    const m = await r.json(); if(m && m.role === "teacher") $("notesLink").textContent = "학생관리 · AI 오답노트";
+  }catch(_){}
+}
+function boot(){
+  if(!tok()){ goLogin(); return; }
+  $("app").hidden = false;
+  passLine(); libLine(); ppLine(); roleLine();
+  const signedToken = tok();
+  window.SiteEnvironment.request("/functions/v1/api/welcome-points", {headers:{Authorization:"Bearer " + signedToken}, cache:"no-store"})
+    .then(r => r.ok ? r.json() : null).catch(() => null).then(data => {
+      if (signedToken === tok()) { welcomeRead = true; welcomeBalance = data?.welcome_points; showMembershipOverview(); }
+    });
+}
+boot();
+</script>
+<script src="/assets/point-pdf.js?v=sale-notice-1201"></script></body>
+</html>

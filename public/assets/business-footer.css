@@ -1,0 +1,27 @@
+footer.business-footer {
+  box-sizing: border-box;
+  display: block;
+  width: min(1120px, calc(100% - 36px));
+  margin: 32px auto 0;
+  padding: 20px 0 28px;
+  border-top: 1px solid #cdd6d2;
+  color: #344740;
+  font-size: 13px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.business-footer .footer-shortcuts,
+.business-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+}
+.business-footer .footer-shortcuts { justify-content: space-between; margin-bottom: 14px; }
+.business-footer .business-info nav { margin: 0 0 8px; font-size: inherit; }
+.business-footer .business-info a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.business-footer .business-info p { margin: 2px 0; }
+.tablet footer.business-footer { display: none; }
+/* /app/ 화면 아래 사업자 정보(11-24 · 디자인규칙_1118 색) */
+footer.app-business-footer { color: #5B6678; border-top-color: #DFE3ED; margin-top: 40px; padding-bottom: 96px; }
+footer.app-business-footer .business-info a { color: #3C4A60; }

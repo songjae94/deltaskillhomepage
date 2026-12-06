@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="ko">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; frame-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; form-action 'self'; base-uri 'self'"><script src="/site-environment.js"></script>
+<meta charset="utf-8"><script async src="/assets/wait-status.js?v=1b06e0f0187b"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>델타스킬 · 로그인</title>
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="stylesheet" href="brand.css?v=95bca1cb53e0">
+<link rel="stylesheet" href="/assets/account-header.css?v=pass-1117">
+<link rel="stylesheet" href="/assets/business-footer.css">
+<link rel="stylesheet" href="/assets/site-unify.css?v=36">
+<link rel="stylesheet" href="/assets/site-refinement-1126.css?v=1d2db0b6e5ae" media="screen">
+<link rel="stylesheet" href="/welcome-points.css?v=account-native-1124"><script src="/welcome-points.js?v=pts61-1125"></script></head>
+<body class="auth-body">
+<header class="ds-head"><div class="ds-head-in">
+  <a class="ds-logo" href="/" aria-label="델타스킬 메인"><span class="d">DELTA</span><span class="s">SKILL</span></a>
+  <nav class="ds-menu" aria-label="주요 메뉴"><a href="/app/#student">공부</a><a href="/app/#teacher">수업 자료</a><a href="/naesin/">내신 자료</a><a href="/pass/">이용권</a><a href="/orders/">주문 조회</a></nav>
+  <nav id="authnav" class="ds-acct" data-next="/my/" aria-label="계정"><a href="/auth/" data-account-primary>로그인</a><a href="/auth/?mode=signup" data-account-secondary>회원가입</a></nav>
+</div></header>
+<div class="wrap">
+
+  <!-- 로그인 -->
+  <section class="card" id="v-login" hidden>
+    <h1>로그인</h1>
+    <p class="desc">가입한 휴대폰 번호와 비밀번호를 입력하세요.</p>
+    <div class="field"><label for="l-phone">휴대폰 번호</label><input id="l-phone" inputmode="numeric" autocomplete="username" placeholder="01000000000" maxlength="13"></div>
+    <div class="field"><label for="l-pin">비밀번호</label><input id="l-pin" type="password" maxlength="64" autocomplete="current-password" placeholder="비밀번호"></div>
+    <div class="err" role="alert" id="l-err"></div>
+    <button class="p" id="l-go">로그인</button>
+    <div class="or">간편 로그인</div>
+    <div class="sns"><button type="button" class="kakao" data-oauth="kakao" aria-label="카카오로 시작하기" title="카카오로 시작하기"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#191919" d="M12 3C6.5 3 2 6.4 2 10.6c0 2.7 1.8 5 4.5 6.4l-1 3.8c-.1.3.3.6.6.4l4.4-2.9c.5.1 1 .1 1.5.1 5.5 0 10-3.4 10-7.8S17.5 3 12 3z"/></svg></button><button type="button" class="naver" data-oauth="naver" aria-label="네이버로 시작하기" title="네이버로 시작하기"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M16.273 12.845 7.376 0H0v24h7.726V11.156L16.624 24H24V0h-7.727v12.845Z"/></svg></button></div>
+    <div class="links"><button class="ghost" data-go="reset">비밀번호를 잊었어요</button><button class="ghost" data-go="signup">처음이신가요? 회원가입</button></div>
+  </section>
+
+  <!-- 회원가입: 번호 → 인증 → 정보 -->
+  <section class="card" id="v-signup" hidden>
+    <h1 id="s-title">회원가입</h1>
+    <div class="steps"><i class="on"></i><i id="st2"></i><i id="st3"></i></div>
+    <div id="s-step1">
+      <p class="desc">휴대폰 번호로 가입합니다. 인증번호 문자를 보내 드려요.</p>
+      <div class="field"><label for="s-phone">휴대폰 번호</label><input id="s-phone" inputmode="numeric" autocomplete="tel" placeholder="01000000000" maxlength="13"></div>
+      <div class="err" role="alert" id="s-err1"></div>
+      <button class="p" id="s-send">인증번호 받기</button>
+      <div class="or">간편 가입</div>
+      <div class="sns"><button type="button" class="kakao" data-oauth="kakao" aria-label="카카오로 시작하기" title="카카오로 시작하기"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#191919" d="M12 3C6.5 3 2 6.4 2 10.6c0 2.7 1.8 5 4.5 6.4l-1 3.8c-.1.3.3.6.6.4l4.4-2.9c.5.1 1 .1 1.5.1 5.5 0 10-3.4 10-7.8S17.5 3 12 3z"/></svg></button><button type="button" class="naver" data-oauth="naver" aria-label="네이버로 시작하기" title="네이버로 시작하기"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M16.273 12.845 7.376 0H0v24h7.726V11.156L16.624 24H24V0h-7.727v12.845Z"/></svg></button></div>
+    </div>
+    <div id="s-step2" hidden>
+      <p class="desc"><b id="s-phone-shown"></b> 로 보낸 인증번호 6자리를 입력하세요. <span class="timer" id="s-timer"></span></p>
+      <div class="row"><input id="s-code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="인증번호 6자리"><button id="s-resend" disabled>재전송</button></div>
+      <div class="err" role="alert" id="s-err2"></div>
+      <button class="p" id="s-check">확인</button>
+      <div class="links"><button class="ghost" id="s-back1">번호 다시 입력</button></div>
+    </div>
+    <div id="s-step3" hidden>
+      <p class="desc ok" id="s-verified">휴대폰 인증 완료</p>
+      <div class="field"><label for="s-name">이름</label><input id="s-name" placeholder="이름" autocomplete="name" maxlength="40"></div>
+      <div class="field"><label>가입 유형</label><div class="seg" id="s-role"><button type="button" data-v="student">학생</button><button type="button" data-v="teacher">강사</button></div></div>
+      <div id="s-stu" hidden>
+      <div class="field"><label>구분</label><div class="seg" id="s-grade"><button type="button" data-v="고1">고1</button><button type="button" data-v="고2">고2</button><button type="button" data-v="고3">고3</button><button type="button" data-v="재수생">재수생(N수)</button></div></div>
+      <div class="field"><label for="s-school">학교명</label><input id="s-school" placeholder="다니는 학교 이름" autocomplete="off" maxlength="60"></div>
+      </div>
+      <div class="field"><label for="s-academy"><span id="s-academy-l">다니는 학원</span> <span class="hint" style="display:inline">(선택)</span></label><input id="s-academy" placeholder="없으면 비워 두세요" maxlength="60"></div>
+      <div class="field"><label for="s-pin">비밀번호</label><input id="s-pin" type="password" maxlength="64" autocomplete="new-password" placeholder="영문 + 숫자 8자 이상"></div>
+      <div class="field"><label for="s-pin2">비밀번호 확인</label><input id="s-pin2" type="password" maxlength="64" autocomplete="new-password" placeholder="다시 입력"></div>
+      <label class="consent"><input type="checkbox" id="c-privacy"><span><b>[필수]</b> 만 14세 이상이며 <a href="/privacy/" target="_blank">개인정보 수집·이용 및 AI 자동 분석</a>에 동의합니다.</span></label>
+      <label class="consent"><input type="checkbox" id="c-terms"><span><b>[필수]</b> <a href="/terms/" target="_blank">이용약관</a>에 동의합니다.</span></label>
+      <label class="consent"><input type="checkbox" id="c-notify"><span>[선택] 복습 알림(카카오톡·문자) 수신에 동의합니다.</span></label>
+      <div class="err" role="alert" id="s-err3"></div>
+      <button class="p" id="s-go">가입하고 시작</button>
+    </div>
+    <div class="links"><button class="ghost" data-go="login">이미 가입했어요 · 로그인</button></div>
+  </section>
+
+  <!-- 비밀번호 재설정: 번호 → 인증 → 새 비밀번호 -->
+  <section class="card" id="v-reset" hidden>
+    <h1>비밀번호 재설정</h1>
+    <div class="steps"><i class="on"></i><i id="rt2"></i><i id="rt3"></i></div>
+    <div id="r-step1">
+      <p class="desc">가입한 휴대폰 번호로 인증번호를 보내 드려요. 재설정하면 다른 기기에서는 모두 로그아웃됩니다.</p>
+      <div class="field"><label for="r-phone">휴대폰 번호</label><input id="r-phone" inputmode="numeric" autocomplete="tel" placeholder="01000000000" maxlength="13"></div>
+      <div class="err" role="alert" id="r-err1"></div>
+      <button class="p" id="r-send">인증번호 받기</button>
+    </div>
+    <div id="r-step2" hidden>
+      <p class="desc"><b id="r-phone-shown"></b> 로 보낸 인증번호 6자리를 입력하세요. <span class="timer" id="r-timer"></span></p>
+      <div class="row"><input id="r-code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="인증번호 6자리"><button id="r-resend" disabled>재전송</button></div>
+      <div class="err" role="alert" id="r-err2"></div>
+      <button class="p" id="r-check">확인</button>
+    </div>
+    <div id="r-step3" hidden>
+      <div class="field"><label for="r-pin">새 비밀번호</label><input id="r-pin" type="password" maxlength="64" autocomplete="new-password" placeholder="영문 + 숫자 8자 이상"></div>
+      <div class="field"><label for="r-pin2">새 비밀번호 확인</label><input id="r-pin2" type="password" maxlength="64" autocomplete="new-password" placeholder="다시 입력"></div>
+      <div class="err" role="alert" id="r-err3"></div>
+      <button class="p" id="r-go">비밀번호 바꾸고 로그인</button>
+    </div>
+    <div class="links"><button class="ghost" data-go="login">← 로그인으로</button></div>
+  </section>
+
+  <!-- 휴대폰 번호 바꾸기(로그인 상태) -->
+  <section class="card" id="v-phone" hidden>
+    <h1>휴대폰 번호 바꾸기</h1>
+    <p class="desc">지금 번호 <b id="p-cur"></b>. 새 번호로 인증번호를 보내고, 비밀번호로 본인을 확인합니다.</p>
+    <div id="p-step1">
+      <div class="field"><label for="p-new">새 휴대폰 번호</label><input id="p-new" inputmode="numeric" placeholder="01000000000" maxlength="13"></div>
+      <div class="err" role="alert" id="p-err1"></div>
+      <button class="p" id="p-send">인증번호 받기</button>
+    </div>
+    <div id="p-step2" hidden>
+      <p class="desc"><b id="p-phone-shown"></b> 로 보낸 인증번호 6자리 <span class="timer" id="p-timer"></span></p>
+      <div class="row"><input id="p-code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="인증번호 6자리"><button id="p-resend" disabled>재전송</button></div>
+      <div class="field"><label for="p-pin">현재 비밀번호</label><input id="p-pin" type="password" maxlength="64" autocomplete="current-password" placeholder="현재 비밀번호"></div>
+      <div class="err" role="alert" id="p-err2"></div>
+      <button class="p" id="p-go">번호 바꾸기</button>
+    </div>
+    <div class="links"><a href="/my/">← 마이페이지로</a></div>
+  </section>
+
+  <!-- 탈퇴(로그인 상태) -->
+  <section class="card" id="v-withdraw" hidden>
+    <h1>탈퇴</h1>
+    <p class="desc">탈퇴하면 이름·휴대폰 번호가 지워지고 로그인할 수 없게 됩니다. 오답노트 기록은 익명 통계로만 남습니다. 결제·주문 기록은 전자상거래법에 따라 5년 보관됩니다.</p>
+    <div class="field"><label for="w-pin">비밀번호</label><input id="w-pin" type="password" maxlength="64" autocomplete="current-password" placeholder="비밀번호"></div>
+    <label class="consent"><input type="checkbox" id="w-ok"><span>위 내용을 확인했고 탈퇴합니다.</span></label>
+    <div class="err" role="alert" id="w-err"></div>
+    <button class="p" id="w-go">탈퇴하기</button>
+    <div class="links"><a href="/my/">← 마이페이지로</a></div>
+  </section>
+
+  <!-- 카카오 → 휴대폰 계정 연결(처음 한 번) -->
+  <section class="card" id="v-kakao" hidden>
+    <h1>카카오 계정 연결</h1>
+    <p class="desc" id="k-desc">카카오 인증이 끝났어요. 처음 한 번만 휴대폰 번호를 확인하면, 다음부터는 카카오 단추 하나로 로그인됩니다.</p>
+    <div class="steps"><i class="on"></i><i id="kt2"></i><i id="kt3"></i></div>
+    <div id="k-step1">
+      <div class="field"><label for="k-phone">휴대폰 번호 <span class="hint" style="display:inline">(오답노트에 쓰는 번호)</span></label><input id="k-phone" inputmode="numeric" autocomplete="tel" placeholder="01000000000" maxlength="13"></div>
+      <div class="err" role="alert" id="k-err1"></div>
+      <button class="p" id="k-send">인증번호 받기</button>
+    </div>
+    <div id="k-step2" hidden>
+      <p class="desc"><b id="k-phone-shown"></b> 로 보낸 인증번호 6자리 <span class="timer" id="k-timer"></span></p>
+      <div class="row"><input id="k-code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="인증번호 6자리"><button id="k-resend" disabled>재전송</button></div>
+      <div class="err" role="alert" id="k-err2"></div>
+      <button class="p" id="k-check">확인</button>
+    </div>
+    <div id="k-step3" hidden>
+      <p class="desc">처음 오셨네요. 몇 가지만 알려 주세요.</p>
+      <div class="field"><label for="k-name">이름</label><input id="k-name" placeholder="이름" autocomplete="name" maxlength="40"></div>
+      <div class="field"><label>가입 유형</label><div class="seg" id="k-role"><button type="button" data-v="student">학생</button><button type="button" data-v="teacher">강사</button></div></div>
+      <div id="k-stu" hidden>
+      <div class="field"><label>구분</label><div class="seg" id="k-grade"><button type="button" data-v="고1">고1</button><button type="button" data-v="고2">고2</button><button type="button" data-v="고3">고3</button><button type="button" data-v="재수생">재수생(N수)</button></div></div>
+      <div class="field"><label for="k-school">학교명</label><input id="k-school" placeholder="다니는 학교 이름" autocomplete="off" maxlength="60"></div>
+      </div>
+      <label class="consent"><input type="checkbox" id="kc-privacy"><span><b>[필수]</b> 만 14세 이상이며 <a href="/privacy/" target="_blank">개인정보 수집·이용 및 AI 자동 분석</a>에 동의합니다.</span></label>
+      <label class="consent"><input type="checkbox" id="kc-terms"><span><b>[필수]</b> <a href="/terms/" target="_blank">이용약관</a>에 동의합니다.</span></label>
+      <label class="consent"><input type="checkbox" id="kc-notify"><span>[선택] 복습 알림(카카오톡·문자) 수신에 동의합니다.</span></label>
+      <div class="err" role="alert" id="k-err3"></div>
+      <button class="p" id="k-go">연결하고 시작</button>
+    </div>
+    <div class="links"><button class="ghost" data-go="login">← 로그인으로</button></div>
+  </section>
+
+  <!-- 비밀번호 변경(마이페이지) · 옛 숫자 비밀번호 안내(로그인 직후 · 「나중에」 허용) -->
+  <section class="card" id="v-password" hidden>
+    <h1 id="x-title">비밀번호 변경</h1>
+    <p class="desc" id="x-desc">지금 비밀번호를 확인한 뒤 새 비밀번호로 바꿉니다. 다른 기기에서는 로그아웃됩니다.</p>
+    <div id="x-form">
+    <div class="field" id="x-cur-f"><label for="x-cur">현재 비밀번호</label><input id="x-cur" type="password" maxlength="64" autocomplete="current-password" placeholder="현재 비밀번호"></div>
+    <div class="field"><label for="x-new">새 비밀번호</label><input id="x-new" type="password" maxlength="64" autocomplete="new-password" placeholder="영문 + 숫자 8자 이상"></div>
+    <div class="field"><label for="x-new2">새 비밀번호 확인</label><input id="x-new2" type="password" maxlength="64" autocomplete="new-password" placeholder="다시 입력"></div>
+    <div class="err" role="alert" id="x-err"></div>
+    <button class="p" id="x-go">비밀번호 바꾸기</button>
+    </div>
+    <div class="links"><button class="ghost" id="x-later" hidden>나중에 할게요</button><a class="ghost" id="x-back" href="/my/">← 마이페이지로</a></div>
+  </section>
+
+  <!-- 끝 -->
+  <section class="card done" id="v-done" hidden><b id="d-title"></b><p class="desc" id="d-desc"></p><div id="d-welcome" aria-live="polite" hidden></div><a class="p" id="d-go">계속</a></section>
+
+</div>
+<footer class="sitefoot">
+<div class="biz" id="bizinfo">
+  <nav class="policy" aria-label="정책">
+    <a href="/terms/">이용약관</a>
+    <a class="pp" href="/privacy/"><b>개인정보처리방침</b></a>
+    <a href="/refund/">환불·청약철회 안내</a>
+    <a href="/minor/">미성년자 구매 안내</a>
+    <a href="/naesin/">내신 자료</a>
+  </nav>
+  <p>상호 델타스킬 · 대표 송재형 · 사업자등록번호 345-62-00876 <a href="https://www.ftc.go.kr/bizCommPop.do?wrkr_no=3456200876" target="_blank" rel="noopener">사업자정보확인</a> · 통신판매업신고 제2026-서울서초-3410호</p>
+  <p>주소 서울특별시 서초구 마방로10길 18-16, 4층(양재동, 진우빌딩) · 전화 070-8065-2468 · 이메일 <a href="mailto:admin@deltaskill.co.kr">admin@deltaskill.co.kr</a></p>
+  <p>개인정보보호책임자 송재형 · 호스팅 제공자 GitHub, Inc.(GitHub Pages) · Supabase, Inc.(결제·다운로드 서버)</p>
+  <p class="src">자료 출처: 평가원 공개 자료 + EBSi 공개 채점 자료 · 판매 PDF는 델타스킬이 직접 제작한 콘텐츠입니다 · 디지털콘텐츠 환불(받기 전이면 결제일부터 7일 안 전액 환불 · 일부 받았으면 받은 파일 값을 뺀 만큼 7일 안 환불 · 받은 파일은 청약철회 제한) · 변형문항 이용권은 매월 자동 갱신(정기결제) · 그 밖의 상품은 단건 결제</p>
+  <p class="copy">© 2026 델타스킬. All rights reserved.</p>
+</div>
+</footer>
+
+<script src="/auth.js?v=h32-86"></script>
+<script>
+/* /auth/ — 로그인 · 회원가입(문자 인증 · 학생/강사) · 비밀번호 재설정 · 변경 · 번호 변경 · 탈퇴 (1008 · 1105 일반 방식)
+   서버: api v10(verify-send · verify-check · enroll · login · pin-reset · phone-change · withdraw · me).
+   v10 전(옛 서버)에서는 verify-send 가 404/sms_disabled → 인증 단계 없이 가입(옛 흐름)으로 내려간다 — 화면에 그 사실을 적는다.
+   문서 판(동의 기록용): privacy·terms 시행일 — /privacy/ /terms/ 머리의 「개정판 시행일」과 같게 둔다. */
+(() => {
+const A = window.DSAuth, API = A.api, Q = new URLSearchParams(location.search);
+const weakPin = p => /^(\d)\1+$/.test(p) || "0123456789012345".includes(p) || "9876543210987654".includes(p);
+const pwNew = p => /^[\x21-\x7e]{8,64}$/.test(p) && /[A-Za-z]/.test(p) && /\d/.test(p);   // 서버 api_v11 pwNew 와 같다
+const DOC_VER = { privacy: "2026-11-14", terms: "2026-11-19" }; /* 39 1119: 약관 개정판 시행일과 같게 */
+const KAKAO_REDIRECT=location.origin+"/auth/";
+const OAUTH_NAME = { kakao: "카카오", naver: "네이버" };
+const $ = id => document.getElementById(id);
+const PH = s => String(s || "").replace(/\D/g, "");
+const fmt = p => p.length >= 10 ? p.slice(0, 3) + "-" + p.slice(3, -4) + "-" + p.slice(-4) : p;
+const MSG = {
+  bad_phone: "휴대폰 번호를 정확히 입력하세요.", already_enrolled: "이미 가입된 번호예요. 로그인해 주세요.", not_enrolled: "가입되지 않은 번호예요.",
+  too_many: "요청이 많아요. 잠시 뒤 다시 시도해 주세요.", sms_failed: "문자를 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.", sms_misconfig: "문자 발송이 아직 준비되지 않았어요.",
+  wrong_code: "인증번호가 맞지 않아요.", expired: "인증번호가 만료됐어요. 다시 받아 주세요.", not_found: "인증번호를 먼저 받아 주세요.",
+  invalid: "휴대폰 번호 또는 비밀번호가 맞지 않아요.", locked: "시도가 많아 잠시 잠겼어요. 15분 뒤 다시 시도해 주세요.",
+  weak_pin: "너무 쉬운 비밀번호예요(같은 숫자·연속 숫자 금지).", bad_pw_format: "비밀번호는 영문과 숫자를 섞어 8자 이상으로 정해 주세요.", same_pw: "지금 비밀번호와 다르게 정해 주세요.", no_password: "비밀번호가 없는 계정이에요. 문자 인증으로 정해 주세요.", consent_required: "필수 동의가 필요해요.",
+  verify_required: "휴대폰 인증이 필요해요. 처음부터 다시 진행해 주세요.", bad_verify: "인증이 만료됐어요. 인증번호를 다시 받아 주세요.",
+  unauthorized: "로그인이 풀렸어요. 다시 로그인해 주세요.", kakao_failed: "카카오 확인에 실패했어요. 다시 시도해 주세요.", naver_failed: "네이버 확인에 실패했어요. 다시 시도해 주세요.", bad_link: "카카오 인증이 만료됐어요. 카카오 단추부터 다시 눌러 주세요.", bad_redirect: "카카오 설정이 맞지 않아요(리다이렉트 주소).", server: "서버 오류예요. 잠시 뒤 다시 시도해 주세요.", "Failed to fetch": "인터넷 연결을 확인해 주세요."
+};
+const msg = e => { const c = String(e && e.message || e || ""); for (const k in MSG) if (c === k || c.indexOf(k) === 0) return MSG[k]; return "실패했어요. 다시 시도해 주세요."; };
+async function api(path, body, auth) {
+  const h = { "Content-Type": "application/json" };
+  if (auth) { const t = A.get(); if (!t) throw new Error("unauthorized"); h.Authorization = "Bearer " + t; }
+  const r = await window.SiteEnvironment.request("/functions/v1/api"+path, { method: body ? "POST" : "GET", headers: h, body: body ? JSON.stringify(body) : undefined });
+  let j = null; try { j = await r.json(); } catch (_) {}
+  if (r.status === 404 && !j) throw new Error("not_deployed");
+  if (!r.ok || !j || j.ok === false) throw new Error((j && j.error) || ("HTTP " + r.status));
+  return j;
+}
+/* 1106 나-28: 서버가 동의 기록을 못 쓰면 consents_ok:false + consents_pending 을 준다(옛 서버는 칸이 없다 → 그대로 통과).
+   로그인된 뒤 /consent 로 한 번 다시 보내고, 그래도 못 쓰면 false — 화면이 완료 문구에 알린다. */
+const CONSENT_FAIL = " 다만 동의 기록 저장에 실패했어요. admin@deltaskill.co.kr 로 알려 주세요.";
+async function ensureConsents(j, source) {
+  if (!j || j.consents_ok !== false) return true;
+  const pend = Array.isArray(j.consents_pending) ? j.consents_pending : [];
+  try { if (pend.length) { const r = await api("/consent", { source, consents: pend }, true); if ((r.saved | 0) >= pend.length) return true; } } catch (_) {}
+  console.error("consent_save_failed", source, (j.consents_want | 0) - (j.consents_saved | 0));
+  return false;
+}
+const next = (() => { const n = Q.get("next") || "/my/"; return /^\/[A-Za-z0-9_\-./?#=&%]*$/.test(n) && n.indexOf("//") !== 0 ? n : "/my/"; })();
+if (next.indexOf("/checkout/") === 0) { const d = document.querySelector("#v-login .desc"); if (d) d.textContent = "구매는 회원 로그인 뒤에 합니다. 가입한 휴대폰 번호와 비밀번호를 입력하세요."; }   // 38 창 1119: 구매하기에서 온 로그인 — 왜 로그인하는지 한 줄
+function show(id) { ["login", "signup", "reset", "phone", "withdraw", "kakao", "password", "done"].forEach(v => $("v-" + v).hidden = v !== id); window.scrollTo(0, 0); }
+let welcomeView = 0;
+function showSignupBenefits() {
+  const version = ++welcomeView;
+  const area = $("d-welcome");
+  area.hidden = false;
+  area.textContent = "신규 회원 포인트를 확인하는 중입니다.";
+  const currentToken = A.get();
+  api("/welcome-points", null, true).then(result => result.welcome_points).catch(() => null).then(state => {
+    if (version === welcomeView && currentToken === A.get()) area.innerHTML = DSWelcomePoints.panel(state, {signup:true});
+  });
+}
+function done(title, desc, go) { ++welcomeView; $("d-welcome").hidden = true; $("d-title").textContent = title; $("d-desc").textContent = desc; $("d-go").href = go || next; show("done"); }
+function saveProfile(phone, p) {
+  try { const all = JSON.parse(localStorage.getItem("ds_students") || "null") || {}; const prev = all[phone] || {};
+    all[phone] = { id: prev.id || ("stu_" + phone), phone, profile: { name: p.name || "", academy: p.academy || "", school: p.school || "", grade: p.grade || "", subject: p.subject || "" /* 옛 회원 값 보관 · 가입 때는 빈 값 */ }, consent_at: prev.consent_at || new Date().toISOString() };
+    localStorage.setItem("ds_students", JSON.stringify(all)); } catch (_) {}
+}
+async function syncProfile(phone) { try { const j = await api("/profile", null, true); if (j && j.profile) saveProfile(phone, j.profile); } catch (_) {} }
+function busy(btn, on, label) {
+  btn.disabled = on;
+  if (on && label) {
+    btn.dataset.l ||= btn.textContent;
+    btn.textContent = label;
+  } else if (!on && btn.dataset.l) {
+    btn.textContent = btn.dataset.l;
+    delete btn.dataset.l;
+  }
+}
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { history.replaceState({}, "", "/auth/?mode=" + b.dataset.go + "&next=" + encodeURIComponent(next)); show(b.dataset.go); });
+
+/* ── 인증번호 공통: 보내기 · 타이머 · 확인 ── */
+function otp(prefix, purpose, phoneGetter, onVerified) {
+  const T = { phone: "", until: 0, tick: null, proof: "" };
+  const timerEl = $(prefix + "-timer"), resend = $(prefix + "-resend");
+  function startTimer(sec) { T.until = Date.now() + sec * 1000; resend.disabled = true; setTimeout(() => resend.disabled = false, 30000); clearInterval(T.tick);
+    const f = () => { const s = Math.max(0, Math.round((T.until - Date.now()) / 1000)); timerEl.textContent = s ? `(${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")})` : "(만료 — 재전송)"; if (!s) clearInterval(T.tick); }; f(); T.tick = setInterval(f, 1000); }
+  async function send(btn, errEl) {
+    const phone = PH(phoneGetter()); errEl.textContent = "";
+    if (phone.length < 10 || phone.length > 11) { errEl.textContent = MSG.bad_phone; return false; }
+    busy(btn, true, "보내는 중…");
+    try {
+      const j = await api("/verify-send", { phone, purpose });
+      T.phone = phone; $(prefix + "-phone-shown").textContent = fmt(phone); startTimer(j.expires_in || 300);
+      if (j.dev_code) { $(prefix + "-code").value = j.dev_code; errEl.innerHTML = '<span class="ok">개발 모드 — 인증번호가 자동으로 들어갔어요</span>'; }
+      return true;
+    } catch (e) {
+      const c = String(e.message);
+      if (c === "sms_disabled" || c === "not_deployed") return "nosms";   // 서버가 아직 문자 인증을 안 켬 → 옛 흐름
+      errEl.textContent = msg(e); return false;
+    } finally { busy(btn, false); }
+  }
+  async function check(btn, errEl) {
+    const code = PH($(prefix + "-code").value); errEl.textContent = "";
+    if (code.length !== 6) { errEl.textContent = "인증번호 6자리를 입력하세요."; return; }
+    busy(btn, true, "확인 중…");
+    try { const j = await api("/verify-check", { phone: T.phone, purpose, code }); T.proof = j.verify_token; clearInterval(T.tick); timerEl.textContent = ""; onVerified(T); }
+    catch (e) { errEl.textContent = msg(e) + (e.message === "wrong_code" ? "" : ""); }
+    finally { busy(btn, false); }
+  }
+  resend.onclick = () => send(resend, $(prefix + "-err2"));
+  return { T, send, check };
+}
+
+/* ── 로그인 ── */
+$("l-go").onclick = async () => {
+  const phone = PH($("l-phone").value), pin = $("l-pin").value, err = $("l-err"); err.textContent = "";
+  if (phone.length < 10) return err.textContent = MSG.bad_phone;
+  if (!pin) return err.textContent = "비밀번호를 입력하세요.";
+  busy($("l-go"), true, "로그인 중…");
+  const finishWait = window.DSWaitStatus?.begin("로그인하고 있습니다.");
+  try { const j = await api("/login", { phone, pin, device: navigator.platform || "" }); A.set(j.token, phone); const old = !pwNew(pin); try { localStorage.removeItem("ds_pin_short"); if (old) localStorage.setItem("ds_pw_old", "1"); else localStorage.removeItem("ds_pw_old"); } catch (_) {} await syncProfile(phone); if (old) return askUpgrade(pin); location.replace(next); }
+  catch (e) { err.textContent = msg(e); busy($("l-go"), false); }
+  finally { finishWait?.(); }
+};
+$("l-pin").addEventListener("keydown", e => { if (e.key === "Enter") $("l-go").click(); });
+
+/* ── 회원가입 ── */
+const S = { role: "", grade: "", nosms: false };   /* 선택과목 칸 없음(형 1107 · 내년 수능부터 선택과목 폐지) */
+const so = otp("s", "enroll", () => $("s-phone").value, () => { $("s-step2").hidden = true; $("s-step3").hidden = false; $("st3").classList.add("on"); $("s-verified").textContent = "휴대폰 인증 완료 · " + fmt(so.T.phone); $("s-name").focus(); });
+$("s-send").onclick = async () => {
+  const r = await so.send($("s-send"), $("s-err1"));
+  if (r === true) { $("s-step1").hidden = true; $("s-step2").hidden = false; $("st2").classList.add("on"); $("s-code").focus(); }
+  else if (r === "nosms") { S.nosms = true; so.T.phone = PH($("s-phone").value); $("s-step1").hidden = true; $("s-step3").hidden = false; $("st2").classList.add("on"); $("st3").classList.add("on"); $("s-verified").textContent = "휴대폰 문자 인증을 지금 쓸 수 없어요 — 번호 " + fmt(so.T.phone) + " 로 가입합니다."; $("s-verified").className = "desc"; }
+};
+$("s-check").onclick = () => so.check($("s-check"), $("s-err2"));
+$("s-back1").onclick = () => { $("s-step2").hidden = true; $("s-step1").hidden = false; $("st2").classList.remove("on"); };
+function roleSeg(id, stuId, st, after) { document.querySelectorAll("#" + id + " button").forEach(b => b.onclick = () => { document.querySelectorAll("#" + id + " button").forEach(x => x.classList.remove("on")); b.classList.add("on"); st.role = b.dataset.v; $(stuId).hidden = st.role !== "student"; if (after) after(); }); }
+roleSeg("s-role", "s-stu", S, () => { $("s-academy-l").textContent = S.role === "teacher" ? "소속 학원" : "다니는 학원"; });
+document.querySelectorAll("#s-grade button").forEach(b => b.onclick = () => { document.querySelectorAll("#s-grade button").forEach(x => x.classList.remove("on")); b.classList.add("on"); S.grade = b.dataset.v; });
+$("s-go").onclick = async () => {
+  const err = $("s-err3"); err.textContent = "";
+  const name = $("s-name").value.trim(), academy = $("s-academy").value.trim() || (S.role === "teacher" ? "" : "비재원생"), pin = $("s-pin").value, pin2 = $("s-pin2").value;
+  const school = S.role === "student" ? $("s-school").value.trim().slice(0, 60) : "";
+  if (!name) return err.textContent = "이름을 입력하세요.";
+  if (!S.role) return err.textContent = "학생 · 강사 중에서 골라 주세요.";
+  if (S.role === "student" && !S.grade) return err.textContent = "구분을 골라 주세요.";
+  if (S.role === "student" && !school) return err.textContent = "학교명을 입력하세요.";
+  if (!pwNew(pin)) return err.textContent = MSG.bad_pw_format;
+  if (pin !== pin2) return err.textContent = "비밀번호가 일치하지 않아요.";
+  if (!$("c-privacy").checked || !$("c-terms").checked) return err.textContent = MSG.consent_required;
+  busy($("s-go"), true, "가입 중…");
+  const consents = [{ doc: "privacy", version: DOC_VER.privacy, granted: true }, { doc: "terms", version: DOC_VER.terms, granted: true }, { doc: "notify", version: DOC_VER.privacy, granted: $("c-notify").checked }];
+  try {
+    const isT = S.role === "teacher", j = await api("/enroll", { phone: so.T.phone, pin, name, academy, ...(isT ? {} : { school }), role: S.role, grade: isT ? "" : S.grade, consent: true, consent_notify: $("c-notify").checked, verify_token: so.T.proof || undefined, consents, privacy_version: DOC_VER.privacy, device: navigator.platform || "" });
+    A.set(j.token, so.T.phone); saveProfile(so.T.phone, { name, academy, school, grade: isT ? "" : S.grade });
+    const cOk = await ensureConsents(j, "enroll");
+    done("가입 완료", name + " 님, 환영해요. " + (isT ? "마이페이지에서 학생관리를 확인하세요." : "이제 오답노트와 예측을 이어서 볼 수 있어요.") + (cOk ? "" : CONSENT_FAIL));
+    showSignupBenefits();
+  } catch (e) { err.textContent = msg(e); busy($("s-go"), false); }
+};
+
+/* ── 비밀번호 재설정 ── */
+const ro = otp("r", "reset", () => $("r-phone").value, () => { $("r-step2").hidden = true; $("r-step3").hidden = false; $("rt3").classList.add("on"); $("r-pin").focus(); });
+$("r-send").onclick = async () => {
+  const r = await ro.send($("r-send"), $("r-err1"));
+  if (r === true) { $("r-step1").hidden = true; $("r-step2").hidden = false; $("rt2").classList.add("on"); $("r-code").focus(); }
+  else if (r === "nosms") $("r-err1").textContent = "비밀번호 재설정은 휴대폰 문자 인증이 준비된 뒤 열려요. 그동안은 admin@deltaskill.co.kr 로 문의해 주세요.";
+};
+$("r-check").onclick = () => ro.check($("r-check"), $("r-err2"));
+$("r-go").onclick = async () => {
+  const err = $("r-err3"), pin = $("r-pin").value; err.textContent = "";
+  if (!pwNew(pin)) return err.textContent = MSG.bad_pw_format;
+  if (pin !== $("r-pin2").value) return err.textContent = "비밀번호가 일치하지 않아요.";
+  busy($("r-go"), true, "바꾸는 중…");
+  try { const j = await api("/pin-reset", { phone: ro.T.phone, pin, verify_token: ro.T.proof, privacy_version: DOC_VER.privacy, device: navigator.platform || "" }); A.set(j.token, ro.T.phone); try { localStorage.removeItem("ds_pin_short"); localStorage.removeItem("ds_pw_old"); } catch (_) {} await syncProfile(ro.T.phone); const cOk = await ensureConsents(j, "reset"); done("비밀번호를 바꿨어요", "이 기기는 로그인됐고, 다른 기기에서는 모두 로그아웃됐어요." + (cOk ? "" : CONSENT_FAIL)); }
+  catch (e) { err.textContent = msg(e); busy($("r-go"), false); }
+};
+
+/* ── 번호 바꾸기 ── */
+const po = otp("p", "phone_change", () => $("p-new").value, () => {});
+$("p-send").onclick = async () => {
+  const r = await po.send($("p-send"), $("p-err1"));
+  if (r === true) { $("p-step1").hidden = true; $("p-step2").hidden = false; $("p-code").focus(); }
+  else if (r === "nosms") $("p-err1").textContent = "번호 변경은 휴대폰 문자 인증이 준비된 뒤 열려요.";
+};
+$("p-go").onclick = async () => {
+  const err = $("p-err2"); err.textContent = "";
+  const code = PH($("p-code").value), pin = $("p-pin").value;
+  if (code.length !== 6) return err.textContent = "인증번호 6자리를 입력하세요.";
+  if (!pin) return err.textContent = "현재 비밀번호를 입력하세요.";
+  busy($("p-go"), true, "확인 중…");
+  try {
+    const v = await api("/verify-check", { phone: po.T.phone, purpose: "phone_change", code });
+    const j = await api("/phone-change", { new_phone: po.T.phone, pin, verify_token: v.verify_token, privacy_version: DOC_VER.privacy }, true);
+    A.set(A.get(), po.T.phone); try { localStorage.setItem("ds_phone", po.T.phone); } catch (_) {}
+    const cOk = await ensureConsents(j, "phone_change");
+    done("번호를 바꿨어요", "이제 " + (j.phone_masked || fmt(po.T.phone)) + " 로 로그인합니다." + (cOk ? "" : CONSENT_FAIL), "/my/");
+  } catch (e) { err.textContent = msg(e); busy($("p-go"), false); }
+};
+
+/* ── 비밀번호 변경 · 옛 숫자 비밀번호 안내 ── */
+const U = { pin: "" };   // 로그인 직후 안내일 때만 — 방금 넣은 비밀번호를 다시 묻지 않는다
+function askUpgrade(pin) {
+  U.pin = pin; $("x-title").textContent = "비밀번호를 바꿔 주세요";
+  $("x-desc").textContent = "이제 비밀번호는 영문과 숫자를 섞어 8자 이상으로 정합니다. 지금 비밀번호도 당분간 쓸 수 있어요.";
+  $("x-cur-f").hidden = true; $("x-later").hidden = false; $("x-back").hidden = true; show("password"); $("x-new").focus();
+}
+$("x-later").onclick = () => location.replace(next);
+$("x-go").onclick = async () => {
+  const err = $("x-err"), cur = U.pin || $("x-cur").value, nw = $("x-new").value; err.textContent = "";
+  if (!cur) return err.textContent = "현재 비밀번호를 입력하세요.";
+  if (!pwNew(nw)) return err.textContent = MSG.bad_pw_format;
+  if (nw !== $("x-new2").value) return err.textContent = "비밀번호가 일치하지 않아요.";
+  busy($("x-go"), true, "바꾸는 중…");
+  try { await api("/password-change", { pin: cur, new_pin: nw }, true); U.pin = ""; try { localStorage.removeItem("ds_pw_old"); } catch (_) {} done("비밀번호를 바꿨어요", "다음부터 새 비밀번호로 로그인합니다. 다른 기기에서는 로그아웃됐어요."); }
+  catch (e) { err.textContent = msg(e); busy($("x-go"), false); }
+};
+
+/* ── 탈퇴 ── */
+$("w-go").onclick = async () => {
+  const err = $("w-err"), pin = $("w-pin").value; err.textContent = "";
+  if (!pin) return err.textContent = "비밀번호를 입력하세요.";
+  if (!$("w-ok").checked) return err.textContent = "확인란에 체크해 주세요.";
+  if (!confirm("정말 탈퇴할까요? 되돌릴 수 없어요.")) return;
+  busy($("w-go"), true, "처리 중…");
+  try { const wj = await api("/withdraw", { pin }, true); if (wj.consents_ok === false) console.error("consent_save_failed", "withdraw");   /* 토큰이 지워져 다시 못 보낸다 — 서버 로그에 남는다 */ A.clear(); try { localStorage.removeItem("ds_students"); localStorage.removeItem("ds_phone"); localStorage.removeItem("ds_pw_old"); } catch (_) {} done("탈퇴했어요", "그동안 고마웠어요. 다시 오면 새로 가입하면 돼요.", "/"); }
+  catch (e) { err.textContent = msg(e); busy($("w-go"), false); }
+};
+
+/* ── 카카오 ── */
+const K = { link: "", nickname: "", role: "", grade: "", p: "kakao" };
+roleSeg("k-role", "k-stu", K);
+document.querySelectorAll("[data-oauth]").forEach(b => b.onclick = () => {
+  alert('로컬 시험에서는 외부 계정에 연결하지 않습니다.');
+});
+const ko = otp("k", "kakao_link", () => $("k-phone").value, () => { $("k-step2").hidden = true; tryLink(); });
+$("k-send").onclick = async () => {
+  const r = await ko.send($("k-send"), $("k-err1"));
+  if (r === true) { $("k-step1").hidden = true; $("k-step2").hidden = false; $("kt2").classList.add("on"); $("k-code").focus(); }
+  else if (r === "nosms") $("k-err1").textContent = "카카오 연결은 휴대폰 문자 인증이 준비된 뒤 열려요. 그동안은 휴대폰 번호로 로그인해 주세요.";
+};
+$("k-check").onclick = () => ko.check($("k-check"), $("k-err2"));
+document.querySelectorAll("#k-grade button").forEach(b => b.onclick = () => { document.querySelectorAll("#k-grade button").forEach(x => x.classList.remove("on")); b.classList.add("on"); K.grade = b.dataset.v; });
+async function tryLink(profile) {
+  const err = $("k-err3"); err.textContent = "";
+  const body = { link_token: K.link, phone: ko.T.phone, verify_token: ko.T.proof, device: navigator.platform || "", privacy_version: DOC_VER.privacy };
+  if (profile) Object.assign(body, profile);
+  try {
+    const j = await api("/" + K.p + "-link", body);
+    A.set(j.token, ko.T.phone); if (profile) saveProfile(ko.T.phone, profile); else await syncProfile(ko.T.phone);
+    const cOk = await ensureConsents(j, "enroll");
+    done(j.created ? "가입 완료" : OAUTH_NAME[K.p] + " 연결 완료", "다음부터는 " + OAUTH_NAME[K.p] + " 단추 하나로 로그인됩니다." + (cOk ? "" : CONSENT_FAIL));
+    if (j.created) showSignupBenefits();
+  } catch (e) {
+    if (String(e.message) === "need_profile") { $("k-step3").hidden = false; $("kt3").classList.add("on"); if (!$("k-name").value) $("k-name").value = K.nickname || ""; return; }
+    const m = String(e.message) === "already_linked" ? "이 " + OAUTH_NAME[K.p] + " 계정은 이미 다른 번호에 연결돼 있어요." : String(e.message) === "student_has_link" ? "이 번호에는 이미 다른 " + OAUTH_NAME[K.p] + " 계정이 연결돼 있어요." : msg(e);
+    (profile ? err : $("k-err2")).textContent = m; if (!profile) { $("k-step2").hidden = false; }
+  }
+}
+$("k-go").onclick = async () => {
+  const err = $("k-err3"); err.textContent = "";
+  const name = $("k-name").value.trim();
+  if (!name) return err.textContent = "이름을 입력하세요.";
+  if (!K.role) return err.textContent = "학생 · 강사 중에서 골라 주세요.";
+  if (K.role === "student" && !K.grade) return err.textContent = "구분을 골라 주세요.";
+  const school = K.role === "student" ? $("k-school").value.trim().slice(0, 60) : "";
+  if (K.role === "student" && !school) return err.textContent = "학교명을 입력하세요.";
+  if (!$("kc-privacy").checked || !$("kc-terms").checked) return err.textContent = MSG.consent_required;
+  busy($("k-go"), true, "연결 중…");
+  const consents = [{ doc: "privacy", version: DOC_VER.privacy, granted: true }, { doc: "terms", version: DOC_VER.terms, granted: true }, { doc: "notify", version: DOC_VER.privacy, granted: $("kc-notify").checked }];
+  await tryLink({ name, role: K.role, academy: K.role === "teacher" ? "" : "비재원생", ...(K.role === "teacher" ? {} : { school }), grade: K.role === "teacher" ? "" : K.grade, consent: true, consent_notify: $("kc-notify").checked, consents });
+  busy($("k-go"), false);
+}
+async function oauthCallback(code, state) {
+  let saved = null; try { saved = JSON.parse(sessionStorage.getItem("ds_oauth") || "null"); sessionStorage.removeItem("ds_oauth"); } catch (_) {}
+  const p = (saved && saved.p) || "kakao", name = OAUTH_NAME[p] || "간편";
+  history.replaceState({}, "", "/auth/?next=" + encodeURIComponent((saved && saved.next) || next));
+  if (!saved || saved.state !== state) { show("login"); $("l-err").textContent = name + " 로그인 확인에 실패했어요. 다시 시도해 주세요."; return; }
+  show("login"); $("l-err").textContent = name + " 확인 중…";
+  try {
+    const j = await api("/" + p + "-login", { code, state, redirect_uri: KAKAO_REDIRECT, device: navigator.platform || "" });
+    if (j.linked) { A.set(j.token, j.phone || ""); await syncProfile(j.phone || ""); location.replace((saved && saved.next) || next); return; }
+    K.link = j.link_token; K.nickname = j.nickname || ""; K.p = p;
+    $("v-kakao").querySelector("h1").textContent = name + " 계정 연결";
+    $("k-desc").textContent = (K.nickname ? K.nickname + " 님, " : "") + name + " 인증이 끝났어요. 처음 한 번만 휴대폰 번호를 확인하면, 다음부터는 " + name + " 단추 하나로 로그인됩니다.";
+    show("kakao"); $("k-phone").focus();
+  } catch (e) { $("l-err").textContent = /not_deployed|_misconfig$/.test(String(e.message)) ? name + " 로그인은 지금 쓸 수 없어요. 휴대폰 번호로 로그인해 주세요." : msg(e); }
+}
+
+/* ── 비밀번호 보기 단추 ── */
+document.querySelectorAll('input[type="password"]').forEach(i => { const f = i.parentNode; f.classList.add("pw"); const b = document.createElement("button"); b.type = "button"; b.className = "pwshow"; b.textContent = "보기"; b.setAttribute("aria-label", "비밀번호 보기"); b.onclick = () => { const on = i.type === "password"; i.type = on ? "text" : "password"; b.textContent = on ? "숨김" : "보기"; }; f.appendChild(b); });
+
+/* ── 시작 ── */
+(async () => {
+  const mode = Q.get("mode") || "login";
+  if (mode === "password") {
+    if (!A.has()) return location.replace("/auth/?next=" + encodeURIComponent("/auth/?mode=password"));
+    try { const m = await api("/me", null, true); if (m.has_password === false) { $("x-form").hidden = true; $("x-desc").innerHTML = '간편 로그인으로 가입해 비밀번호가 없어요. <a href="/auth/?mode=reset">문자 인증으로 비밀번호 정하기</a>'; } } catch (_) {}
+    return show("password");
+  }
+  if (mode === "phone" || mode === "withdraw") {
+    if (!A.has()) return location.replace("/auth/?next=" + encodeURIComponent("/auth/?mode=" + mode));
+    try { const m = await api("/me", null, true); $("p-cur").textContent = m.phone_masked || fmt(A.phone()); } catch (_) { $("p-cur").textContent = fmt(A.phone()); }
+    return show(mode);
+  }
+  if (Q.get("code")) return oauthCallback(Q.get("code"), Q.get("state") || "");   // 카카오·네이버에서 돌아옴
+  if (Q.get("error")) { show("login"); $("l-err").textContent = "간편 로그인을 취소했어요."; try { sessionStorage.removeItem("ds_oauth"); } catch (_) {} return; }
+  if (A.has() && mode === "login") return location.replace(next);   // 이미 로그인 → 바로 돌아감
+  if (Q.get("phone")) { $("s-phone").value = PH(Q.get("phone")); $("l-phone").value = PH(Q.get("phone")); }
+  show(["signup", "reset"].includes(mode) ? mode : "login");
+})();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "name": "isolated-full-review",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build:pages": "python3 scripts/build-pages.py"
+  }
+}

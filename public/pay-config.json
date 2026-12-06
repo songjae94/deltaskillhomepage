@@ -1,0 +1,10 @@
+{
+  "PAY_MODE": "off",
+  "SUNEUNG_SALE_OPEN": false,
+  "clientKey": "",
+  "successUrl": "/checkout/success/",
+  "failUrl": "/checkout/fail/",
+  "api": "/functions/v1",
+  "billingClientKey": "",
+  "BILLING_PAY_MODE": "off"
+}

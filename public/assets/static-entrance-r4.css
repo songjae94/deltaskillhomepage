@@ -1,0 +1,20 @@
+/* Same home-entry layout, now part of the top-level document. */
+html.framed,html.framed body.home-body{height:auto;overflow:auto}
+.static-entrance{position:relative;height:100svh;min-height:540px;overflow:hidden}
+.static-entrance #header,.static-entrance #dock{position:absolute}
+.static-entrance #content{height:100%;min-height:0}
+.static-entrance .cinema{height:100%;min-height:0}
+body.home-body>.about,body.home-body>.sitefoot{position:relative;display:block}
+
+.static-entrance #header,.static-entrance #dock{left:0;right:0;width:100%}
+/* Keep pause independent from scene replacement, including CSS animations. */
+.static-entrance.static-paused #content *,
+.static-entrance.static-paused #content *::before,
+.static-entrance.static-paused #content *::after{animation-play-state:paused!important}
+.static-entrance button:focus-visible,.static-entrance a:focus-visible,
+.static-entrance .fx60-track:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+.static-entrance #intro{position:absolute}
+@media(prefers-reduced-motion:reduce){.static-entrance #intro .intro-word{animation:none!important;opacity:1!important}}
+/* Captured paper is already complete: do not freeze an entrance fade at opacity 0. */
+.static-entrance .fx60-card{animation:none!important}
+.static-entrance .static-print-preview{display:block;width:1024px;height:768px;object-fit:fill}
