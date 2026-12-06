@@ -150,7 +150,7 @@
     for(const root of document.querySelectorAll(paperSelector)){
       const state=register(root);if(!state)continue;
       root.querySelectorAll('iframe').forEach(bindFrame);
-      if(mobile.matches&&!session&&!finished(state)&&!dismissed.has(state.key)&&suppressMode!==mode()&&visible(root))open(state,false);
+      if(mobile.matches&&!session&&!root.closest('details:not([open]), .dst-warmup-fold')&&!finished(state)&&!dismissed.has(state.key)&&suppressMode!==mode()&&visible(root))open(state,false);
     }
   }
   function schedule(){if(!queued){queued=true;requestAnimationFrame(refresh);}}

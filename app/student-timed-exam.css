@@ -192,3 +192,36 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+/* Timed selection: preserve the desk and paper; clarify the requested choices. */
+#content .ds-timed .dst-difficulty,#content .ds-timed .dst-range{border:0;padding:0;margin:1.2rem 0;min-width:0}
+#content .ds-timed .dst-difficulty legend,#content .ds-timed .dst-range legend{font-weight:700;margin-bottom:.65rem;color:#354258}
+#content .ds-timed .dst-difficulty button{font:inherit;padding:.65rem .8rem;border:1px solid #aeb8c4;border-radius:4px;background:#fff;color:#354258;margin:0 .35rem .4rem 0;cursor:pointer}
+#content .ds-timed .dst-difficulty button[aria-pressed="true"]{background:#354258;color:#fff;border-color:#354258}
+#content .ds-timed .dst-difficulty button:focus-visible,#content .ds-timed .dst-range input:focus-visible{outline:2px solid #354258;outline-offset:3px}
+#content .ds-timed .dst-range label{line-height:1.6;cursor:pointer}
+#content .ds-timed .dst-range input[type="checkbox"]{width:1.1rem;height:1.1rem;accent-color:#354258;vertical-align:middle;margin-right:.45rem}
+
+@media screen {
+  #content .ds-timed .dst-setup-layout {
+    grid-template-columns:minmax(0,1.6fr) minmax(240px,1fr);
+  }
+  #content .ds-timed .dst-setup-layout .dst-config { grid-column:1; width:100%; min-width:0; box-sizing:border-box }
+  #content .ds-timed .dst-setup-layout .dst-warmup-fold { grid-column:2; width:100%; min-width:0 }
+  #content .ds-timed .dst-warmup-fold>summary { cursor:pointer; padding:14px 16px; background:#f8f5ed; border:1px solid #c7beaf; border-radius:5px; font-weight:650; color:#383b37 }
+  #content .ds-timed .dst-exam-amount { margin-top:18px; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #content .ds-timed .dst-exam-amount input,#content .ds-timed .dst-range select { display:block; box-sizing:border-box; width:100%; min-height:42px; padding:7px 10px; font:inherit; border-radius:5px; background:#faf9f6; color:#232d38; border:1px solid #8a8b87 }
+  #content .ds-timed .dst-range select { margin:4px 0 8px }
+  #content .ds-timed .dst-unit-choices { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:4px 12px }
+  #content .ds-timed .dst-unit-choices label,#content .ds-timed .dst-supplement { display:flex; align-items:baseline; gap:8px; padding:5px 0; font-size:14px }
+  #content .ds-timed .dst-supplement input,#content .ds-timed .dst-unit-choices input { accent-color:#3f4a52; flex:none; width:16px; height:16px }
+  #content .ds-timed .dst-selected-units summary { cursor:pointer; padding:8px 0 }
+  #content .ds-timed .dst-selected-units button { margin:0 6px 5px 0 }
+  #content .ds-timed .dst-time-hint { margin:5px 0; font-size:13px }
+  #content .ds-timed .dst-composition { padding-inline-start:1.3em }
+  #content .ds-timed .dst-start-dialog { max-height:calc(100dvh - 32px); overflow:auto }
+}
+@media screen and (max-width:740px) {
+  #content .ds-timed .dst-setup-layout { grid-template-columns:minmax(0,1fr) }
+  #content .ds-timed .dst-setup-layout .dst-warmup-fold { grid-column:1 }
+}
