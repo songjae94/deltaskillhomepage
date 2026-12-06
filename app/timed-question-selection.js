@@ -8,10 +8,10 @@
   const has = (ids, value) => !ids?.length || ids.includes(value);
   const unitName = unit => (unit.label || '').replace(/^\d+\s+/, '').trim();
 
-  function linkedUnits(books, scope, permittedTypes) {
-    const base = books.find(book => book.id === scope.bookId && book.subject === scope.subject);
+  function linkedUnits(books, scope, permittedTypes, baseBooks) {
+    const units = books.filter(book => baseBooks.has(book.id) && book.subject === scope.subject).flatMap(b => b.units || []);
     const signatures = new Set();
-    for (const unit of base?.units || []) {
+    for (const unit of units) {
       if (!has(scope.unitIds, unit.id) || !unitName(unit)) continue;
       for (const type of unit.types || []) {
         if (text(type.id) && text(type.label) && has(scope.typeIds, type.id) &&
@@ -21,7 +21,7 @@
     }
     const links = new Set();
     for (const book of books) {
-      if (book.subject !== scope.subject || book.id === scope.bookId) continue;
+      if (book.subject !== scope.subject || baseBooks.has(book.id)) continue;
       for (const unit of book.units || []) {
         for (const type of unit.types || []) {
           if (text(type.label) && signatures.has(tuple(unitName(unit), type.id, type.label.trim())))
@@ -48,7 +48,7 @@
     }
     for (const q of rows) {
       const id = root(tuple('id', q.id));
-      for (const [kind, key] of [['original', q.originalGroupId], ['public', q.publicOriginalGroup],
+      for (const [kind, key] of [['original', q.originalGroupId], ['public', q.publicOriginalGroup], ['edition', q.editionOriginGroup],
                                  ['family', q.familyId], ['logical', q.logicalFamily], ['source', q.originalKey]]) {
         if (!text(key)) continue;
         const other = root(tuple(kind, key));
@@ -84,6 +84,9 @@
   async function load({scope, member, supplement = false, books = [], unitPins, baseFilter}) {
     if (!scope || !text(scope.subject) || scope.fixedSetId) throw Error('invalid_timed_scope');
     const subject = scope.subject;
+    const titleId = id => window.DSTimedCurriculum?.titleId?.(id) || id;
+    const baseBooks = new Set(books.filter(b => b.id === scope.bookId || titleId(b.id) === scope.bookId).map(b => b.id));
+    if (scope.bookId) baseBooks.add(scope.bookId);
     const response = member
       ? await window.DSStudentServices.catalog({purpose:'timeattack', sourceKind:'existing_print', subject})
       : await window.DSGuestWorkbook.catalog({purpose:'timed', subject});
@@ -105,14 +108,18 @@
       }
       current.push({...q, publicOriginalGroup, verifiedOrigin, level:q.stage ?? q.level ?? ''});
     }
-    if (baseFilter) await window.DSTimedCurriculum?.prepare?.(current);
+    await window.DSTimedCurriculum?.prepare?.(current);
+    for (const q of current) {
+      q.editionOriginGroup = window.DSTimedCurriculum?.originGroup?.(q);
+      if (text(q.editionOriginGroup)) q.verifiedOrigin = true;
+    }
     const groupOf = logicalItems(current);
     const pins = unitPins === undefined ? null : new Set(unitPins.map(p => tuple(p.id, p.version)));
     const native = [], outside = [];
     for (const q of current) {
       if ((scope.difficulty && q.difficulty !== scope.difficulty) || (scope.level && String(q.level) !== String(scope.level))) continue;
       if (!has(scope.typeIds, q.typeId)) continue;
-      if (scope.bookId && q.bookId !== scope.bookId) {
+      if (scope.bookId && !baseBooks.has(q.bookId)) {
         if (supplement && q.verifiedOrigin) outside.push(q);
       } else if (has(scope.unitIds, q.unitId) && (!pins || pins.has(tuple(q.id, q.version))) && (!baseFilter || baseFilter(q))) {
         native.push(q);
@@ -121,7 +128,7 @@
     // A selected portion of a server unit can contribute only its own proven
     // primary types; the remaining part of that broad unit cannot lend types.
     const permittedTypes = pins || baseFilter ? new Set(native.map(q => tuple(q.unitId, q.typeId))) : null;
-    const links = outside.length && native.every(q => q.verifiedOrigin) ? linkedUnits(books, scope, permittedTypes) : new Set();
+    const links = outside.length && native.every(q => q.verifiedOrigin) ? linkedUnits(books, scope, permittedTypes, baseBooks) : new Set();
     const linked = outside.filter(q => links.has(tuple(q.bookId, q.unitId, q.typeId)));
     const rows = [], used = new Set(), levelCounts = {};
     for (const q of [...shuffled(native), ...shuffled(linked)]) {
@@ -132,7 +139,28 @@
       const key = String(q.level);
       levelCounts[key] = (levelCounts[key] || 0) + 1;
     }
-    return {rows, totalCount:rows.length, levelCounts, inventory:inventory(current, groupOf)};
+    const titleGroups = new Map();
+    for (const q of current) {
+      const id = titleId(q.bookId);
+      if (!titleGroups.has(id)) titleGroups.set(id,new Set());
+      titleGroups.get(id).add(groupOf(q));
+    }
+    const fullBooks = [...titleGroups].map(([id,groups])=>({id,count:groups.size}));
+    const difficulties = {};
+    for (const difficulty of ['쉬움','보통','어려움']) {
+      difficulties[difficulty] = new Set(current.filter(q=>q.difficulty===difficulty).map(groupOf)).size;
+    }
+    const eligibleTitles = new Set(titleGroups.keys());
+    if (!scope.bookId && !scope.difficulty && !scope.unitIds?.length && !scope.typeIds?.length) {
+      for (const id of new Set(books.map(b=>titleId(b.id)))) {
+        if (eligibleTitles.has(id)) continue;
+        const members = new Set(books.filter(b=>titleId(b.id)===id).map(b=>b.id));
+        const linked = linkedUnits(books, scope, null, members);
+        if (current.some(q=>q.verifiedOrigin && linked.has(tuple(q.bookId,q.unitId,q.typeId)))) eligibleTitles.add(id);
+      }
+    }
+    return {rows, totalCount:rows.length, levelCounts, inventory:inventory(current, groupOf), fullBooks,
+      difficulties, eligibleTitles:[...eligibleTitles]};
   }
 
   function plan({scope, rows, count}) {

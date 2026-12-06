@@ -18,7 +18,7 @@ const books = [
 const item = (id,bookId,unitId,typeId='T1') => ({id,originalGroupId:'original-'+id,version:'v-'+id,bookId,unitId,typeId,subject,sourceKind:'existing_print',answerType:'choice',stage:'2',difficulty:'보통'});
 const rows = [item('native','B','U1'),item('other1','OTHER','O1'),item('other2','OTHER','O1'),item('second','B','U2','T2')];
 
-function harness({member=true}={}) {
+function harness({member=true,preview=false}={}) {
   const events={}, windowEvents={}, storage=new Map(), calls={catalog:[],quote:[],start:[],draw:[]};
   let resultVersion=null, failedStart=false, permitted=rows, user=member;
   const store={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
@@ -38,6 +38,7 @@ function harness({member=true}={}) {
   vm.runInContext(curriculum,context);vm.runInContext(supply,context);
   vm.runInContext(ui.replace('return {render:html,fixedStartLabel,','return {_test:{action,criteria,unitOptions,accountChanged,setReceived:()=>{receivedSource={title:"받은 자료"};}},render:html,fixedStartLabel,'),context);
   const runner=window.DSStudentTimed;
+  if(!preview)void runner._test.action('open-settings');
   async function click(dataset){
     const attr='[data-'+Object.keys(dataset)[0].replace(/[A-Z]/g,c=>'-'+c.toLowerCase())+']';
     const button={dataset,closest:selector=>selector.includes('"school"')?{}:null};
@@ -62,7 +63,7 @@ test('subject first and no hidden selection; member free choice and zero remain 
   const h=harness();h.runner.mount();assert.equal(h.calls.catalog.length,0);
   const first=h.runner.render();assert(first.indexOf('data-time-field="subject"')<first.indexOf('data-time-method="book"'));assert(!first.includes('aria-pressed="true"'));
   await h.chooseBook();assert.equal(h.runner._test.criteria().difficulty,undefined);
-  assert.match(h.runner.render(),/출제 가능 2문항 · 요청 10문항/);
+  assert.match(h.runner.render(),/출제 가능 4문항 · 요청 10문항/);
   await h.click({timeMethod:'difficulty'});assert.equal(h.runner._test.criteria().bookId,undefined);
   await h.click({timeDifficulty:'쉬움'});assert.match(h.runner.render(),/출제 가능 0문항/);
   assert(!h.window.DSCSATTimed.render().includes('data-time-range-mode'));
@@ -71,10 +72,10 @@ test('subject first and no hidden selection; member free choice and zero remain 
 
 test('manual time, explicit reduction, approved base-first supplement and stable paid start scope',async()=>{
   const h=harness();await h.chooseBook();const id=h.runner._test.unitOptions().find(u=>u.label==='함수').id;
-  await h.chapter(id);await h.field('minutes',40);await h.field('preset',3);await h.action('quote');
+  await h.chapter(id);await h.field('minutes',40);await h.field('preset',5);await h.action('quote');
   assert.equal(h.calls.quote.length,0);assert.match(h.runner.render(),/2문항 부족/);assert.match(h.runner.render(),/직접 지정한 40분 유지/);
-  await h.action('reduce-count');assert.match(h.runner.render(),/요청 1문항/);
-  await h.field('preset',3);await h.change({timeSupplement:''},'',true);await h.action('quote');
+  await h.action('reduce-count');assert.match(h.runner.render(),/요청 3문항/);
+  await h.field('preset',3);await h.action('quote');
   assert.equal(h.calls.quote.length,1);const q=h.calls.quote[0];assert.equal(q.questionIds[0],'native');
   assert.deepEqual([...q.questionIds].sort(),['native','other1','other2']);assert.equal(q.durationSeconds,2400);
   assert.match(h.runner.render(),/다른 연계교재 <strong>2문항/);assert.match(h.runner.render(),/사용할 포인트 300P/);
@@ -84,7 +85,7 @@ test('manual time, explicit reduction, approved base-first supplement and stable
 
 test('guest confirmation starts no timer and issues the previewed versioned IDs on explicit start',async()=>{
   const h=harness({member:false});await h.chooseBook();const id=h.runner._test.unitOptions().find(u=>u.label==='함수').id;
-  await h.chapter(id);await h.field('preset',3);await h.change({timeSupplement:''},'',true);await h.field('minutes',40);
+  await h.chapter(id);await h.field('preset',3);await h.field('minutes',40);
   await h.action('quote');assert.equal(h.calls.draw.length,0);assert.equal(h.calls.quote.length,0);assert(!h.storage.has('ds-fixed-final-v1-1'));
   assert.match(h.runner.render(),/온라인 풀이 시작/);assert.match(h.runner.render(),/공개 온라인 풀이 · 0P/);
   await h.action('start-public');
@@ -120,7 +121,7 @@ test('a successful member start displays the issued exam and recent conditions c
   await h.action('quote');await h.action('start');
   assert.match(h.runner.render(),/시험 중/);assert.equal(h.calls.start.length,1);
   assert.equal(JSON.parse(h.storage.get('ds-timed-settings-v1')).minutes,35);
-  h.runner._test.accountChanged();await h.action('restore-settings');
+  h.runner._test.accountChanged();await h.action('open-settings');await h.action('restore-settings');
   assert.equal(h.runner._test.criteria().bookId,'B');assert.match(h.runner.render(),/직접 지정한 35분 유지/);
 });
 
@@ -155,4 +156,14 @@ test('received source keeps its original presets, receipt path and separate cont
   assert.match(html,/data-time-action="leave-received"/);assert.doesNotMatch(html,/data-time-method|dst-setup-layout|data-time-supplement/);
   assert.equal(h.runner.canOpenReceived({fileId:'NS-CM2-07.pdf',receiptId:'ticket'}),true);
   assert.equal(h.runner.canOpenReceived({fileId:'NS-CM2-07.pdf',receiptId:'ticket',redownloadable:false}),false);
+});
+
+test('first visit shows a static exam example, then a deliberate entry into preserved settings',async()=>{
+  const h=harness({member:false,preview:true});h.runner.mount();const landing=h.runner.render();
+  assert.match(landing,/시험 화면 예시/);assert.match(landing,/16:40/);assert.match(landing,/답안표/);assert.match(landing,/data-time-action="open-settings"/);
+  assert.doesNotMatch(landing,/data-time-clock|data-time-method|data-time-action="quote"|몸풀기/);
+  assert.equal(h.calls.catalog.length,0);assert.equal(h.calls.draw.length,0);assert.equal(h.calls.start.length,0);
+  await h.action('open-settings');await h.chooseBook();await h.field('minutes',40);await h.field('preset',2);
+  await h.action('view-preview');assert.match(h.runner.render(),/시험 화면 예시/);assert(!h.runner.render().includes('data-time-field'));
+  await h.action('open-settings');assert.match(h.runner.render(),/직접 지정한 40분 유지/);assert.match(h.runner.render(),/요청 2문항/);
 });

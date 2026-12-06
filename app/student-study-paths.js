@@ -2194,13 +2194,9 @@ function bind(container,options={}){
 // These first-visit examples are already public and separate from timed exam sets.
 const publicSamples=BANK.filter(q=>q.sourceKind==='original'&&q.rights==='deltaskill-original'&&
  q.course==='types'&&!q.originalQuestionId&&q.subject==='공통수학2'&&q.unit==='유리함수와 무리함수');
-function timedWarmup(){
- const q=publicSamples.find(row=>row.id==='dssp1-t2')||publicSamples[0];
- return q&&{subject:q.subject,unit:q.subunit,prompt:q.prompt,options:[...q.options],answer:q.answer};
-}
 function publicTimedOriginals(){
  return BANK.filter(q=>q.sourceKind==='original'&&q.rights==='deltaskill-original'&&q.course==='supplement'&&
   BOOKS.some(b=>b.id===q.book&&b.ids.includes(q.originalQuestionId||q.id))).map(q=>({...q,options:[...q.options],solution:[...q.solution]}));
 }
-window.DSStudentStudyPaths={publicTimedOriginals,timedWarmup,render,bind,snapshot:()=>lastController?.snapshot()||null,showHistory:()=>lastController?.showHistory(),resume:()=>lastController?.resume()||false,courses:COURSES.map(c=>({...c})),catalog:()=>BANK.map(({id,version,course,type,level,subject,unit,book,sourceKind})=>({id,version,course,type,level,subject,unit,book,sourceKind})),books:BOOKS.map(b=>({...b,ids:[...b.ids]})),validateState:clean,mergeProgress};
+window.DSStudentStudyPaths={publicTimedOriginals,render,bind,snapshot:()=>lastController?.snapshot()||null,showHistory:()=>lastController?.showHistory(),resume:()=>lastController?.resume()||false,courses:COURSES.map(c=>({...c})),catalog:()=>BANK.map(({id,version,course,type,level,subject,unit,book,sourceKind})=>({id,version,course,type,level,subject,unit,book,sourceKind})),books:BOOKS.map(b=>({...b,ids:[...b.ids]})),validateState:clean,mergeProgress};
 })();

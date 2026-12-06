@@ -3,12 +3,25 @@
 (() => {
   'use strict';
   const normalized = title => String(title || '').trim().replace(/^\d+\s+/, '');
+  function titleId(id) {
+    return /^GJCALC1-S[1-4]$/.test(id) ? 'GJCALC1' : id;
+  }
+  function titles(books) {
+    const byId = new Map();
+    for (const book of books) {
+      const id = titleId(book.id);
+      if (!byId.has(id)) byId.set(id,{id,label:id==='GJCALC1'?'고쟁이 미적분Ⅰ':book.label});
+    }
+    return [...byId.values()];
+  }
   const editions = new Map();
   const chapters = window.DSTimedWorkbookChapters || {};
   const chapterByPin = new Map();
   for (const [book, entries] of Object.entries(chapters)) {
     for (const entry of entries) {
-      for (const pin of entry.pins) chapterByPin.set(pin, {book, unit:entry.unit, title:entry.title});
+      for (const pin of entry.pins) chapterByPin.set(pin, {
+        book, unit:entry.unit, title:entry.title, originGroup:entry.originGroups?.[pin]
+      });
     }
   }
 
@@ -52,12 +65,12 @@
       row.locations.push({book:b.id,unit:unit.id,chapter});
     }
     for (const b of books || []) {
-      if (b.subject !== subject || (bookId && b.id !== bookId)) continue;
+      if (b.subject !== subject || (bookId && b.id !== bookId && titleId(b.id) !== bookId)) continue;
       for (const u of b.units || []) {
         const fine = chapters[b.id]?.filter(e => e.unit === u.id);
         if (fine?.length) {
           if (bookId) {
-            for (const e of fine) add(u.id + ':' + e.title,e.title,b,u,e.title,true);
+            for (const e of fine) add((bookId==='GJCALC1'?bookId:u.id) + ':' + e.title,e.title,b,u,e.title,true);
           } else {
             for (const e of fine) for (const name of commonTitles(e.title)) add(name,name,b,u,e.title,true);
           }
@@ -65,7 +78,12 @@
         else for (const name of commonTitles(u.label)) add(name,name,b,u,null,true);
       }
     }
-    return [...options.values()];
+    const choices = [...options.values()];
+    if (bookId === 'GJCALC1') {
+      const section = u => u.ids.some(id=>id.endsWith('-DERIVATIVE')) ? 0 : 1;
+      choices.sort((a,b)=>section(a)-section(b)||a.label.localeCompare(b.label,'ko',{numeric:true}));
+    }
+    return choices;
   }
 
   function filterFor(selected) {
@@ -78,5 +96,8 @@
       return bound?.book === r.book && bound.unit === r.unit && bound.title === r.chapter;
     });
   }
-  window.DSTimedCurriculum = {units,filterFor,prepare};
+  function originGroup(q) {
+    return editions.get(q.id + '@' + q.version)?.originGroup || null;
+  }
+  window.DSTimedCurriculum = {units,filterFor,prepare,originGroup,titleId,titles};
 })();

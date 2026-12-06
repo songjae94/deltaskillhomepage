@@ -225,3 +225,43 @@
   #content .ds-timed .dst-setup-layout { grid-template-columns:minmax(0,1fr) }
   #content .ds-timed .dst-setup-layout .dst-warmup-fold { grid-column:1 }
 }
+
+@media screen {
+  #content .ds-timed .dst-preview-layout { grid-template-columns:minmax(0,1.7fr) minmax(235px,1fr); align-items:start }
+  #content .ds-timed .dst-preview-paper,#content .ds-timed .dst-preview-side { min-width:0 }
+  #content .ds-timed .dst-preview-clock { display:flex; align-items:center; justify-content:space-between; padding:10px 18px; margin-bottom:12px; background:#383a36; border-top:2px solid #917450; border-radius:4px; color:#fffaf0; font-size:14px }
+  #content .ds-timed .dst-preview-clock strong { color:inherit; font-weight:700; font-size:25px; line-height:1.2; font-variant-numeric:tabular-nums }
+  #content .ds-timed .dst-demo-sheet { min-height:235px; padding:24px 26px; box-sizing:border-box }
+  #content .ds-timed .dst-demo-question { display:flex; gap:14px; align-items:baseline; margin-top:22px; color:#282721; font:500 var(--ds-q-size,19px)/1.69 "DS Exam Noto Serif KR","Nanum Myeongjo","AppleMyungjo",Batang,serif }
+  #content .ds-timed .dst-demo-question>b { font-family:inherit; font-size:1.25em; line-height:1.2 }
+  #content .ds-timed .dst-demo-choices { display:flex; flex-wrap:wrap; gap:8px 16px; margin:18px 0 0; padding:0; list-style:none; color:#282721; font:500 var(--ds-q-size,19px)/1.69 "DS Exam Noto Serif KR","Nanum Myeongjo","AppleMyungjo",Batang,serif }
+  #content .ds-timed .dst-demo-choices li { white-space:nowrap }
+  #content .ds-timed .dst-preview-answer { padding:18px; background:#f9f6ed; border:1px solid #c2b5a3; box-shadow:1px 3px 4px #41372222 }
+  #content .ds-timed .dst-preview-answer h2 { margin:0 0 12px; font-size:18px; color:#35352f }
+  #content .ds-timed .dst-preview-answer ol { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; list-style:none; margin:0; padding:0 }
+  #content .ds-timed .dst-preview-answer li { border:1px solid #b3b0a2; border-radius:3px; background:#fbfaf5; color:#4d4b43; text-align:center; padding:6px 1px; font-variant-numeric:tabular-nums }
+  #content .ds-timed .dst-preview-answer .dst-demo-answered { background:#dfe7dc; border-color:#8c9d87; color:#364c39 }
+  #content .ds-timed .dst-preview-answer .dst-demo-current { border:2px solid #625268; padding-block:5px; font-weight:700 }
+  #content .ds-timed .dst-preview-start { margin-top:15px; padding:16px; border-radius:5px; background:#f3efe6; color:#36372f }
+  #content .ds-timed .dst-preview-start p { margin:0; font-size:14px }
+  #content .ds-timed .dst-settings-layout { display:block; grid-template-columns:minmax(0,1fr) }
+  #content .ds-timed .dst-settings-layout .dst-config { width:100%; box-sizing:border-box; position:static }
+  #content .ds-timed .dst-preview-back { display:inline-block; margin:0 0 8px; background:none; color:#3d474b; border:0; padding:4px 0; box-shadow:none; font:inherit; font-size:14px; text-decoration:underline; text-underline-offset:3px; cursor:pointer }
+}
+@media screen and (max-width:740px) {
+  #content .ds-timed .dst-preview-layout { grid-template-columns:minmax(0,1fr); gap:12px }
+  #content .ds-timed .dst-demo-sheet { min-height:0; padding:16px }
+  #content .ds-timed .dst-demo-question { margin-top:14px; gap:9px; font-size:16px }
+  #content .ds-timed .dst-demo-choices { margin-top:12px; column-gap:14px; font-size:16px }
+  #content .ds-timed .dst-preview-answer { padding:10px 14px }
+  #content .ds-timed .dst-preview-answer h2 { margin-bottom:6px; font-size:15px }
+  #content .ds-timed .dst-preview-answer li { padding-block:3px }
+  #content .ds-timed .dst-preview-answer .dst-demo-current { padding-block:2px }
+  #content .ds-timed .dst-preview-start { margin-top:8px; padding:10px 14px }
+}
+@media screen {
+  html[data-design] body.working-body[data-page] #content#content .ds-timed .dst-preview-layout .dst-demo-sheet { min-height:235px!important; padding:24px 26px!important }
+}
+@media screen and (max-width:740px) {
+  html[data-design] body.working-body[data-page] #content#content .ds-timed .dst-preview-layout .dst-demo-sheet { min-height:0!important; padding:16px!important }
+}

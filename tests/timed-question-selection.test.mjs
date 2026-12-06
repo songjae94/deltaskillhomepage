@@ -35,6 +35,37 @@ function harness(questions, extra = {}) {
   return {window, calls, api, read:(patch = {}) => api.load({scope:baseScope, books, member:true, ...patch})};
 }
 
+test('two workbook stages derived from one source can appear only once in a whole-subject exam', async () => {
+  const h = harness([row('stage2'), peer('stage4'), row('another')]);
+  h.window.DSTimedOriginalGroups.lookup = () => null;
+  let prepared = false;
+  h.window.DSTimedCurriculum = {
+    async prepare(rows) { assert.equal(rows.length,3); prepared=true; },
+    originGroup(q) { assert(prepared); return q.id === 'another' ? 'distinct' : 'shared'; }
+  };
+  const result = await h.read({scope:{subject}});
+  assert.equal(result.totalCount,2);
+});
+
+test('one textbook title pools its own stages before other titles and sends only server book and unit IDs', async () => {
+  const stages = ['GJCALC1-S1','GJCALC1-S2'];
+  const [first,second] = stages;
+  const catalogs = stages.map((id,i)=>({id,subject,units:[{id:'chapter'+i,label:'함수',types:[{id:'T',label:'합성함수'}]}]}));
+  const h = harness([row('alias1',{bookId:first,unitId:'chapter0',originalGroupId:'one'}),
+    row('alias2',{bookId:second,unitId:'chapter1',originalGroupId:'one'}),
+    row('other-original',{bookId:second,unitId:'chapter1'}),peer('extra')]);
+  h.window.DSTimedCurriculum={titleId:id=>stages.includes(id)?'GJCALC1':id};
+  const scope={subject,bookId:'GJCALC1',unitIds:[],typeIds:[]};
+  const result=await h.read({scope,books:[...catalogs,books[1]],supplement:true});
+  assert.equal(result.totalCount,3);
+  const plan=h.api.plan({scope,rows:result.rows,count:3});
+  assert(plan.rows.slice(0,2).every(q=>stages.includes(q.bookId)));
+  assert.equal(plan.rows[2].bookId,'peer');
+  assert.equal(plan.selectionScope.bookId,undefined);
+  assert(!plan.selectionScope.unitIds.includes('GJCALC1'));
+  assert.equal(result.fullBooks.find(b=>b.id==='GJCALC1').count,2);
+});
+
 test('book priority, exact primary type and unit, logical dedup and pinned quote/draw agree', async () => {
   const h = harness([peer('linked'), peer('wrong-unit',{unitId:'P2'}), peer('alias',{familyId:'f'}),
     row('native',{familyId:'f'}), row('int',{answerType:'integer'}), peer('secondary',{typeId:'X',typeIds:['T']}),

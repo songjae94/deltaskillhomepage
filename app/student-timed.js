@@ -70,9 +70,9 @@ function normalizeGuestCount(){const sizes=guestSizes(publicCandidates(grade,boo
 const subjects=['공통수학2','미적분Ⅰ','기하','확률과 통계'];
 const presets=[10,20,25];
 let currentSubject=subjects[0],dialogMode='';
-let warmupChoice=null;
+let settingsOpen=false,previewRequested=false;
 const unitRange=createTimedUnitRange();let rangeError='',quotedSelectionScope=null;
-let selectionMode='',difficulty='',fixedSetId='',supplement=false,manualTime=false,confirmedPlan=null;
+let selectionMode='',difficulty='',fixedSetId='',manualTime=false,confirmedPlan=null;
 const selector=()=>window.DSTimedQuestionSelection;
 function usePlanner(){return !csat&&!receivedSource&&!fixedTimed()&&(signed()||guestWorkbook());}
 function updateCount(value){count=value;if(!manualTime)minutes=count*2;}
@@ -86,17 +86,17 @@ const label=q=>gradeNames[q.grade]+' · '+q.unit;
 const recentKey='ds-timed-settings-v1';
 function settingsSnapshot(){
  const range=unitRange.snapshot();
- return {subject:currentSubject,selectionMode,book,difficulty,fixedSetId,type,level,supplement,manualTime,minutes,count,selected:range.applied,rangeMode:range.appliedMode};
+ return {subject:currentSubject,selectionMode,book,difficulty,fixedSetId,type,level,manualTime,minutes,count,selected:range.applied,rangeMode:range.appliedMode};
 }
 function recentSettings(){try{return JSON.parse(sessionStorage.getItem(recentKey));}catch{return null;}}
 function rememberSettings(){if(!csat&&!receivedSource)try{sessionStorage.setItem(recentKey,JSON.stringify(settingsSnapshot()));}catch{}}
 function restoreSettings(saved){
  if(!saved||!subjects.includes(saved.subject)||!['book','difficulty'].includes(saved.selectionMode))return false;
  currentSubject=saved.subject;grade=gradeNames.indexOf(currentSubject);selectionMode=saved.selectionMode;
- book=selectionMode==='book'&&subjectBooks().some(b=>b.id===saved.book)?saved.book:'';
- difficulty=selectionMode==='difficulty'&&['어려움','보통','쉬움'].includes(saved.difficulty)?saved.difficulty:'';
+ const savedBook=window.DSTimedCurriculum.titleId(saved.book);
+ book=selectionMode==='book'&&bookChoices().some(b=>b.id===savedBook)?savedBook:'';
+ difficulty=selectionMode==='difficulty'&&['전체','어려움','보통','쉬움'].includes(saved.difficulty)?saved.difficulty:'';
  fixedSetId=saved.fixedSetId||'';if(!fixedTimed()||!signed()&&!fixedTimed()?.guestTimed)fixedSetId='';
- supplement=Boolean(book&&saved.supplement);
  unit='';unitRange.reset();type='';
  if(saved.rangeMode==='multiple'){
   unitRange.begin('multiple');
@@ -111,7 +111,7 @@ function restoreSettings(saved){
  minutes=manualTime?saved.minutes:count*2;
  return true;
 }
-function accountChanged(){selectionMode='';supplement=false;manualTime=false;confirmedPlan=null;difficulty='';fixedSetId='';unitRange.reset();rangeError='';quotedSelectionScope=null;warmupChoice=null;currentSubject=subjects[0];grade=1;book='';unit='';type='';level='';count=10;minutes=20;exam.reset();dialogMode='';receivedSource=null;epoch++;seq++;remote=null;remoteStatus='';resources.clear();reviewLoads.clear();catalogById.clear();subjectInventory.clear();active=null;quote=null;notice='';busy=false;selection=[];}
+function accountChanged(){selectionMode='';manualTime=false;confirmedPlan=null;difficulty='';fixedSetId='';unitRange.reset();rangeError='';quotedSelectionScope=null;settingsOpen=false;previewRequested=false;currentSubject=subjects[0];grade=1;book='';unit='';type='';level='';count=10;minutes=20;exam.reset();dialogMode='';receivedSource=null;epoch++;seq++;remote=null;remoteStatus='';resources.clear();reviewLoads.clear();catalogById.clear();menuStocks.clear();subjectInventory.clear();active=null;quote=null;notice='';busy=false;selection=[];}
 let previousMember=signed(),claiming=false;
 const resultKey=csat?'ds-csat-timed-submit-v1':'ds-school-timed-submit-v1';
 const trialHash=csat?'#csat':'#student';
@@ -167,7 +167,7 @@ window.addEventListener('ds-session-change',()=>{
  }
  const preserved=!csat&&!receivedSource&&!previousMember&&signed()&&selectionReady()?settingsSnapshot():null;
  if(previousMember&&!signed()){if(!csat)try{sessionStorage.removeItem(recentKey);}catch{}clearTrial();try{sessionStorage.removeItem('ds-member-timed-drafts-v1');}catch{}}
- previousMember=signed();accountChanged();if(preserved&&restoreSettings(preserved)&&!resultTicket())void loadCatalog();
+ previousMember=signed();accountChanged();if(preserved&&restoreSettings(preserved)&&!resultTicket()){settingsOpen=true;void loadCatalog();}
 });
 window.addEventListener('storage',event=>{
  if(event.key==='ds_tk'||event.key==='ds_logout_epoch'||event.key===null){
@@ -407,6 +407,7 @@ const exam=window.DSTimedExam.create({
  scope,getActive:()=>active,known,clock,remaining,title,paperQuestion,questionContent,displayedAnswer,
  recordAnswer,finish:()=>action('finish'),paint,escape,math,guestLoginUrl,signed
 });
+const menuStocks=new Map();
 const catalogById=new Map(), resources=new Map(), subjectInventory=new Map(), reviewLoads=new Map();
 function inventoryOption(id,label,available){
  if(!Number.isInteger(available))return [id,label];
@@ -432,7 +433,8 @@ function inInventory(bookId,unitId,subject=currentSubject){
 let receivedSource=null;
 let remote=null,remoteStatus='',seq=0,type='',scopeMode='specific';
 function subjectBooks(){return (window.DSWorkbookScope?.books||[]).filter(b=>b.subject===currentSubject);}
-function selectedBook(){return subjectBooks().find(b=>b.id===book);}
+function bookChoices(){return window.DSTimedCurriculum.titles(subjectBooks());}
+function selectedBook(){return bookChoices().find(b=>b.id===book);}
 function unitOptions(){
  if(!csat&&!receivedSource)return window.DSTimedCurriculum.units({books:subjectBooks(),subject:currentSubject,bookId:book||''});
  if(book)return selectedBook()?.units||[];
@@ -447,7 +449,7 @@ function criteria(){
  const t=typeOptions().find(t=>t.id===type);
  const typeIds=!type||scopeMode==='unit'?[]:scopeMode==='family'&&t?.familyId?typeOptions().filter(x=>x.familyId===t.familyId).map(x=>x.id):[type];
  const fixed=fixedTimed();if(fixed)return {purpose:'timeattack',sourceKind:'existing_print',subject:currentSubject,difficulty,fixedSetId:fixed.id,fixedSetRevision:signed()?fixed.revision:fixed.guestRevision,unitIds:[],typeIds:[]};
- return {purpose:'timeattack',sourceKind:'existing_print',subject:currentSubject,...(difficulty?{difficulty}:{}),...(book?{bookId:book}:{}),unitIds:appliedUnitIds(),typeIds:[...new Set(typeIds)]};
+ return {purpose:'timeattack',sourceKind:'existing_print',subject:currentSubject,...(difficulty&&difficulty!=='전체'?{difficulty}:{}),...(book?{bookId:book}:{}),unitIds:appliedUnitIds(),typeIds:[...new Set(typeIds)]};
 }
 function pendingUnitRange(){if(csat||receivedSource)return false;const r=unitRange.snapshot();return r.draftMode!==r.appliedMode||r.draftMode!=='single'&&(r.draft.length!==r.applied.length||r.draft.some(id=>!r.applied.includes(id)));}
 function currentSelectionScope(){if(csat||receivedSource)return undefined;const c=criteria();return {subject:c.subject,...(c.difficulty?{difficulty:c.difficulty}:{}),...(c.fixedSetId?{fixedSetId:c.fixedSetId,fixedSetRevision:c.fixedSetRevision}:{}),...(c.bookId?{bookId:c.bookId}:{}),unitIds:[...c.unitIds],typeIds:[...c.typeIds],...(level?{level:String(level)}:{})};}
@@ -479,7 +481,7 @@ async function openReceived(row,delivery){
  if(active?.kind==='custom'&&active.dirty)await flushDraft(active);
  if(epoch!==sessionEpoch||!signed()||!tab?.isConnected)throw Error('session_changed');
  unitRange.reset();rangeError='';quotedSelectionScope=null;
- selectionMode='';difficulty='';fixedSetId='';supplement=false;manualTime=false;confirmedPlan=null;
+ selectionMode='';difficulty='';fixedSetId='';manualTime=false;confirmedPlan=null;
  receivedSource={receiptId:row.receiptId,pins:new Set(pins),title:row.title||'유리함수와 무리함수',lastSet:savedReceiptSet(row.receiptId)};
  grade=1;currentSubject=subjects[0];book='OL-type-CM2';unit='';type='';level='';scopeMode='specific';count=10;minutes=20;
  active=null;remote=null;quote=null;req=null;selection=[];remoteStatus='';notice='';seq++;
@@ -500,18 +502,36 @@ function cleanRemote(r){
  return (r.questions||[]).filter(q=>typeof q.id==='string'&&!byId.has(q.id)&&typeof q.version==='string'&&q.id.length<220).map(q=>({...q,level:q.stage??q.level??null}));
 }
 function preparedSelectionKey(){const selected=currentSelectionScope();return selected?JSON.stringify({...selected,unitIds:[...selected.unitIds].sort(),typeIds:[...(selected.typeIds||[])].sort(),epoch,member:signed()}):null;}
+async function readMenuStock(subject){
+ const existing=menuStocks.get(subject);
+ if(existing&&Date.now()-existing.at<60000)return existing.task;
+ const accountEpoch=epoch,member=signed(),entry={at:Date.now()};
+ entry.task=selector().load({scope:{subject},member,books:(window.DSWorkbookScope?.books||[]).filter(b=>b.subject===subject)}).then(result=>{
+  if(epoch===accountEpoch&&member===signed()&&menuStocks.get(subject)===entry)entry.value=result;
+  return result;
+ }).catch(error=>{if(menuStocks.get(subject)===entry)menuStocks.delete(subject);throw error;});
+ menuStocks.set(subject,entry);return entry.task;
+}
+async function refreshMenuStock(){
+ const subject=currentSubject,accountEpoch=epoch;
+ try{
+  const result=await readMenuStock(subject);
+  if(!result.totalCount)await Promise.allSettled(subjects.filter(s=>s!==subject).map(readMenuStock));
+ }catch{/* A failed inventory request leaves choices available for a direct retry. */}
+ if(settingsOpen&&subject===currentSubject&&accountEpoch===epoch&&!active)paint();
+}
 async function loadCatalog({prepare=false}={}){
  const own=++seq,member=signed();quote=null;confirmedPlan=null;dialogMode='';remote=null;remoteStatus='';
- if(!csat&&!receivedSource&&(!selectionReady()||pendingUnitRange())){paint();return;}
+ if(!csat&&!receivedSource&&(!selectionReady()||pendingUnitRange())){paint();if(settingsOpen&&selectionMode&&!pendingUnitRange())void refreshMenuStock();return;}
  remoteStatus='문항 수 확인 중…';paint();
  try{
  if(usePlanner()){
   const scope=currentSelectionScope();
   const selected=unitRange.ids(unit);
   const baseFilter=selected.length?window.DSTimedCurriculum.filterFor(unitOptions().filter(u=>selected.includes(u.id))):null;
-  const result=await selector().load({scope,member,supplement:selectionMode==='book'&&supplement,books:subjectBooks(),baseFilter});
+  const result=await selector().load({scope,member,supplement:selectionMode==='book',books:subjectBooks(),baseFilter});
   if(own!==seq||signed()!==member)return;
-  remote={rows:result.rows,planner:true};
+  remote={rows:result.rows,planner:true,fullBooks:result.fullBooks};
   for(const q of result.rows)catalogById.set(q.id,q);
   remoteStatus='';return;
  }
@@ -564,8 +584,11 @@ function rangeDescription(){
 }
 function sourceComposition(plan){
  if(!plan?.byBook?.length)return '';
- const books=subjectBooks();
- return '<h3>교재별 출제 문항</h3><ul class="dst-composition">'+plan.byBook.map(row=>'<li>'+escape(books.find(b=>b.id===row.bookId)?.label||row.bookId||'기타 출처')+' <strong>'+row.count+'문항</strong></li>').join('')+'</ul>';
+ const titles=bookChoices(), totals=new Map();
+ for(const row of plan.byBook){
+  const id=window.DSTimedCurriculum.titleId(row.bookId);totals.set(id,(totals.get(id)||0)+row.count);
+ }
+ return '<details class="dst-sources"><summary>출제 교재 보기</summary><ul class="dst-composition">'+[...totals].map(([id,n])=>'<li>'+escape(titles.find(b=>b.id===id)?.label||id||'기타 출처')+' <strong>'+n+'문항</strong></li>').join('')+'</ul></details>';
 }
 function rangeControls(){
  if(csat||receivedSource)return '';
@@ -573,6 +596,16 @@ function rangeControls(){
  const list=multiple?'<div class="dst-unit-choices">'+units.map(u=>'<label><input type="checkbox" data-time-range-unit="'+escape(u.id)+'"'+(state.draft.includes(u.id)?' checked':'')+'>'+escape(u.label||u.id)+'</label>').join('')+'</div>':'';
  const selected=multiple&&state.draft.length?'<details class="dst-selected-units"><summary>선택한 '+state.draft.length+'개 단원</summary>'+units.filter(u=>state.draft.includes(u.id)).map(u=>'<button type="button" data-time-remove-unit="'+escape(u.id)+'" aria-label="'+escape(u.label)+' 선택 해제">'+escape(u.label)+' ×</button>').join('')+'</details>':'';
  return '<fieldset class="dst-range"><legend>'+(book?'교재 목차':'연결된 교과 단원')+'</legend><label>출제 범위<select data-time-range-mode>'+options([['single','전체 단원'],['multiple','단원 직접 선택 (복수 선택)',!units.length]],state.draftMode)+'</select></label>'+list+selected+(multiple&&!state.draft.length?'<p role="status">단원을 하나 이상 선택하세요.</p>':'')+'</fieldset>';
+}
+function recoveryBooks(available){
+ const titles=bookChoices(), full=(remote?.fullBooks||[]).filter(row=>row.count>available && titles.some(b=>b.id===row.id));
+ const choices=full.sort((a,b)=>Number(b.id===book)-Number(a.id===book)||b.count-a.count).slice(0,3);
+ if(!choices.length)return '';
+ return '<div class="dst-recovery"><p>전체 단원에서 다시 고르기</p>'+choices.map(row=>
+  '<button type="button" data-time-recovery="'+escape(row.id)+'">'+escape(titles.find(b=>b.id===row.id).label)+' · '+row.count+'문항</button>').join('')+'</div>';
+}
+function fixedChoicesFor(d){
+ return (window.DSTimedFixedSets||[]).some(set=>set.subject===currentSubject&&set.difficulty===d&&(signed()||set.guestTimed));
 }
 function customSetup(){
  if(receivedSource){
@@ -583,19 +616,23 @@ function customSetup(){
   return '<div class="dst-fields">'+preset+'</div><p role="status" data-time-availability>'+escape(availability)+'</p>'+retry+'<button class="dst-start" data-time-action="quote"'+(busy||!enough?' disabled':'')+'>시험 시작</button>';
  }
  const fixed=fixedTimed(),choosing=!csat;
- const books=subjectBooks(),types=typeOptions();
+ const books=bookChoices(),types=typeOptions(),stock=menuStocks.get(currentSubject)?.value;
  const subject=field('subject','과목',subjects.map(x=>[x,x]),currentSubject);
  const method='<fieldset class="dst-difficulty"><legend>출제 기준</legend>'+[['difficulty','난이도 + 단원'],['book','연계교재 + 단원']].map(([id,label])=>'<button type="button" data-time-method="'+id+'" aria-pressed="'+(selectionMode===id)+'">'+label+'</button>').join('')+'</fieldset>';
- const difficult=selectionMode==='difficulty'?'<fieldset class="dst-difficulty"><legend>난이도</legend>'+[['어려움','높음'],['보통','보통'],['쉬움','쉬움']].map(([code,label])=>'<button type="button" data-time-difficulty="'+code+'" aria-pressed="'+(difficulty===code)+'">'+label+'</button>').join('')+'</fieldset>':'';
+ const difficult=selectionMode==='difficulty'?'<fieldset class="dst-difficulty"><legend>난이도</legend>'+[['전체','전체 난이도'],['어려움','높음'],['보통','보통'],['쉬움','쉬움']].map(([code,label])=>'<button type="button" data-time-difficulty="'+code+'"'+(stock&&code!=='전체'&&!stock.difficulties[code]&&!fixedChoicesFor(code)?' disabled':'')+' aria-pressed="'+(difficulty===code)+'">'+label+'</button>').join('')+'</fieldset>':'';
  const fixedChoices=(window.DSTimedFixedSets||[]).filter(s=>s.subject===currentSubject&&s.difficulty===difficulty&&(signed()||s.guestTimed===true));
  const fixedField=fixedChoices.length?field('fixedSet','고난도 세트',[['','단원으로 구성'],...fixedChoices.map(s=>[s.id,s.label+' · 20문항'])],fixedSetId):'';
- const bookField=selectionMode==='book'?field('book','연계교재',[['','교재를 선택하세요'],...books.map(b=>[b.id,b.label])],book):'';
+ const bookField=selectionMode==='book'?field('book','연계교재',[['','교재를 선택하세요'],...books.map(b=>[b.id,b.label,!!stock&&!stock.eligibleTitles.includes(b.id)])],book):'';
  const recent=choosing&&recentSettings()?'<button type="button" data-time-action="restore-settings">최근 시험 조건 불러오기</button>':'';
  const controls=choosing?recent+'<div class="dst-fields">'+subject+'</div>'+method+difficult+'<div class="dst-fields">'+bookField+fixedField+'</div>':'';
+ if(choosing&&stock&&!stock.totalCount&&!fixedChoicesFor(difficulty)){
+  const others=subjects.filter(s=>menuStocks.get(s)?.value?.totalCount>0);
+  const names=others.map(s=>escape(s)).join(' · ');
+  return controls+'<p role="status">현재 이 과목에서 출제할 수 있는 문항이 없습니다.'+(names?' 과목에서 '+names+'을 선택해 주세요.':'')+'</p>';
+ }
  if(choosing&&!selectionReady())return controls+'<p data-time-availability>'+(!selectionMode?'출제 기준을 선택해 주세요.':selectionMode==='book'?'연계교재를 선택해 주세요.':'난이도를 선택해 주세요.')+'</p>';
  const range=choosing&&!fixed?rangeControls():'';
  const extras=choosing&&!fixed?'<details class="dst-extra"'+(type||level?' open':'')+'><summary>유형·변형 단계 설정</summary><div class="dst-fields">'+field('type','유형',[['','전체 유형'],...types.map(t=>[t.id,t.label])],type)+field('level','변형 단계',[['','여러 단계 섞기'],...[1,2,3,4].map(n=>[n,n+'단계'])],level)+'</div></details>':'';
- const allowSupplement=choosing&&book?'<label class="dst-supplement"><input type="checkbox" data-time-supplement'+(supplement?' checked':'')+'>기준 교재의 문항이 부족하면 같은 유형의 다른 교재 문항으로 채우기</label>':'';
  const available=remote?availableCount():null;
  const counts=fixed?[20]:choosing?timedCountOptions(null):presets;
  const preset=field('preset','요청 문항 수',counts.map(n=>[n,n+'문항']),count);
@@ -606,8 +643,9 @@ function customSetup(){
  const retry=!remote&&remoteStatus&&remoteStatus!=='문항 수 확인 중…'?'<button type="button" data-time-action="catalog">문항 수 다시 확인</button>':'';
  const reduce=choosing&&!fixed&&available>0&&available<count?'<button type="button" data-time-action="reduce-count">'+available+'문항으로 변경</button>':'';
  const timeHint=choosing?'<p class="dst-time-hint">추천 시간 '+(2*count)+'분'+(manualTime?' · 직접 지정한 '+minutes+'분 유지':'')+'</p>':'';
- const start='<p role="status" data-time-availability>'+escape(message)+'</p>'+retry+reduce+'<button class="dst-start" data-time-action="quote"'+(busy||!enough?' disabled':'')+'>시험지 구성 확인</button>';
- return controls+range+extras+allowSupplement+'<div class="dst-fields dst-exam-amount">'+preset+time+'</div>'+timeHint+start;
+ const alternatives=choosing&&!fixed&&available!==null&&available<count?recoveryBooks(available):'';
+ const start='<p role="status" data-time-availability>'+escape(message)+'</p>'+retry+reduce+alternatives+'<button class="dst-start" data-time-action="quote"'+(busy||!enough?' disabled':'')+'>시험지 구성 확인</button>';
+ return controls+range+extras+'<div class="dst-fields dst-exam-amount">'+preset+time+'</div>'+timeHint+start;
 }
 function startDialog(){
  if(!dialogMode)return '';
@@ -690,18 +728,22 @@ async function restoreSchoolResult(){
   setTicket({...ticket,owner});saveFixed();if(claim)replaceTrialQuery();exam.reset();paint();showExamStart();
  }finally{claiming=false;}
 }
-function warmupResult(q){
- return warmupChoice===q.answer?'정답이에요.':'정답은 '+('①②③④⑤'[q.answer])+'번이에요.';
-}
-function warmupPaper(q){
- const checked=warmupChoice!==null;
- const options=q.options.map((value,index)=>`<label><input type="radio" name="timed-warmup-answer" value="${index}" ${warmupChoice===index?'checked':''}><span class="ssp-option-no">${'①②③④⑤'[index]}</span><span>${value}</span></label>`).join('');
- return `<article class="quick-paper ta-question-v18 dst-sheet dst-warmup">
- <div class="paper-heading"><span>${escape(q.subject)} · ${escape(q.unit)}</span></div>
- <div class="dst-prompt question-stem">${q.prompt}</div>
- <fieldset class="ssp-options dst-warmup-options" aria-label="몸풀기 답 선택">${options}</fieldset>
- <div data-warmup-result ${checked?'class="dst-feedback"':'hidden'}><p role="status">${checked?warmupResult(q):''}</p>
- <button type="button" data-warmup-setup>시험 조건 보기</button></div></article>`;
+function examPreview(){
+ const formula=window.DSMathTypeset?math('$f(x)=x^3-3x$'):'<var>f</var>(<var>x</var>) = <var>x</var><sup>3</sup> − 3<var>x</var>';
+ const requested=window.DSMathTypeset?math("$f'(2)$"):'<var>f</var>′(2)';
+ const choices=[3,6,9,12,15].map((n,i)=>'<li><span>'+'①②③④⑤'[i]+'</span> '+n+'</li>').join('');
+ const answers=Array.from({length:10},(_,i)=>'<li'+(i<2?' class="dst-demo-answered"':i===2?' class="dst-demo-current"':'')+'>'+String(i+1).padStart(2,'0')+'</li>').join('');
+ return `<div class="ta-layout-v18 dst-layout dst-preview-layout">
+ <div class="dst-preview-paper">
+  <div class="dst-preview-clock"><span>남은 시간</span><strong>16:40</strong></div>
+  <article class="quick-paper dst-sheet dst-demo-sheet" aria-label="타임어택 예시 문항">
+   <div class="paper-heading"><span>미적분Ⅰ · 미분계수와 도함수</span><span>3 / 10</span></div>
+   <div class="dst-demo-question"><b>03</b><div>다항함수 ${formula}에 대하여 ${requested}의 값은?</div></div>
+   <ol class="dst-demo-choices">${choices}</ol>
+  </article>
+ </div>
+ <aside class="dst-preview-side"><div class="dst-preview-answer"><h2>답안표</h2><ol aria-label="답안 예시, 10문항 중 2문항 응답, 현재 3번">${answers}</ol></div>
+ <div class="dst-preview-start"><p>과목과 범위를 골라 나만의 타임어택을 만드세요.</p><button type="button" class="dst-start" data-time-action="open-settings">시험지 만들기</button></div></aside></div>`;
 }
 function setup(){
  if(signed()&&resultTicket())return gradeError?'<p role="status">답안은 보관되어 있습니다. 채점을 다시 확인해 주세요.</p><button type="button" data-time-action="retry-grade">채점 다시 확인</button>':'<p role="status">제출한 답안을 채점하고 있어요.</p>';
@@ -712,13 +754,14 @@ function setup(){
   return prior?.status==='running'&&!signed()?setup.replace('data-time-action="quote"','data-time-action="resume-public"'):setup;
  }
  const member=signed();
- const warmup=window.DSStudentStudyPaths?.timedWarmup?.();
  if(receivedSource)return `<div class="ta-top-v18"><h1>타임어택</h1><span>${escape(receivedSource.title)}</span></div>
- <div class="ta-layout-v18 dst-layout"><div class="ta-main-v18">${warmup?'<div class="dst-sample-label">몸풀기 한 문제</div>'+warmupPaper(warmup):''}</div>
- <aside class="dst-panel sl54-unit-side dst-config"><h2>시험 조건</h2>${customSetup()}<button data-time-action="leave-received">전체 타임어택 보기</button></aside></div>`;
- return `<div class="ta-top-v18"><h1>타임어택</h1><span>기말고사 연습</span></div>
- <div class="ta-layout-v18 dst-layout dst-setup-layout"><section class="dst-panel sl54-unit-side dst-config"><h2>시험 조건</h2>${member?customSetup():fixedSetup()}</section>
- ${warmup?'<details class="ta-main-v18 dst-warmup-fold"><summary>몸풀기 한 문제</summary>'+warmupPaper(warmup)+'</details>':''}</div>`;
+ <div class="ta-layout-v18 dst-layout dst-settings-layout"><aside class="dst-panel sl54-unit-side dst-config"><h2>시험 조건</h2>${customSetup()}<button data-time-action="leave-received">전체 타임어택 보기</button></aside></div>`;
+ const prior=member?null:existingSchoolTrial();
+ const showPreview=!settingsOpen&&(!prior||previewRequested&&prior.status!=='running');
+ const heading='<div class="ta-top-v18"><h1>타임어택</h1><span>'+(showPreview?'시험 화면 예시':'기말고사 연습')+'</span></div>';
+ if(showPreview)return heading+examPreview();
+ const back=prior?.status==='running'?'':'<button type="button" class="dst-preview-back" data-time-action="view-preview">예시 다시 보기</button>';
+ return heading+'<div class="ta-layout-v18 dst-layout dst-settings-layout"><section class="dst-panel sl54-unit-side dst-config"><h2>시험 조건</h2>'+back+(member?customSetup():fixedSetup())+'</section></div>';
 }
 function html(){if(csat&&signed()&&resultTicket())requestAnimationFrame(mount);return '<section data-timed-space="'+space+'" class="ds-timed ta-work-v18 sl54-shell work-surface" data-sl-view="entry">'+(active?exam.render():setup()+startDialog())+'<p role="status">'+escape(notice)+'</p></section>';}
 function showExamStart(){
@@ -849,6 +892,13 @@ function flushDraft(item){
  });return draftQueue;
 }
 async function action(command){if(busy)return;if(['quote','start-public','start'].includes(command)&&!selectionReady()){notice=selectionMode==='book'?'연계교재를 먼저 선택해 주세요.':'난이도를 먼저 선택해 주세요.';paint();return;}if(['quote','start-public','start'].includes(command)&&pendingUnitRange()){notice='선택한 시험 범위를 먼저 적용해 주세요.';paint();return;}const sessionEpoch=epoch;notice='';
+ if(!csat&&!receivedSource&&!active&&['open-settings','view-preview'].includes(command)){
+  settingsOpen=command==='open-settings';previewRequested=!settingsOpen;dialogMode='';quote=null;confirmedPlan=null;paint();
+  if(settingsOpen&&selectionMode)void refreshMenuStock();
+  const target=settingsOpen?'[data-time-field="subject"]':'[data-time-action="open-settings"]';
+  document.querySelector(scope+' '+target)?.focus({preventScroll:true});
+  return;
+ }
  if(command==='retry-grade'){gradeError=false;paint();void loadSubmittedResult();return;}
  if(command==='dismiss'){dialogMode='';quote=null;confirmedPlan=null;notice='';paint();document.querySelector(scope+' [data-time-action="quote"]')?.focus();return;}
  if(command==='restore-settings'){
@@ -992,29 +1042,7 @@ async function action(command){if(busy)return;if(['quote','start-public','start'
  if(sessionEpoch===epoch&&command==='start')dialogMode='error';if(sessionEpoch===epoch&&command==='start'&&['quote_changed','price_changed'].includes(e.code||e.message)){quote=null;notice='조건이 달라졌어요. 시작 전에 포인트를 다시 확인해 주세요.';}else if(sessionEpoch===epoch)notice=command==='resume'?'최근 세트를 불러오지 못했어요. 계정의 시작 기록을 확인해 주세요.':e.code==='insufficient_items'?'선택 범위의 문항 수가 바뀌었어요. 범위를 유지한 채 문항 수를 다시 확인해 주세요.':['selection_outside_scope','duplicate_logical_item'].includes(e.code)?'선택한 범위와 문항이 맞지 않아요. 같은 범위를 다시 확인해 주세요.':e.code==='no_points'||e.code==='insufficient_points'?'포인트가 부족해요. 문항 수를 줄인 뒤 다시 확인해 주세요.':e.code==='bad_answer'||e.message==='정수로 입력해 주세요.'?'답은 정수로 입력해 주세요.':['source_unavailable','source_changed','not_ready','not_permitted'].includes(e.code||e.message)?'선택한 시험 문항의 원본을 확인하지 못했어요. 같은 범위에서 문항을 다시 골라 주세요.':(e.code||e.message)==='timeout'?'시험 문항 확인이 지연되고 있어요. 같은 조건으로 다시 시도해 주세요.':'계정에서 요청을 확인하지 못했어요. 같은 조건으로 다시 확인해 주세요.';}finally{finishWait?.();if(sessionEpoch===epoch){busy=false;paint();if(active&&['start','resume'].includes(command))showExamStart();}}}
 document.addEventListener('click',e=>{if(!csat&&e.target.closest(scope+' [data-time-login]'))window.DSLoginReturn='#student';const b=e.target.closest(scope+' button');if(!b||busy)return;if(b.dataset.timeReviewRetry&&active?.kind==='custom'){const id=b.dataset.timeReviewRetry;const q=known(id);if(q){q._reviewError=false;void reviewFor(active,id).catch(()=>{});}return;}if(active&&exam.click(b))return;if(b.dataset.timeAction)action(b.dataset.timeAction);});
 document.addEventListener('change',e=>{
- if(!e.target.matches('input[name="timed-warmup-answer"]')||!e.target.closest(scope)||active)return;
- const paper=e.target.closest('.dst-warmup'),q=window.DSStudentStudyPaths?.timedWarmup?.();
- const choice=Number(e.target.value);
- if(!paper||!q||!Number.isInteger(choice)||choice<0||choice>=q.options.length)return;
- warmupChoice=choice;
- if(paper.classList.contains('ds-qfs-active'))window.DSQuestionFullscreen?.close();
- const result=paper.querySelector('[data-warmup-result]');
- result.classList.add('dst-feedback');result.hidden=false;
- result.querySelector('[role="status"]').textContent=warmupResult(q);
- e.target.focus({preventScroll:true});
-});
-document.addEventListener('click',e=>{
- if(!e.target.closest(scope+' [data-warmup-setup]'))return;
- const panel=document.querySelector(scope+' .dst-config');
- panel?.scrollIntoView({block:'center'});
- panel?.querySelector('select:not(:disabled),button:not(:disabled)')?.focus({preventScroll:true});
-});
-document.addEventListener('change',e=>{
  if(csat||receivedSource||active||busy||!e.target.closest(scope))return;
- if(e.target.hasAttribute('data-time-supplement')){
-  if(selectionMode!=='book'||!book)return;
-  supplement=e.target.checked;void loadCatalog();return;
- }
  if(e.target.hasAttribute('data-time-range-mode')){quote=null;quotedSelectionScope=null;rangeError='';type='';if(e.target.value==='single'){unit='';unitRange.single('');loadCatalog({prepare:true});}else if(unitRange.begin('multiple',unit))void loadCatalog();return;}
  if(e.target.hasAttribute('data-time-range-unit')){
   const id=e.target.dataset.timeRangeUnit;if(!unitOptions().some(u=>u.id===id))return;
@@ -1034,10 +1062,16 @@ document.addEventListener('click',e=>{
  const button=e.target.closest?.('[data-time-method]');
  if(!button||csat||receivedSource||active||busy||!button.closest(scope))return;
  const next=button.dataset.timeMethod;if(!['difficulty','book'].includes(next)||next===selectionMode)return;
- selectionMode=next;supplement=false;difficulty='';book='';unit='';type='';level='';fixedSetId='';unitRange.reset();rangeError='';scopeMode='specific';
+ selectionMode=next;difficulty='';book='';unit='';type='';level='';fixedSetId='';unitRange.reset();rangeError='';scopeMode='specific';
  quote=null;quotedSelectionScope=null;selection=[];subjectInventory.clear();notice='';loadCatalog();
 });
-document.addEventListener('click',e=>{const button=e.target.closest?.('[data-time-difficulty]');if(!button||csat||receivedSource||active||busy||selectionMode!=='difficulty'||!button.closest(scope))return;const next=button.dataset.timeDifficulty;if(!['어려움','보통','쉬움'].includes(next))return;difficulty=next;fixedSetId='';quote=null;quotedSelectionScope=null;selection=[];subjectInventory.clear();notice='';loadCatalog({prepare:!csat&&!receivedSource});});
+document.addEventListener('click',e=>{
+ const button=e.target.closest?.('[data-time-recovery]');if(!button||active||busy||csat||receivedSource||!button.closest(scope))return;
+ const id=button.dataset.timeRecovery;if(!remote?.fullBooks?.some(row=>row.id===id&&row.count>0))return;
+ selectionMode='book';book=id;unit='';type='';level='';difficulty='';fixedSetId='';unitRange.reset();rangeError='';scopeMode='specific';
+ notice='';void loadCatalog();
+});
+document.addEventListener('click',e=>{const button=e.target.closest?.('[data-time-difficulty]');if(!button||csat||receivedSource||active||busy||selectionMode!=='difficulty'||!button.closest(scope))return;const next=button.dataset.timeDifficulty;if(!['전체','어려움','보통','쉬움'].includes(next))return;difficulty=next;fixedSetId='';quote=null;quotedSelectionScope=null;selection=[];subjectInventory.clear();notice='';loadCatalog({prepare:!csat&&!receivedSource});});
 document.addEventListener('change',e=>{const key=e.target.dataset.timeField;if(!key||busy||!e.target.closest(scope))return;const v=e.target.value;const previousCount=count;
  if(!signed()&&!guestWorkbook()){
   if(csat||existingSchoolTrial()?.status==='running')return;
@@ -1049,7 +1083,7 @@ document.addEventListener('change',e=>{const key=e.target.dataset.timeField;if(!
   normalizeGuestCount();notice='';paint();document.querySelector(scope+' [data-time-field="'+key+'"]')?.focus({preventScroll:true});
   return;
  }
- if(key==='subject'){if(!subjects.includes(v))return;supplement=false;difficulty='';fixedSetId='';unitRange.reset();rangeError='';currentSubject=v;if(gradeNames.includes(v))grade=gradeNames.indexOf(v);book='';unit='';type='';level='';scopeMode='specific';}
+ if(key==='subject'){if(!subjects.includes(v))return;difficulty='';fixedSetId='';unitRange.reset();rangeError='';currentSubject=v;if(gradeNames.includes(v))grade=gradeNames.indexOf(v);book='';unit='';type='';level='';scopeMode='specific';}
  if(key==='unit'){if(v==='__range')return;if(v&&!unitOptions().some(u=>u.id===v))return;unit=v;unitRange.single(v);rangeError='';type='';scopeMode='specific';}if(key==='type'){type=v;scopeMode='specific';}
  if(key==='fixedSet'){const s=(window.DSTimedFixedSets||[]).find(s=>s.id===v&&s.subject===currentSubject&&s.difficulty===difficulty);if(v&&!s)return;fixedSetId=v;book='';unit='';type='';level='';unitRange.reset();if(s)updateCount(20);}
  if(key==='minutes'){
@@ -1060,7 +1094,7 @@ document.addEventListener('change',e=>{const key=e.target.dataset.timeField;if(!
   if(hint)hint.textContent='추천 시간 '+(2*count)+'분 · 직접 지정한 '+minutes+'분 유지';
   return;
  }
- if(key==='level')level=v;if(key==='preset'){if(!(csat||receivedSource?presets:timedCountOptions(null)).includes(Number(v)))return;updateCount(Number(v));}if(key==='book'){supplement=false;if(v&&!subjectBooks().some(b=>b.id===v))return;book=v;unitRange.reset();rangeError='';unit='';type='';scopeMode='specific';}
+ if(key==='level')level=v;if(key==='preset'){if(!(csat||receivedSource?presets:timedCountOptions(null)).includes(Number(v)))return;updateCount(Number(v));}if(key==='book'){if(v&&!bookChoices().some(b=>b.id===v))return;book=v;unitRange.reset();rangeError='';unit='';type='';scopeMode='specific';}
  quote=null;confirmedPlan=null;dialogMode='';quotedSelectionScope=null;notice='';const needsLargerSelection=!remote?.planner&&key==='preset'&&count>previousCount&&!csat&&!receivedSource&&!(remote?.preparedKey===preparedSelectionKey()&&candidates().length>=count);if(['subject','book','unit','type','fixedSet'].includes(key)||key==='level'&&!csat&&!receivedSource||needsLargerSelection)loadCatalog({prepare:!csat&&!receivedSource});else paint();});
 function recordAnswer(id,value){
  const item=active;
