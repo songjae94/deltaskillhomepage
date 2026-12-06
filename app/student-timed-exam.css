@@ -220,6 +220,14 @@
   #content .ds-timed .dst-time-hint { margin:5px 0; font-size:13px }
   #content .ds-timed .dst-composition { padding-inline-start:1.3em }
   #content .ds-timed .dst-start-dialog { max-height:calc(100dvh - 32px); overflow:auto }
+  #content .ds-timed .dst-start-dialog > div { flex-wrap:wrap }
+}
+@media screen and (max-width:320px) {
+  #content .ds-timed .dst-start-dialog { max-width:calc(100% - 16px); padding:12px }
+  #content .ds-timed .dst-start-dialog > div { display:grid; grid-template-columns:minmax(0,1fr) }
+  #content .ds-timed .dst-start-dialog > div > :is(button,a) {
+    box-sizing:border-box; min-width:0; margin-inline:0; padding-inline:8px; overflow-wrap:anywhere;
+  }
 }
 @media screen and (max-width:740px) {
   #content .ds-timed .dst-setup-layout { grid-template-columns:minmax(0,1fr) }
