@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "scripts": {
+    "build:pages": "python3 scripts/build-protected-mock.py --cloudflare"
+  }
+}
