@@ -94,7 +94,7 @@ async function call(action,body={}){
   const r=await fetch(API,{method:'POST',credentials:'omit',cache:'no-store',headers,body:JSON.stringify({...body,...pin,action:actions[action],run_id:round.id}),signal:controller.signal});
   if(r.status===401){
    const error=await r.json().catch(()=>null);
-   throw Object.assign(loginRequired(),{judgeExpired:error?.error==='token'});
+   throw Object.assign(loginRequired(),{judgeExpired:['token','judge_token_required'].includes(error?.error)});
   }
   if(!r.ok)throw Error(r.status===403?'이 계정에는 눈판정 관리자 권한이 없습니다.':r.status===409?'표본·판본 또는 저장 기록이 바뀌었습니다. 다시 확인하세요.':'요청을 확인하지 못했습니다. 입력은 유지됩니다.');
   const result=await r.json();
