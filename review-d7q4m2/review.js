@@ -153,6 +153,7 @@ async function renderMenu() {
     '<span class="jb-bar-mini" aria-hidden="true"><span style="width:' + (u.total ? Math.round(u.judged / u.total * 100) : 0) + '%"></span></span>';
   main.innerHTML = '<section class="jb-card"><div class="jb-head"><div><p class="jb-kicker">고르기</p><h1>과목 · 교재 · 단원</h1></div>' +
     '<div class="jb-tools"><button type="button" data-csv="verdicts">판정 CSV</button><button type="button" data-csv="rules">같은 꼴 규칙 후보 CSV</button><button type="button" id="jb-flags-open">기계 걸림 올리기</button></div></div>' +
+    '<p class="jb-help"><a href="/work/judge/recent-20261208.html">2026-12-08 눈판정 회차 · 최근 3일 정식 등록 기준</a></p>' +
     '<div class="jb-subjects" role="tablist">' + d.subjects.map((s, i) => '<button type="button" role="tab" data-subj="' + i + '" aria-selected="' + (i === 0) + '">' + esc(s.subject) + '</button>').join('') + '</div>' +
     d.subjects.map((s, i) => '<div class="jb-books" data-books="' + i + '"' + (i ? ' hidden' : '') + '>' + s.books.map(b =>
       '<details class="jb-book"><summary><strong>' + esc(b.book.replace(/_/g, ' ')) + '</strong>' + prog(b) + '</summary><ul class="jb-units">' + b.units.map(u =>
