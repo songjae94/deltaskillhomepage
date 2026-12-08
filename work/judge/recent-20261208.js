@@ -44,7 +44,7 @@ function draftFor(x){
  return d&&typeof d.reason==='string'&&(!d.decision||Object.hasOwn(labels,d.decision))?d:{decision:'',reason:x.verdict?.reason||'',expectedRevision:x.verdict?.revision??0};
 }
 function validVerdict(v){return v===null||v&&Object.hasOwn(labels,v.decision)&&typeof v.reason==='string'&&v.reason.length<=4000&&Number.isFinite(Date.parse(v.created_at))&&Number.isSafeInteger(v.revision)&&v.revision>0&&typeof v.request_id==='string';}
-function validRow(r){return r&&typeof r.item_ho==='string'&&typeof r.logical_family_key==='string'&&typeof r.unit_key==='string'&&Number.isInteger(r.position)&&typeof r.version_id==='string'&&/^[a-f0-9]{64}$/.test(r.version_sha)&&/^[a-f0-9]{64}$/.test(r.original_sha)&&Number.isFinite(Date.parse(r.registered_at))&&validVerdict(r.verdict);}
+function validRow(r){return r&&typeof r.item_ho==='string'&&typeof r.origin_ho==='string'&&typeof r.unit_key==='string'&&Number.isInteger(r.position)&&typeof r.version_id==='string'&&/^[a-f0-9]{64}$/.test(r.version_sha)&&/^[a-f0-9]{64}$/.test(r.original_sha)&&Number.isFinite(Date.parse(r.registered_at))&&validVerdict(r.verdict);}
 function validateList(data){
  const m=data?.manifest,items=data?.items;
  const start=Date.parse(m?.window_start),end=Date.parse(m?.window_end),extracted=Date.parse(m?.extracted_at);
@@ -52,7 +52,7 @@ function validateList(data){
   (officialView||(data.snapshot_sha??m.snapshot_sha)===round.snapshotSha);
  const period=start===Date.parse('2026-12-06T00:00:00+09:00')&&end>=start&&end<=extracted&&end<Date.parse('2026-12-09T00:00:00+09:00');
  const count=Number.isInteger(m?.eligible_count)&&Number.isInteger(m.deduplicated_count)&&m.deduplicated_count>=0&&m.eligible_count>=m.deduplicated_count&&Array.isArray(items)&&m.selected_count===round.count&&items.length===round.count&&items.length===Math.min(200,m.deduplicated_count);
- const unique=['version_id','item_ho','logical_family_key','position'];
+ const unique=['version_id','item_ho','origin_ho','position'];
  const validItems=count&&items.every(r=>validRow(r)&&Date.parse(r.registered_at)>=start&&Date.parse(r.registered_at)<=end)&&unique.every(k=>new Set(items.map(r=>r[k])).size===items.length);
  if(!pinned||!period||!validItems||(officialView&&(m.basis!=='official_product_registration'||m.shortfall_reason!=='no_registry_events_in_window'))){
   throw Error('표본의 기간·중복·개수·판본 정보를 확인하지 못했습니다.');
@@ -160,7 +160,7 @@ async function appendFigures(body,question,solution){
   img.alt=typeof image.alt==='string'&&image.alt.trim()?image.alt:`연결 그림 ${i+1}`;
   img.src=`data:${image.mime};base64,${image.data_base64}`;
   const frame=document.createElement('figure');frame.append(img);
-  (image.role==='solution'?solution:question).append(frame);
+  (image.role==='solution'||file?.role==='solution'?solution:question).append(frame);
   try{await img.decode();}catch{frame.remove();missing++;}
  }
  if(missing){
@@ -188,6 +188,14 @@ async function rawBody(node,body){
  return ok;
 }
 async function fill(node,body){
+ if(body&&Object.hasOwn(body,'rawBody')){
+  const raw=body.rawBody;
+  body={
+   ...(raw||{stem:body.problem,solution:body.steps}),
+   answer:raw?.answer??body.ans??body.ans_value,
+   figures:body.figures,
+  };
+ }
  if(!body?.question_html)return rawBody(node,body);
  let ok=true;for(const key of ['question','solution']){const box=node.querySelector('[data-'+key+']');try{if(!body?.[key+'_html']?.trim())throw Error();box.replaceChildren(window.DSFigureBodyV1.clean(body[key+'_html'],key));}catch{ok=false;box.textContent='본문을 표시하지 못했습니다. 판정 전에 확인이 필요합니다.';}}
  try{const failures=window.WebMathRendererV23.failures().length;if(!window.DSJudgeAnswer.render(node.querySelector('[data-answer]'),body?.answer)?.ok)ok=false;window.WebMathRendererV23.typeset(node);window.DSNeqPresentationV1?.mark?.(node);const visible=node.cloneNode(true);visible.querySelectorAll('annotation,.katex-mathml').forEach(n=>n.remove());if(window.WebMathRendererV23.failures().length>failures||/\\[()\[\]]/.test(visible.textContent))ok=false;}catch{ok=false;}
@@ -208,7 +216,8 @@ async function show(x){
  if(current!==x||!form.isConnected)return;
  watchChoices();canPass=originalReady&&revisedReady&&x.approval_ready===true;form.querySelector('fieldset').disabled=false;form.querySelector('[value=usable]').disabled=!canPass;
  if(!canPass&&d.decision==='usable'){d.decision='';form.querySelector('[value=usable]').checked=false;}
- const notices=[...(x.review_warnings||[]),...(!originalReady?['원문 표시를 확인하지 못했습니다.']:[]),...(!canPass?['문항의 표시·검토 준비가 확인되지 않아 통과를 저장할 수 없습니다. 수정 또는 보류 사유를 남겨 주세요.']:[])];
+ const warnings=x.review_warnings??x.warnings;
+ const notices=[...(Array.isArray(warnings)?warnings:[]),...(!originalReady?['원문 표시를 확인하지 못했습니다.']:[]),...(!canPass?['문항의 표시·검토 준비가 확인되지 않아 통과를 저장할 수 없습니다. 수정 또는 보류 사유를 남겨 주세요.']:[])];
  $('r4-readiness').textContent=notices.join(' ')||'문제·해설을 직접 확인하고 판정과 메모를 저장하세요. 눈판정은 고객 공개 승인이 아닙니다.';
  $('r4-readiness').classList.toggle('needs-review',notices.length>0);
  const move=delta=>{const a=filtered(),i=a.findIndex(r=>r.version_id===x.version_id);if(i>=0)select(a[i+delta]);};$('r4-prev').onclick=()=>move(-1);$('r4-next').onclick=()=>move(1);syncNavigation();
