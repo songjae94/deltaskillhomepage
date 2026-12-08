@@ -3,6 +3,7 @@
 (() => {
 'use strict';
 const API='https://cvlrphtupjmaefahodgz.supabase.co/functions/v1/item-judge';
+const workBoard='https://cvlrphtupjmaefahodgz.supabase.co/functions/v1/work-board';
 const officialView=new URLSearchParams(location.search).get('sample')==='official';
 const rounds={
  ledger:{
@@ -66,16 +67,36 @@ function judgeToken(){try{const s=JSON.parse(localStorage.getItem('dsj.token'));
 // Same member-session source as the existing work/app-core.js entrance.
 function memberToken(){try{return window.DSAuth?.get()||localStorage.getItem('ds_tk')||null;}catch{return null;}}
 const getToken=officialView?judgeToken:memberToken;
+function loginRequired(){return Object.assign(Error('관리자 계정으로 로그인한 뒤 이 회차를 다시 열어 주세요.'),{status:401});}
+async function issueJudgeToken(member){
+ if(!member)throw loginRequired();
+ const response=await fetch(workBoard,{method:'POST',credentials:'omit',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+member},body:JSON.stringify({action:'me'}),signal:AbortSignal.timeout(15000)});
+ if(response.status===401)throw loginRequired();
+ if(response.status===403)throw Error('이 계정에는 눈판정 관리자 권한이 없습니다.');
+ if(!response.ok)throw Error('관리자 권한을 다시 확인하지 못했습니다. 잠시 뒤 목록을 새로고침해 주세요.');
+ const data=await response.json();
+ const judge=data?.judge;
+ if(memberToken()!==member)throw loginRequired();
+ if(!Array.isArray(data.pages)||!data.pages.some(p=>p?.page==='judge')||typeof judge?.token!=='string'||!Number.isFinite(judge.hours)||judge.hours<=0){
+  throw Error('이 계정에는 눈판정 관리자 권한이 없습니다.');
+ }
+ try{localStorage.setItem('dsj.token',JSON.stringify({token:judge.token,reviewer:data.label,exp:Date.now()+judge.hours*3600_000-60_000}));}
+ catch{throw Error('브라우저에서 관리자 세션을 저장할 수 없습니다.');}
+}
 async function call(action,body={}){
  const token=getToken(),judge=judgeToken();
- if(!token||!judge)throw Error('관리자 로그인이 필요합니다. 관리자 첫 화면에서 로그인하세요.');
+ if(!token||!judge)throw loginRequired();
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);
  try{
   const headers={'Content-Type':'application/json',Authorization:'Bearer '+token};
   const pin=officialView?{}:{manifest_sha:round.sha,snapshot_sha:round.snapshotSha};
   if(!officialView)headers['X-DS-Judge-Token']=judge;
   const r=await fetch(API,{method:'POST',credentials:'omit',cache:'no-store',headers,body:JSON.stringify({...body,...pin,action:actions[action],run_id:round.id}),signal:controller.signal});
-  if(!r.ok)throw Error(r.status===401?'관리자 로그인이 필요합니다. 관리자 첫 화면에서 로그인하세요.':r.status===403?'이 계정에는 눈판정 관리자 권한이 없습니다.':r.status===409?'표본·판본 또는 저장 기록이 바뀌었습니다. 다시 확인하세요.':'요청을 확인하지 못했습니다. 입력은 유지됩니다.');
+  if(r.status===401){
+   const error=await r.json().catch(()=>null);
+   throw Object.assign(loginRequired(),{judgeExpired:error?.error==='token'});
+  }
+  if(!r.ok)throw Error(r.status===403?'이 계정에는 눈판정 관리자 권한이 없습니다.':r.status===409?'표본·판본 또는 저장 기록이 바뀌었습니다. 다시 확인하세요.':'요청을 확인하지 못했습니다. 입력은 유지됩니다.');
   const result=await r.json();
   if(getToken()!==token||judgeToken()!==judge)throw Error('로그인 정보가 바뀌었습니다. 관리자 첫 화면에서 다시 열어 주세요.');
   return result;
@@ -86,6 +107,7 @@ function unit(r){return [r.subject,r.unit_key,r.track].filter(Boolean).join(' ·
 function lock(v){busy=v;for(const n of document.querySelectorAll('button,input,textarea,select'))n.disabled=v;if(!v){const pass=document.querySelector('[name=decision][value=usable]');if(pass)pass.disabled=!canPass;syncNavigation();}}
 function syncNavigation(){const a=filtered(),i=a.findIndex(r=>r.version_id===current?.version_id);if($('r4-prev'))$('r4-prev').disabled=busy||i<=0;if($('r4-next'))$('r4-next').disabled=busy||i<0||i>=a.length-1;}
 function renderList(){
+ if(!manifest)return;
  const shown=filtered();$('r4-count').textContent=`고정 표본 ${rows.length}문항 · 판정 ${rows.filter(r=>r.verdict&&r.verdict.decision!=='held').length} · 보류 ${rows.filter(r=>r.verdict?.decision==='held').length} · 표시 ${shown.length}`;
  $('r4-list').innerHTML=shown.map(r=>`<li><button type="button" data-id="${esc(r.version_id)}" ${current?.version_id===r.version_id?'aria-current="true"':''}><strong>${r.position}. ${esc(r.title||r.item_ho)}</strong><span>${esc(unit(r))}</span><span class="rp-badge">${labels[r.verdict?.decision]||'미판정'}</span></button></li>`).join('')||'<li class="rp-empty">현재 조건에 해당하는 문항이 없습니다.</li>';
  for(const b of $('r4-list').querySelectorAll('button'))b.onclick=()=>select(rows.find(r=>r.version_id===b.dataset.id));syncNavigation();
@@ -245,15 +267,33 @@ async function show(x){
 }
 async function load(){
  const selectedId=current?.version_id;
- if(busy)return;++seq;current=null;canPass=false;rows=[];renderList();$('r4-detail').innerHTML='<p class="rp-empty">관리자 권한과 표본을 확인하는 중입니다.</p>';lock(true);
+ if(busy)return;++seq;current=null;canPass=false;rows=[];manifest=null;
+ $('round-login').hidden=true;
+ $('r4-edition').textContent='관리자 권한과 고정 표본을 확인하고 있습니다.';
+ $('r4-count').textContent='';$('r4-list').replaceChildren();$('round-manifest').textContent='';
+ $('r4-detail').innerHTML='<p class="rp-empty">관리자 권한과 표본을 확인하는 중입니다.</p>';lock(true);
  try{
-  const data=validateList(await call('list'));manifest=data.manifest;rows=[...data.items].sort((a,b)=>a.position-b.position);
+  const member=memberToken();
+  if(!judgeToken())await issueJudgeToken(member);
+  let response;
+  try{response=await call('list');}
+  catch(e){if(!e.judgeExpired||!member)throw e;await issueJudgeToken(member);response=await call('list');}
+  const data=validateList(response);manifest=data.manifest;rows=[...data.items].sort((a,b)=>a.position-b.position);
   $('round-unit').replaceChildren(new Option('전체',''),...[...new Set(rows.map(unit))].sort().map(v=>new Option(v,v)));
   const summary=`한국시간 ${time(manifest.window_start)} ~ ${time(manifest.window_end)} · ${round.label} ${manifest.eligible_count}개 · 중복 제거 후 ${manifest.deduplicated_count}개 · 고정 표본 ${rows.length}개`;
   $('r4-edition').textContent=summary+(officialView?' · 해당 기간 정식 등재 없음.':` · ${manifest.strata_sampled}개 층에서 추출. 새로고침해도 표본은 유지됩니다.`);
   $('round-manifest').textContent=JSON.stringify(manifest,null,2);renderList();$('r4-detail').innerHTML=rows.length?'<p class="rp-empty">목록에서 문항을 선택하세요. 저장된 기록은 판정 완료·보류 목록에서 볼 수 있습니다.</p>':'<p class="rp-empty">해당 기간 정식 등재된 문항이 없습니다. 이번 회차의 검토 대상은 0개입니다.</p>';
   $('r4-status').textContent=`2026-12-08 눈판정 · 고정 ${rows.length}문항`;
- }catch(e){rows=[];renderList();$('r4-status').textContent=e.message;$('r4-detail').textContent=e.message;}finally{lock(false);}
+ }catch(e){
+  rows=[];manifest=null;
+  $('r4-status').textContent=e.message;
+  $('r4-edition').textContent='검토 목록을 아직 불러오지 못했습니다.';
+  $('r4-detail').textContent='관리자 권한을 확인한 뒤 검토 문항이 표시됩니다.';
+  if(e.status===401){
+   $('round-login-link').href='/auth/?mode=reauth&next='+encodeURIComponent(location.pathname+location.search);
+   $('round-login').hidden=false;
+  }
+ }finally{lock(false);}
  if(selectedId){
   const selected=rows.find(r=>r.version_id===selectedId);
   if(selected)await select(selected);
@@ -263,13 +303,13 @@ $('round-description').textContent=round.description;
 $('round-list-title').textContent=round.itemLabel;
 $(officialView?'round-official':'round-ledger').setAttribute('aria-current','page');
 async function start(){
- const token=getToken();
+ const token=memberToken();
  if(token){
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('eye-review-draft:'+token));
   draftPrefix+=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')+'.';
  }
- const checkSession=()=>{if(getToken()!==token)location.replace('/work/');};
- window.addEventListener('storage',event=>{if(event.key===null||['ds_tk','dsj.token'].includes(event.key))checkSession();});
+ const checkSession=()=>{if(memberToken()!==token)location.replace('/work/');};
+ window.addEventListener('storage',event=>{if(event.key===null||event.key==='ds_tk')checkSession();});
  window.addEventListener('pageshow',checkSession);
  $('r4-filter').onchange=renderList;$('round-unit').onchange=renderList;$('r4-search').oninput=renderList;$('r4-refresh').onclick=load;
  load();
