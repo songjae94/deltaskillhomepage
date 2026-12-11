@@ -106,6 +106,25 @@ function parseHash() {
   const qs = new URLSearchParams(query || '');
   return {view: parts[0] || 'menu', book: parts[1], unit: parts[2], f: qs.get('f') || 'all', i: qs.get('i')};
 }
+const decemberBook = '12월11일 4단계 눈판정판';
+const stage4Unit = '4단계';
+const otherUnit = '1~3단계';
+const allDecember = '12월 11일 전체 등재';
+const decemberStages = new Set(['4-1', '4-2']);
+
+async function decemberList(scope) {
+  if (scope !== stage4Unit && scope !== allDecember) return call('list', {book: decemberBook, unit: scope});
+  const units = scope === allDecember ? [stage4Unit, otherUnit] : [stage4Unit];
+  const lists = await Promise.all(units.map(u => call('list', {book: decemberBook, unit: u})));
+  if (!lists.every((d, i) => d.book === decemberBook && d.unit === units[i] && Array.isArray(d.items) &&
+    d.items.every(r => decemberStages.has(r.stage) === (units[i] === stage4Unit)))) {
+    throw Error('등재 단계와 목록을 확인하지 못했습니다.');
+  }
+  const items = lists.flatMap(d => d.items);
+  if (new Set(items.map(r => r.item_id)).size !== items.length) throw Error('등재 목록에 중복 문항이 있습니다.');
+  return {book: decemberBook, unit: scope, items};
+}
+
 function unitHash(book, u, f, i) { return '#unit/' + encodeURIComponent(book) + '/' + encodeURIComponent(u) + '?f=' + f + (i ? '&i=' + i : ''); }
 
 async function render() {
@@ -212,7 +231,11 @@ function filtered(items, f) {
 async function renderUnit(h) {
   if (!unit || unit.book !== h.book || unit.unit !== h.unit) {
     main.innerHTML = '<p class="jb-wait">문항 목록 불러오는 중…</p>';
-    let d; try { d = await call('list', {book: h.book, unit: h.unit}); } catch (e) { return fail(e); }
+    let d; try {
+      d = h.book === decemberBook ? await decemberList(h.unit) : await call('list', {book: h.book, unit: h.unit});
+    } catch (e) { return fail(e); }
+    const latest = parseHash();
+    if (latest.book !== h.book || latest.unit !== h.unit) return;
     unit = {book: d.book, unit: d.unit, items: d.items};
     knownBindings.clear();
     for (const [id, out] of recent) applySaved(id, out);
@@ -222,10 +245,18 @@ async function renderUnit(h) {
   let cur = list.find(r => r.item_id === h.i) || unit.items.find(r => r.item_id === h.i);
   if (!cur && list.length) { history.replaceState(null, '', unitHash(unit.book, unit.unit, unit.filter, list[0].item_id)); cur = list[0]; }
   const counts = Object.fromEntries(FILTERS.map(([k]) => [k, filtered(unit.items, k).length]));
+  const isDecember = unit.book === decemberBook;
+  const subnav = isDecember
+    ? '<nav class="jb-chips" aria-label="12월 11일 등재 범위">' + [stage4Unit, allDecember].map(scope =>
+      '<a class="jb-chip" href="' + unitHash(decemberBook, scope, 'all') + '"' +
+      (scope === unit.unit ? ' aria-current="page"' : '') + '>' + esc(scope) + '</a>').join('') +
+      '</nav><p class="jb-note">' + unit.items.length + '문항 · 미판정 ' + counts.todo +
+      (unit.unit === stage4Unit ? ' · S4a ' + unit.items.filter(r => r.stage === '4-1').length +
+        ' · S4b ' + unit.items.filter(r => r.stage === '4-2').length : '') + '</p>' : '';
   main.innerHTML = '<div class="jb-judge"><aside class="jb-side"><a class="jb-back" href="#menu">← 고르기</a><h2>' + esc(unit.book.replace(/_/g, ' ')) + '</h2><p class="jb-uname">' + esc(unit.unit) + '</p>' +
-    '<div class="jb-chips" role="group" aria-label="거르기">' + FILTERS.map(([k, n]) => '<a href="' + unitHash(unit.book, unit.unit, k) + '" class="jb-chip"' + (k === unit.filter ? ' aria-current="true"' : '') + '>' + n + ' <b>' + counts[k] + '</b></a>').join('') + '</div>' +
+    subnav + '<div class="jb-chips" role="group" aria-label="거르기">' + FILTERS.map(([k, n]) => '<a href="' + unitHash(unit.book, unit.unit, k) + '" class="jb-chip"' + (k === unit.filter ? ' aria-current="true"' : '') + '>' + n + ' <b>' + counts[k] + '</b></a>').join('') + '</div>' +
     '<nav class="jb-grid" aria-label="문항 번호">' + list.map(r => '<a href="' + unitHash(unit.book, unit.unit, unit.filter, r.item_id) + '" class="' + cellClass(r) + '"' + (cur && r.item_id === cur.item_id ? ' aria-current="step"' : '') +
-      ' title="' + esc(r.n + '번 · ' + (r.verdict ? VERDICT[r.verdict] : '미판정') + ' · ' + fixLabel(r.fix_state, r.round)) + '">' + r.n + '</a>').join('') + '</nav>' +
+      ' title="' + esc((isDecember ? r.stage + '단계 · ' : '') + r.n + '번 · ' + (r.verdict ? VERDICT[r.verdict] : '미판정') + ' · ' + fixLabel(r.fix_state, r.round)) + '">' + (isDecember ? esc((decemberStages.has(r.stage) ? '4-' : '일반-') + r.n) : r.n) + '</a>').join('') + '</nav>' +
     '<p class="jb-legend">' + [['v0', '미판정'], ['v1', '통과'], ['v3', '수정'], ['mk', '기계 걸림'], ['sp', '표본'], ['re', '다시 볼 것']].map(([c, n]) => '<span><i class="' + c + '"></i> ' + n + '</span>').join('') + '</p></aside>' +
     '<section class="jb-stage" id="jb-stage">' + (cur ? '<p class="jb-wait">문항 불러오는 중…</p>' : '<div class="jb-card"><p>이 거르기에 맞는 문항이 없습니다.</p></div>') + '</section></div>';
   if (cur) loadItem(cur, list);
@@ -236,7 +267,7 @@ let itemSeq = 0;
 async function loadItem(row, list) {
   const seq = ++itemSeq, stage = document.getElementById('jb-stage'), startedAtAcknowledgement = acknowledgement;
   let d; try { d = await call('item', {item_id: row.item_id}); } catch (e) { if (seq === itemSeq) stage.innerHTML = '<div class="jb-card jb-error">' + errorText(e) + '</div>'; return; }
-  if (seq !== itemSeq) return;
+  if (seq !== itemSeq || !stage?.isConnected) return;
   const binding=reviewBinding(d.review_binding);
   if(binding?.target==='revision'&&!d.revision)d.review_binding=null;
   const saved=recent.get(d.item_id);
@@ -250,7 +281,7 @@ async function loadItem(row, list) {
   const idx = list.findIndex(r => r.item_id === row.item_id);
   const body = (q, s, a, title) => '<div class="jb-paper">' + (title ? '<p class="jb-ver">' + title + '</p>' : '') + '<div class="jb-q" data-q></div>' +
     '<p class="jb-answer">정답 <b data-answer></b></p><div class="jb-s" data-s></div></div>';
-  stage.innerHTML = '<article class="jb-card jb-item"><header class="jb-item-head"><div><p class="jb-kicker">' + esc(d.book.replace(/_/g, ' ')) + ' · ' + esc(d.unit) + ' · ' + d.stage + '단계</p>' +
+  stage.innerHTML = '<article class="jb-card jb-item"><header class="jb-item-head"><div><p class="jb-kicker">' + esc(d.book.replace(/_/g, ' ')) + ' · ' + esc(d.unit) + ' · ' + esc(decemberStages.has(d.stage) && d.book === decemberBook ? (d.stage === '4-1' ? '4-1 (S4a)' : '4-2 (S4b)') : d.stage + '단계') + '</p>' +
     '<h1>' + d.n + '번 <span class="jb-state">' + esc(fixLabel(d.fix_state, d.round)) + '</span>' + (d.verdict ? ' <span class="jb-tag v' + d.verdict + '">' + (d.fix_state==='수정됨'?'이전 판정: ':'') + VERDICT[d.verdict] + '</span>' : '') + '</h1></div>' +
     '<p class="jb-pos">' + (idx + 1) + ' / ' + list.length + '</p></header>' +
     (d.machine.length ? '<p class="jb-flag">기계 걸림 · ' + d.machine.map(m => esc(m.rule) + (m.reason ? ' — ' + esc(m.reason) : '')).join(' · ') + '</p>' : '') +
