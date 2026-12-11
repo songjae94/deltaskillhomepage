@@ -110,6 +110,13 @@ const decemberBook = '12월11일 4단계 눈판정판';
 const stage4Unit = '4단계';
 const otherUnit = '1~3단계';
 const allDecember = '12월 11일 전체 등재';
+const previousDayBook = '12월 10일 전체 등재';
+const previousDayUnit = '전체 등재';
+const datedReviewLinks = [
+  {book: previousDayBook, unit: previousDayUnit, label: previousDayBook},
+  {book: decemberBook, unit: allDecember, label: allDecember},
+  {book: decemberBook, unit: stage4Unit, label: '12월 11일 4단계'},
+];
 const decemberStages = new Set(['4-1', '4-2']);
 
 async function decemberList(scope) {
@@ -246,13 +253,16 @@ async function renderUnit(h) {
   if (!cur && list.length) { history.replaceState(null, '', unitHash(unit.book, unit.unit, unit.filter, list[0].item_id)); cur = list[0]; }
   const counts = Object.fromEntries(FILTERS.map(([k]) => [k, filtered(unit.items, k).length]));
   const isDecember = unit.book === decemberBook;
-  const subnav = isDecember
-    ? '<nav class="jb-chips" aria-label="12월 11일 등재 범위">' + [stage4Unit, allDecember].map(scope =>
-      '<a class="jb-chip" href="' + unitHash(decemberBook, scope, 'all') + '"' +
-      (scope === unit.unit ? ' aria-current="page"' : '') + '>' + esc(scope) + '</a>').join('') +
+  const previousDay = unit.book === previousDayBook;
+  const subnav = isDecember || previousDay
+    ? '<nav class="jb-chips" aria-label="등재 날짜와 검토 범위">' + datedReviewLinks.map(({book, unit: scope, label}) =>
+      '<a class="jb-chip" href="' + unitHash(book, scope, 'all') + '"' +
+      (book === unit.book && scope === unit.unit ? ' aria-current="page"' : '') + '>' + esc(label) + '</a>').join('') +
       '</nav><p class="jb-note">' + unit.items.length + '문항 · 미판정 ' + counts.todo +
       (unit.unit === stage4Unit ? ' · S4a ' + unit.items.filter(r => r.stage === '4-1').length +
-        ' · S4b ' + unit.items.filter(r => r.stage === '4-2').length : '') + '</p>' : '';
+        ' · S4b ' + unit.items.filter(r => r.stage === '4-2').length : '') +
+      (previousDay ? ' · 1단계 ' + unit.items.filter(r => r.stage === '1').length +
+        ' · 2단계 ' + unit.items.filter(r => r.stage === '2').length : '') + '</p>' : '';
   main.innerHTML = '<div class="jb-judge"><aside class="jb-side"><a class="jb-back" href="#menu">← 고르기</a><h2>' + esc(unit.book.replace(/_/g, ' ')) + '</h2><p class="jb-uname">' + esc(unit.unit) + '</p>' +
     subnav + '<div class="jb-chips" role="group" aria-label="거르기">' + FILTERS.map(([k, n]) => '<a href="' + unitHash(unit.book, unit.unit, k) + '" class="jb-chip"' + (k === unit.filter ? ' aria-current="true"' : '') + '>' + n + ' <b>' + counts[k] + '</b></a>').join('') + '</div>' +
     '<nav class="jb-grid" aria-label="문항 번호">' + list.map(r => '<a href="' + unitHash(unit.book, unit.unit, unit.filter, r.item_id) + '" class="' + cellClass(r) + '"' + (cur && r.item_id === cur.item_id ? ' aria-current="step"' : '') +
